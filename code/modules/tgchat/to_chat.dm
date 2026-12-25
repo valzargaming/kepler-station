@@ -17,6 +17,7 @@
 		confidential = FALSE)
 	if(!target || (!html && !text))
 		return
+	kepler_discord_capture_chat(target, html || text)
 	if(target == world)
 		target = GLOB.clients
 	// Build a message
@@ -66,6 +67,7 @@
 		return
 	if(!target || (!html && !text))
 		return
+	kepler_discord_capture_chat(target, html || text)
 	if(target == world)
 		target = GLOB.clients
 	// Build a message
