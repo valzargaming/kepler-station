@@ -23,6 +23,12 @@
 	TEST_ASSERT(length(frame["appearances"]) > 0, "At least one appearance emitted")
 	var/list/app0 = frame["appearances"][1]
 	TEST_ASSERT(islist(app0["overlays"]) && islist(app0["underlays"]), "overlays/underlays lists required")
+	var/has_overlay = FALSE
+	for(var/list/app_entry in frame["appearances"])
+		TEST_ASSERT(app_entry["plane"] != LIGHTING_PLANE && app_entry["plane"] != BYOND_LIGHTING_PLANE, "Lighting blanket must not be sent to Discord Activity")
+		if(islist(app_entry["overlays"]) && app_entry["overlays"].len > 0)
+			has_overlay = TRUE
+	TEST_ASSERT(has_overlay, "At least one appearance must serialize non-empty overlays (e.g. human bodyparts/clothing)")
 	TEST_ASSERT(islist(frame["play"]["on"]), "play.on must be a list for play.js Set spread")
 	TEST_ASSERT(islist(frame["play"]["lines"]) && frame["play"]["lines"].len == 1, "Chat line flushed in play.lines")
 
