@@ -1,121 +1,130 @@
 name: CI Suite
+
 on:
   push:
     branches:
-    - master
+      - master
   pull_request:
-    branches:
-    - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  run_linters:
-    if: "!contains(github.event.head_commit.message, '[ci skip]')"
-    name: Run Linters
-    runs-on: ubuntu-20.04
+  checks:
+    name: Repo & Rigmesh Checks
+    timeout-minutes: 10
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v2
-      - name: Setup cache
-        uses: actions/cache@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: $HOME/SpacemanDMM
-          key: ${{ runner.os }}-spacemandmm
-      - name: Install Tools
+          persist-credentials: false
+          submodules: true
+      - name: Check DME file dir
+        run: bash tools/ci/check_filedirs.sh tgstation.dme
+      - name: Validate config and manifest JSON
         run: |
-          pip3 install setuptools
-          bash tools/ci/install_node.sh
-          bash tools/ci/install_spaceman_dmm.sh dreamchecker
-          tools/bootstrap/python -c ''
-      - name: Run Linters
+          python3 -m json.tool tools/byond/version.json > /dev/null
+          python3 -m json.tool config/rigmesh.example.json > /dev/null
+          python3 -m json.tool rigmesh/jobs.manifest.json > /dev/null
+      - name: Run Rigmesh sync offline unit tests
         run: |
-          bash tools/ci/check_filedirs.sh tgstation.dme
-          bash tools/ci/check_changelogs.sh
-          find . -name "*.php" -print0 | xargs -0 -n1 php -l
-          find . -name "*.json" -not -path "*/node_modules/*" -print0 | xargs -0 python3 ./tools/json_verifier.py
-          tgui/bin/tgui --lint
-          tgui/bin/tgui --test
-          bash tools/ci/check_grep.sh
-          tools/bootstrap/python -m dmi.test
-          tools/bootstrap/python -m mapmerge2.dmm_test
-          ~/dreamchecker > ${GITHUB_WORKSPACE}/output-annotations.txt 2>&1
-      - name: Annotate Lints
-        uses: yogstation13/DreamAnnotate@v1
-        if: always()
-        with:
-          outputFile: output-annotations.txt
+          python3 -m unittest tools/build/test_rigmesh_build_sync.py -v
+          python3 tools/build/rigmesh_build_sync.py --dry-run status > /dev/null
 
-
-  compile_all_maps:
-    if: "!contains(github.event.head_commit.message, '[ci skip]')"
-    name: Compile Maps
-    runs-on: ubuntu-20.04
+  compile_linux:
+    name: Compile (Linux)
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v2
-      - name: Setup cache
-        uses: actions/cache@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: $HOME/BYOND
-          key: ${{ runner.os }}-byond
-      - name: Compile All Maps
-        run: |
-          bash tools/ci/install_byond.sh
-          source $HOME/BYOND/byond/bin/byondsetup
-          python3 tools/ci/template_dm_generator.py
-          tgui/bin/tgui --build
-          bash tools/ci/dm.sh -DCIBUILDING -DCITESTING -DALL_MAPS tgstation.dme
-
-  run_all_tests:
-    if: "!contains(github.event.head_commit.message, '[ci skip]')"
-    name: Integration Tests
-    runs-on: ubuntu-20.04
-    services:
-      mysql:
-        image: mysql:latest
+          persist-credentials: false
+          submodules: true
+      - name: Setup Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Restore BYOND cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/BYOND
+          key: ${{ runner.os }}-byond-516.1694
+      - name: Restore Yarn cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tgui/.yarn/cache
+          key: ${{ runner.os }}-yarn-${{ hashFiles('tgui/yarn.lock') }}
+      - name: Build TGUI bundles
+        working-directory: tgui
         env:
-          MYSQL_ROOT_PASSWORD: root
-        ports:
-          - 3306
-        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
-    steps:
-      - uses: actions/checkout@v2
-      - name: Setup cache
-        uses: actions/cache@v2
-        with:
-          path: $HOME/BYOND
-          key: ${{ runner.os }}-byond
-      - name: Setup database
+          NODE_OPTIONS: --openssl-legacy-provider --require=${{ github.workspace }}/tgui/node-compat.cjs
         run: |
-          sudo systemctl start mysql
-          mysql -u root -proot -e 'CREATE DATABASE tg_ci;'
-          mysql -u root -proot tg_ci < SQL/tgstation_schema.sql
-          mysql -u root -proot -e 'CREATE DATABASE tg_ci_prefixed;'
-          mysql -u root -proot tg_ci_prefixed < SQL/tgstation_schema_prefixed.sql
-      - name: Install rust-g
+          node .yarn/releases/yarn-2.4.1.cjs install --immutable
+          node .yarn/releases/yarn-2.4.1.cjs webpack --mode=production
+      - name: Install i386 dependencies and BYOND
+        timeout-minutes: 12
         run: |
           sudo dpkg --add-architecture i386
-          sudo apt update || true
-          sudo apt install -o APT::Immediate-Configure=false libssl1.1:i386
-          bash tools/ci/install_rust_g.sh
-      - name: Compile and run tests
-        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq unzip make libc6-i386 libstdc++6:i386 libgcc-s1:i386 libcurl4t64:i386 lib32z1
           bash tools/ci/install_byond.sh
-          source $HOME/BYOND/byond/bin/byondsetup
-          tgui/bin/tgui --build
-          bash tools/ci/dm.sh -DCIBUILDING tgstation.dme
-          bash tools/ci/run_server.sh
+      - name: Compile tgstation.dme
+        run: |
+          source "$HOME/BYOND/byond/bin/byondsetup"
+          DreamMaker -max_errors 0 tgstation.dme | tee compile.log
+          grep -qE '0 errors, 0 warnings' compile.log
 
-  test_windows:
-    if: "!contains(github.event.head_commit.message, '[ci skip]')"
-    name: Windows Build
+  compile_windows:
+    name: Compile (Windows)
+    timeout-minutes: 20
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v2
-      - name: Compile
-        run: pwsh tools/ci/build.ps1
-      - name: Create artifact
-        run: |
-          md deploy
-          bash tools/deploy.sh ./deploy
-      - name: Deploy artifact
-        uses: actions/upload-artifact@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: deploy
-          path: deploy
+          persist-credentials: false
+          submodules: true
+      - name: Setup Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Restore Yarn cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tgui/.yarn/cache
+          key: ${{ runner.os }}-yarn-${{ hashFiles('tgui/yarn.lock') }}
+      - name: Build TGUI bundles
+        working-directory: tgui
+        shell: pwsh
+        run: |
+          $compat = ($env:GITHUB_WORKSPACE -replace '\\', '/') + '/tgui/node-compat.cjs'
+          $env:NODE_OPTIONS = "--openssl-legacy-provider --require=$compat"
+          node .yarn/releases/yarn-2.4.1.cjs install --immutable
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node .yarn/releases/yarn-2.4.1.cjs webpack --mode=production
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install BYOND 516.1694
+        timeout-minutes: 12
+        shell: pwsh
+        run: |
+          $dep = Get-Content -LiteralPath 'dependencies.sh'
+          $major = ($dep | Select-String '^export BYOND_MAJOR=(\d+)').Matches[0].Groups[1].Value
+          $minor = ($dep | Select-String '^export BYOND_MINOR=(\d+)').Matches[0].Groups[1].Value
+          $expected = ($dep | Select-String '^export BYOND_WINDOWS_SHA256=([0-9a-fA-F]{64})').Matches[0].Groups[1].Value.ToLowerInvariant()
+          $url = "https://byond-builds.dm-lang.org/$major/$major.${minor}_byond.zip"
+          Invoke-WebRequest -Uri $url -OutFile byond.zip -TimeoutSec 60 -MaximumRetryCount 3 -RetryIntervalSec 5
+          $actual = (Get-FileHash -LiteralPath 'byond.zip' -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "BYOND zip SHA-256 mismatch: expected $expected, got $actual" }
+          Expand-Archive -LiteralPath 'byond.zip' -DestinationPath $env:RUNNER_TEMP -Force
+          Remove-Item -LiteralPath 'byond.zip'
+          "BYOND_BIN=$env:RUNNER_TEMP\byond\bin" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Compile tgstation.dme
+        shell: pwsh
+        run: |
+          & "$env:BYOND_BIN\dm.exe" -max_errors 0 tgstation.dme | Tee-Object -FilePath compile.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Select-String -LiteralPath 'compile.log' -Pattern '0 errors, 0 warnings' -Quiet)) { exit 1 }

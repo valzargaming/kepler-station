@@ -22,10 +22,13 @@
 /datum/world_topic
 	var/keyword
 	var/log = TRUE
+	var/private = FALSE
 	var/key_valid
 	var/require_comms_key = FALSE
 
-/datum/world_topic/proc/TryRun(list/input)
+/datum/world_topic/proc/TryRun(list/input, addr = null)
+	if(private)
+		return Run(input, addr)
 	key_valid = config && (CONFIG_GET(string/comms_key) == input["key"])
 	input -= "key"
 	if(require_comms_key && !key_valid)
@@ -33,13 +36,13 @@
 		if (input["format"] == "json")
 			. = list("error" = .)
 	else
-		. = Run(input)
+		. = Run(input, addr)
 	if (input["format"] == "json")
 		. = json_encode(.)
 	else if(islist(.))
 		. = list2params(.)
 
-/datum/world_topic/proc/Run(list/input)
+/datum/world_topic/proc/Run(list/input, addr = null)
 	CRASH("Run() not implemented for [type]!")
 
 // TOPICS
@@ -170,6 +173,12 @@
 	.["security_level"] = get_security_level()
 	.["round_duration"] = SSticker ? round((world.time-SSticker.round_start_time)/10) : 0
 	// Amount of world's ticks in seconds, useful for calculating round duration
+
+	// BSM (byond-server-manager) ByondStatus.cs compatible fields
+	.["map_gamemode"] = GLOB.master_mode
+	.["game_id"] = GLOB.round_id
+	.["round_duration_in_ticks"] = SSticker ? max(0, world.time - SSticker.round_start_time) : 0
+	.["launcher_presence"] = 0
 
 	//Time dilation stats.
 	.["time_dilation_current"] = SStime_track.time_dilation_current

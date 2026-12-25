@@ -18,13 +18,18 @@
 	if(istype(I, /obj/item/kepler_voucher))
 		RedeemVoucherKepler(I, user)
 		return
+	if(istype(I, /obj/item/kepler_sec_voucher))
+		RedeemVoucherSecKepler(I, user)
+		return
+	if(istype(I, /obj/item/kepler_commander_voucher))
+		RedeemVoucherCommanderKepler(I, user)
+		return
 	if(default_deconstruction_screwdriver(user, "keplervending-open", "keplervending", I))
 		return
 	if(default_deconstruction_crowbar(I))
 		return
 	return ..()
-//holy fucking sex!! redeem my voucher please!
-//This took me 2 hours pls help
+
 /obj/machinery/kepler_equipment_voucher/proc/RedeemVoucherKepler(obj/item/kepler_voucher/voucher, mob/redeemer)
 	var/items = list("Marksman Kit", "Standard Privateer Kit", "Wildlife Extermination Kit", "Soldier Conscription Kit")
 
@@ -49,16 +54,6 @@
 	SSblackbox.record_feedback("tally", "mining_voucher_redeemed", 1, selection)
 	qdel(voucher)
 
-/obj/machinery/kepler_equipment_voucher/attackby(obj/item/I, mob/user, params)
-	if(istype(I, /obj/item/kepler_sec_voucher))
-		RedeemVoucherSecKepler(I, user)
-		return
-	if(default_deconstruction_screwdriver(user, "keplervending-open", "keplervending", I))
-		return
-	if(default_deconstruction_crowbar(I))
-		return
-	return ..()
-
 /obj/machinery/kepler_equipment_voucher/proc/RedeemVoucherSecKepler(obj/item/kepler_sec_voucher/voucher, mob/redeemer)
 	var/items = list("Search and Rescue Kit", "Privateer Kit", "Privateer Marksman Kit")
 	var/selection = input(redeemer, "Pick your equipment", "Equipment Security Voucher Redemption") as null|anything in sortList(items)
@@ -74,16 +69,6 @@
 			new /obj/item/storage/box/security_marksman(drop_location)
 	SSblackbox.record_feedback("tally", "mining_voucher_redeemed", 1, selection)
 	qdel(voucher)
-
-/obj/machinery/kepler_equipment_voucher/attackby(obj/item/I, mob/user, params)
-	if(istype(I, /obj/item/kepler_commander_voucher))
-		RedeemVoucherCommanderKepler(I, user)
-		return
-	if(default_deconstruction_screwdriver(user, "keplervending-open", "keplervending", I))
-		return
-	if(default_deconstruction_crowbar(I))
-		return
-	return ..()
 
 /obj/machinery/kepler_equipment_voucher/proc/RedeemVoucherCommanderKepler(obj/item/kepler_commander_voucher/voucher, mob/redeemer)
 	var/items = list("Classic Kit", "Ranger Kit", "Assault")

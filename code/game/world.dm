@@ -29,11 +29,10 @@ GLOBAL_VAR(restart_counter)
  *			All atoms in both compiled and uncompiled maps are initialized()
  */
 /world/New()
-#ifdef USE_EXTOOLS
-	var/extools = world.GetConfig("env", "EXTOOLS_DLL") || (world.system_type == MS_WINDOWS ? "./byond-extools.dll" : "./libbyond-extools.so")
-	if (fexists(extools))
-		call(extools, "maptick_initialize")()
-#endif
+	core_hook_type = /datum/core_hooks/kepler
+	host_lifecycle_type = /datum/host_lifecycle/kepler
+	host_countdown_type = /datum/host_countdown/kepler
+	agent_api_type = /datum/agent_api/kepler
 	enable_debugger()
 
 	log_world("World loaded at [time_stamp()]!")
@@ -51,6 +50,9 @@ GLOBAL_VAR(restart_counter)
 	load_admins()
 	load_mentors() // Tegustation Mentorhelp edit: Load the mentors!
 	load_minors() // Load the list of smol beans. We can't allow kids to play that horrifying mess of a Space Station!
+	var/datum/agent_api/kepler/KAPI = agent_api()
+	if(istype(KAPI))
+		KAPI.load_config_file()
 
 	//SetupLogs depends on the RoundID, so lets check
 	//DB schema and set RoundID if we can
@@ -188,19 +190,25 @@ GLOBAL_VAR(restart_counter)
 
 	var/list/input = params2list(T)
 	var/datum/world_topic/handler
+	// Private handlers (credentials, loopback control) win over any other keyword and are never logged.
 	for(var/I in topic_handlers)
 		if(I in input)
-			handler = topic_handlers[I]
-			break
+			var/datum/world_topic/candidate = topic_handlers[I]
+			if(initial(candidate.private))
+				handler = candidate
+				break
+			if(!handler)
+				handler = candidate
 
-	if((!handler || initial(handler.log)) && config && CONFIG_GET(flag/log_world_topic))
+	var/is_private = handler && initial(handler.private)
+	if(!is_private && (!handler || initial(handler.log)) && config && CONFIG_GET(flag/log_world_topic))
 		log_topic("\"[T]\", from:[addr], master:[master], key:[key]")
 
 	if(!handler)
 		return
 
 	handler = new handler()
-	return handler.TryRun(input)
+	return handler.TryRun(input, addr)
 
 /world/proc/AnnouncePR(announcement, list/payload)
 	var/static/list/PRcounts = list()	//PR id -> number of times announced this round
