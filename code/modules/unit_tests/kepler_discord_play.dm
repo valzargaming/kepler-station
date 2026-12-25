@@ -23,6 +23,7 @@
 	TEST_ASSERT(length(frame["appearances"]) > 0, "At least one appearance emitted")
 	var/list/app0 = frame["appearances"][1]
 	TEST_ASSERT(islist(app0["overlays"]) && islist(app0["underlays"]), "overlays/underlays lists required")
+	TEST_ASSERT(islist(frame["play"]["on"]), "play.on must be a list for play.js Set spread")
 	TEST_ASSERT(islist(frame["play"]["lines"]) && frame["play"]["lines"].len == 1, "Chat line flushed in play.lines")
 
 	// 3. Menu & commands match play.js shapes
