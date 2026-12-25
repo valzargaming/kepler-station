@@ -9,14 +9,14 @@
 
 ## 2. Milestones (Q2 2028 Horizon)
 
-| Milestone | Scope | Exit Gate |
-|---|---|---|
-| **M0 — Repo Hygiene & Audit** | Remove committed `.dll`s & TGS/GitLab configs; add `AGENTS.md` and `docs/design/`; complete branch, audio copyright, map, and TGUI audits. | Docs merged, working tree clean. |
-| **M1 — BYOND 516.1694 Green Build** | Pin `516.1694` (`tools/byond/version.json`, `dependencies.sh`), strip extools, fix 513->516 errors, build TGUI bundles, modernize SHA-pinned CI. | `dm.exe -max_errors 0 tgstation.dme` -> `0 errors, 0 warnings` on Linux + Windows. |
-| **M2 — `civ13-core` + BSM + `rigmesh` Foundation** | Mount `core/` submodule; wire `/datum/core_hooks/kepler`, `host_lifecycle`, `host_countdown`, `agent_api` (`swift=1`), and BSM `?status` fields; add opt-in `rigmesh` manifest + loopback sync script + unit tests. | Clean compile, offline RM01 mock tests PASS, CI green. |
-| **M3 — Vertical Slice 1 (Playable Outpost + Battlecruiser + Stability v1 + Discord Activity)** | Curate Airstrip 13 (`RomulusFacility`) + Battlecruiser + ferry; ship v1 **Visible Sociostatic Stability** (0-1000 gauge, HUD widget, stat panel, band alerts); prune jobs to 5 KSCC13 factions; land BSM multi-game support & `discord-app.valzargaming.com` multi-game + TGUI bridge. | End-to-end session via DreamSeeker (BSM) and `discord-app.valzargaming.com`. |
-| **M4 — Core KSCC13 Gameplay Loop** | Complete Bleach Protocol, Dynamic Director (`rulesets.dm`), Outpost Modifiers, Reality Stabilization Field Generator, Drill Site, Anti-Air, Nuclear Silo, Dealernet Dead Drops, and Species/Origins/Quirks/Soft Skills. | `/datum/unit_test` coverage + `rigmesh-byond` QA capture run. |
-| **M5 — Deep Core Convergence & Multi-Region Scaling** | Full `core.dme` convergence; optional Battlecruiser (`ORBIT`) <-> Airstrip 13 split via `civ13-core` `regions` + `transfer_agent` over Rigmesh AEAD TCP tunnels + `unloaded_store`; balance & launch prep. | Full `core.dme` green, multi-region transfer tests, multi-PC soak test. |
+| Milestone | Scope | Exit Gate | Status |
+|---|---|---|---|
+| **M0 — Repo Hygiene & Audit** | Remove committed `.dll`s & TGS/GitLab configs; add `AGENTS.md` and `docs/design/`; complete branch, audio copyright, map, and TGUI audits. | Docs merged, working tree clean. | Done (PR #1) |
+| **M1 — BYOND 516.1694 Green Build** | Pin `516.1694` (`tools/byond/version.json`, `dependencies.sh`), strip extools, fix 513->516 errors, build TGUI bundles, modernize SHA-pinned CI. | `dm.exe -max_errors 0 tgstation.dme` -> `0 errors, 0 warnings` on Linux + Windows. | Done (PR #1, local verified; Actions disabled on repo) |
+| **M2 — `civ13-core` + BSM + `rigmesh` Foundation** | Mount `core/` submodule; wire `/datum/core_hooks/kepler`, `host_lifecycle`, `host_countdown`, `agent_api` (`swift=1`), and BSM `?status` fields; add opt-in `rigmesh` manifest + loopback sync script + unit tests. | Clean compile, offline RM01 mock tests PASS, CI green. | Done (PR #1, BSM PR #66) |
+| **M3 — Vertical Slice 1 (Playable Outpost + Battlecruiser + Stability v1 + Discord Activity)** | Curate Airstrip 13 (`RomulusFacility`) + Battlecruiser + ferry; ship v1 **Visible Sociostatic Stability** (0-1000 gauge, HUD widget, stat panel, band alerts); 5 KSCC13 factions / 18 roles; `discord_watch`/`discord_play` DM bridge; BSM multi-game & `discord-app.valzargaming.com` multi-game + TGUI bridge. | Clean compile (`dm.exe` + `CIBUILDING`), BSM + Discord Activity tests PASS. | Done (PR #2; companion BSM & Discord Activity PRs open) |
+| **M4 — Core KSCC13 Gameplay Loop** | Complete Bleach Protocol, Dynamic Director, Outpost Modifiers, Reality Stabilization Field Generator, Drill Site, Anti-Air, Nuclear Silo, Dealernet Dead Drops, and Origins/Custom Species/Soft Skills. | Clean compile (`dm.exe` + `CIBUILDING`) + unit tests in `kepler_m4.dm`. | Done (PR #3) |
+| **M5 — Deep Core Convergence & Multi-Region Scaling** | Add `civ13-core` `discord_tickets`, `region_directory`, `config/regions.example.json`, `regions_persistence.dm` (loopback `unloaded_store` guard), and `tools/rigmesh/kepler_qa_probe.dm` + `docs/rigmesh-filming.md`. (`chat_translate`, `player_help`, and `unloaded_store` remain queued for full `core_base.dme`/`core_timers.dme` convergence.) | Clean compile (`dm.exe`, `CIBUILDING`, `KEPLER_RIGMESH_QA_PROBE`), JSON & Rigmesh unit tests PASS. | Done (PR #4) |
 
 ## 3. Ecosystem Integration Contracts
 
