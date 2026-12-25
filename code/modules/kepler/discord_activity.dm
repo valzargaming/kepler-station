@@ -280,6 +280,7 @@
 	if(!H.getorganslot(ORGAN_SLOT_LUNGS) && H.dna?.species)
 		H.set_species(H.dna.species.type)
 	kepler_assign_character(H, "soldier", KEPLER_ORIGIN_SETTLER, null, FALSE)
+	H.update_icons()
 	return H
 
 /datum/agent_api/kepler/proc/get_or_create_watch(discord_id, linked_ckey, mob/M, requested_id, start_playing = FALSE)
@@ -345,19 +346,22 @@
 	var/list/names_out = list()
 	var/list/icon_map = list()
 	var/list/app_map = list()
+	var/list/rt_state = list("count" = 0)
 	var/me_id = W.register_thing(M)
 	names_out["[me_id]"] = M.name
 
 	if(center)
 		for(var/turf/T in block(locate(x1, y1, z), locate(x2, y2, z)))
-			var/t_app = _watch_register_appearance(T, icons, appearances, icon_map, app_map)
+			var/t_app = _watch_register_appearance(T, icons, appearances, icon_map, app_map, rt_state)
 			var/area/A = T.loc
-			var/a_app = isarea(A) && A.icon ? _watch_register_appearance(A, icons, appearances, icon_map, app_map) : 0
+			var/a_app = (isarea(A) && A.icon && A.invisibility <= M.see_invisible) ? _watch_register_appearance(A, icons, appearances, icon_map, app_map, rt_state) : 0
 			var/list/row = list(T.x, T.y, a_app, t_app)
 			for(var/atom/movable/AM in T.contents)
-				if(AM.invisibility > M.see_invisible)
+				if(AM.invisibility > M.see_invisible || AM.alpha <= 0)
 					continue
-				var/obj_app = _watch_register_appearance(AM, icons, appearances, icon_map, app_map)
+				if(AM.plane == LIGHTING_PLANE || AM.plane == BYOND_LIGHTING_PLANE || istype(AM, /atom/movable/lighting_object))
+					continue
+				var/obj_app = _watch_register_appearance(AM, icons, appearances, icon_map, app_map, rt_state)
 				var/tid = W.register_thing(AM)
 				names_out["[tid]"] = AM.name
 				row += list(obj_app, AM.step_x || 0, AM.step_y || 0, tid, 0)
@@ -365,7 +369,7 @@
 
 	if(M.hud_used)
 		for(var/atom/movable/screen/S in M.hud_used.static_inventory)
-			var/s_app = _watch_register_appearance(S, icons, appearances, icon_map, app_map)
+			var/s_app = _watch_register_appearance(S, icons, appearances, icon_map, app_map, rt_state)
 			var/sid = W.register_thing(S)
 			screen_out += list(list(s_app, S.screen_loc, sid, S.name))
 
@@ -413,35 +417,98 @@
 		),
 	)
 
-/datum/agent_api/kepler/proc/_watch_register_appearance(atom/A, list/icons, list/appearances, list/icon_map, list/app_map)
-	var/src_path = A.icon ? "[A.icon]" : ""
-	var/icon_id = 0
-	if(src_path)
-		if(src_path in icon_map)
-			icon_id = icon_map[src_path]
-		else
-			icons += list(list("source" = src_path))
-			icon_id = icons.len
-			icon_map[src_path] = icon_id
-	var/key = "[icon_id]|[A.icon_state]|[A.dir]|[A.layer]|[A.plane]|[A.color]|[A.maptext]"
+/// Exports an unnamed runtime icon (e.g. blended human body) as base64 DMI bytes.
+/proc/kepler_discord_icon_base64(icon/I)
+	if(!I)
+		return null
+	var/savefile/S = new
+	S["i"] << I
+	var/text = S.ExportText("i")
+	var/open = findtext(text, "{\"")
+	var/close = findlasttext(text, "\"}")
+	if(!open || close <= open)
+		return null
+	var/b64 = replacetext(replacetext(copytext(text, open + 2, close), "\n", ""), ascii2text(13), "")
+	return length(b64) <= 120000 ? b64 : null
+
+/datum/agent_api/kepler/proc/_watch_register_icon(icon_ref, list/icons, list/icon_map, list/rt_state)
+	if(!icon_ref)
+		return 0
+	var/named = isfile(icon_ref) && length("[icon_ref]")
+	var/key = named ? "file:[icon_ref]" : "ref:\ref[icon_ref]"
+	if(key in icon_map)
+		return icon_map[key]
+	var/list/row
+	if(named)
+		row = list("source" = "[icon_ref]")
+	else
+		var/b64 = null
+		if(rt_state && rt_state["count"] < 64)
+			b64 = kepler_discord_icon_base64(icon_ref)
+			if(b64)
+				rt_state["count"]++
+		row = b64 ? list("source" = null, "base64" = b64) : list("source" = null)
+	icons += list(row)
+	var/icon_id = icons.len
+	icon_map[key] = icon_id
+	return icon_id
+
+/datum/agent_api/kepler/proc/_watch_register_appearance(source, list/icons, list/appearances, list/icon_map, list/app_map, list/rt_state, parent_icon = null, depth = 0)
+	if(!source)
+		return 0
+	var/mutable_appearance/MA = new(source)
+	var/eff_icon = MA.icon || parent_icon
+	var/icon_id = _watch_register_icon(eff_icon, icons, icon_map, rt_state)
+	var/list/over = list()
+	var/list/under = list()
+	if(depth < 3)
+		for(var/O in MA.overlays)
+			var/oid = _watch_register_appearance(O, icons, appearances, icon_map, app_map, rt_state, eff_icon, depth + 1)
+			if(oid)
+				over += oid
+		for(var/U in MA.underlays)
+			var/uid = _watch_register_appearance(U, icons, appearances, icon_map, app_map, rt_state, eff_icon, depth + 1)
+			if(uid)
+				under += uid
+	var/col_val = MA.color
+	if(islist(col_val))
+		var/list/C = col_val
+		col_val = C.Copy()
+	var/col_key = islist(col_val) ? json_encode(col_val) : "[col_val]"
+	var/matrix/T = MA.transform
+	var/has_t = (T && (T.a != 1 || T.b != 0 || T.c != 0 || T.d != 0 || T.e != 1 || T.f != 0))
+	var/t_key = has_t ? "[T.a],[T.b],[T.c],[T.d],[T.e],[T.f]" : ""
+	var/over_key = over.len ? jointext(over, ",") : ""
+	var/under_key = under.len ? jointext(under, ",") : ""
+	var/key = "[icon_id]|[MA.icon_state]|[MA.dir]|[MA.layer]|[MA.plane]|[MA.pixel_x]|[MA.pixel_y]|[MA.alpha]|[MA.blend_mode]|[MA.appearance_flags]|[MA.invisibility]|[MA.mouse_opacity]|[col_key]|[t_key]|[MA.maptext]|[over_key]|[under_key]"
 	if(key in app_map)
 		return app_map[key]
 	var/list/entry = list(
 		"icon" = icon_id,
-		"icon_state" = A.icon_state || "",
-		"dir" = A.dir || SOUTH,
-		"layer" = A.layer,
-		"plane" = A.plane,
-		"color" = A.color,
-		"overlays" = list(),
-		"underlays" = list(),
+		"icon_state" = "[MA.icon_state]",
+		"dir" = MA.dir || SOUTH,
+		"layer" = MA.layer,
+		"plane" = MA.plane,
+		"pixel_x" = MA.pixel_x,
+		"pixel_y" = MA.pixel_y,
+		"color" = col_val,
+		"alpha" = MA.alpha,
+		"blend_mode" = MA.blend_mode,
+		"appearance_flags" = MA.appearance_flags,
+		"invisibility" = MA.invisibility,
+		"mouse_opacity" = MA.mouse_opacity,
+		"overlays" = over,
+		"underlays" = under,
 	)
-	if(A.maptext)
-		entry["maptext"] = A.maptext
-		entry["maptext_width"] = A.maptext_width
-		entry["maptext_height"] = A.maptext_height
-		entry["maptext_x"] = A.maptext_x
-		entry["maptext_y"] = A.maptext_y
+	if(has_t)
+		entry["transform"] = list(T.a, T.b, T.c, T.d, T.e, T.f)
+	if(length(MA.maptext))
+		entry["maptext"] = 1
+		entry["maptext_text"] = "[MA.maptext]"
+		entry["maptext_width"] = MA.maptext_width
+		entry["maptext_height"] = MA.maptext_height
+		entry["maptext_x"] = MA.maptext_x
+		entry["maptext_y"] = MA.maptext_y
 	appearances += list(entry)
 	var/app_id = appearances.len
 	app_map[key] = app_id
