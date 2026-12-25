@@ -21,8 +21,10 @@
 	TEST_ASSERT(H.getorganslot(ORGAN_SLOT_LUNGS), "Discord-spawned human has lungs immediately for speech")
 
 	// 2. Initial frame: reset=1, delta=1, clientless HUD, play.status, play.on, turf_names
+	TEST_ASSERT(isnull(H.hud_used), "Fresh Discord-spawned human starts without hud_used")
 	var/datum/kepler_discord_watch/W = KAPI.get_or_create_watch(did, "d_[did]", H, 0, TRUE)
 	KAPI.ensure_discord_hud(H)
+	TEST_ASSERT(istype(H.hud_used), "ensure_discord_hud creates clientless HUD without screentip runtime")
 	W.push_line("<span>Test comms line</span>")
 	W.frame_seq++
 	var/encoded1 = KAPI.build_watch_frame(W)
@@ -181,14 +183,38 @@
 		if(findtext(resp_txt, "rate_limited"))
 			rate_limited_hit = TRUE
 			break
+	// 10. Omitting watch id (browser refresh) allocates a new watch and emits reset=1
+	var/refresh_resp = json_decode(KAPI.handle(list(
+		"agent" = "ut_discord",
+		"token" = test_tok,
+		"action" = "discord_watch",
+		"args" = json_encode(list("discord" = did)),
+	), "127.0.0.1:12345"))
+	TEST_ASSERT(refresh_resp["ok"] && refresh_resp["result"]["watch"] != W.id, "Omitting watch id allocates a fresh watch")
+	var/refresh_text = refresh_resp["result"]["text"]
+	var/refresh_parts = refresh_resp["result"]["parts"]
+	for(var/p in 2 to refresh_parts)
+		var/p_resp = json_decode(KAPI.handle(list(
+			"agent" = "ut_discord",
+			"token" = test_tok,
+			"action" = "discord_watch",
+			"args" = json_encode(list("discord" = did, "watch" = refresh_resp["result"]["watch"], "frame" = refresh_resp["result"]["frame"], "part" = p)),
+		), "127.0.0.1:12345"))
+		TEST_ASSERT(p_resp["ok"], "Fresh watch part [p] succeeded")
+		refresh_text += p_resp["result"]["text"]
 	KAPI.config_text = old_cfg
 	KAPI.agents = old_agents
 	KAPI.allowed_addresses = old_addrs
 	KAPI.kepler_rate_window = old_rw
 	KAPI.kepler_rate_count = old_rc
 	TEST_ASSERT(!rate_limited_hit, "Kepler rate override allows >=40 discord_watch requests/sec without rate_limited")
+	var/list/refresh_frame = json_decode(refresh_text)
+	TEST_ASSERT_EQUAL(refresh_frame["reset"], 1, "Fresh watch after refresh emits reset=1")
 
 	// Cleanup
+	var/datum/kepler_discord_watch/W2 = KAPI.watches[did]
+	if(W2)
+		KAPI.close_all_watch_uis(W2)
 	KAPI.close_all_watch_uis(W)
 	KAPI.watches -= did
 	qdel(H)
