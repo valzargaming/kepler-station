@@ -41,11 +41,17 @@
 		O.l_hand = null
 
 	var/icon/P = get_flat_human_icon("zombie_[zombiejob]", J , dummy_prefs, "zombie", outfit_override = O)
+	if(QDELETED(src))
+		return
 	icon = P
 	corpse = new(src)
 	corpse.outfit = O
 	corpse.mob_species = /datum/species/zombie
 	corpse.mob_name = name
+
+/mob/living/simple_animal/hostile/zombie/Destroy()
+	QDEL_NULL(corpse)
+	return ..()
 
 /mob/living/simple_animal/hostile/zombie/AttackingTarget()
 	. = ..()
@@ -54,8 +60,10 @@
 
 /mob/living/simple_animal/hostile/zombie/drop_loot()
 	. = ..()
-	corpse.forceMove(drop_location())
-	corpse.create()
+	if(corpse)
+		corpse.forceMove(drop_location())
+		corpse.create()
+		corpse = null
 
 /mob/living/simple_animal/hostile/cheesezombie
 	name = "Cheese Zombie"

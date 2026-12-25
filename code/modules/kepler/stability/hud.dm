@@ -12,7 +12,7 @@
 	maptext_height = 28
 	maptext_x = 0
 	maptext_y = 0
-	mouse_opacity = MOUSE_OPACITY_ICON
+	mouse_opacity = MOUSE_OPACITY_OPAQUE
 
 /atom/movable/screen/kepler_stability/Initialize()
 	. = ..()
@@ -50,8 +50,8 @@
 	if(!SSsociostatic)
 		return
 	var/band = SSsociostatic.get_band_name()
-	message1 = "STAB [SSsociostatic.stability]"
-	message2 = copytext(band, 1, 14)
+	set_message("STAB [SSsociostatic.stability]", copytext(band, 1, 14))
+	update()
 
 /obj/machinery/status_display/kepler_stability/examine(mob/user)
 	. = ..()
@@ -63,7 +63,7 @@
 	set category = "Admin.Events"
 	set name = "Adjust Sociostatic Stability"
 	set desc = "Manually set or adjust Airstrip 13's Sociostatic Stability (0-1000)."
-	if(!check_rights(R_ADMIN))
+	if(!check_rights(R_ADMIN) || !SSsociostatic)
 		return
 	var/new_val = input(usr, "Current: [SSsociostatic.stat_summary()]. Enter new stability (0-[KEPLER_STABILITY_MAX]):", "Sociostatic Stability", SSsociostatic.stability) as num|null
 	if(isnull(new_val))

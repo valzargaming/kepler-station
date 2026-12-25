@@ -12,8 +12,13 @@
 	return Master && Master.current_runlevel && Master.current_runlevel != RUNLEVEL_INIT
 
 /datum/host_lifecycle/kepler/save_for_stop(operation)
-	// Round-based outpost: no sparse persistent world save wired yet (M5).
+	// Round-based outpost: no sparse persistent world save wired yet.
 	return TRUE
+
+/datum/host_lifecycle/kepler/stop_world(operation)
+	Master?.Shutdown()
+	shutdown_logging()
+	shutdown()
 
 /datum/host_countdown/kepler
 

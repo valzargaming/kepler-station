@@ -13,10 +13,14 @@
 
 /datum/kepler_qa_probe/proc/write_phase(phase_name, detail = "")
 	var/payload = json_encode(list("phase" = phase_name, "detail" = detail, "time" = world.time))
-	text2file(payload, "[run_dir]/phase.json")
+	var/path = "[run_dir]/phase.json"
+	fdel(path)
+	text2file(payload, path)
 
 /datum/kepler_qa_probe/proc/run_take(take_name, datum/callback/body)
-	text2file("started", "[run_dir]/takes/qa_[take_name].started")
+	var/started_path = "[run_dir]/takes/qa_[take_name].started"
+	fdel(started_path)
+	text2file("started", started_path)
 	var/ok = TRUE
 	var/note = "ok"
 	try
@@ -25,7 +29,9 @@
 	catch(var/exception/E)
 		ok = FALSE
 		note = istype(E) ? "[E.name] ([E.file]:[E.line])" : "[E]"
-	text2file(note, "[run_dir]/takes/qa_[take_name].done")
+	var/done_path = "[run_dir]/takes/qa_[take_name].done"
+	fdel(done_path)
+	text2file(note, done_path)
 	recorded += list(list("take" = take_name, "ok" = ok, "note" = note))
 
 /datum/kepler_qa_probe/proc/run_standard_reel()
@@ -34,7 +40,13 @@
 	run_take("reality_anchor", CALLBACK(src, PROC_REF(_take_reality_anchor)))
 	run_take("bleach_protocol", CALLBACK(src, PROC_REF(_take_bleach_protocol)))
 	write_phase("done", "KSCC13 QA probe completed")
-	text2file(json_encode(list("ok" = TRUE, "takes" = recorded)), "[run_dir]/result.json")
+	var/all_ok = TRUE
+	for(var/list/row in recorded)
+		if(!row["ok"])
+			all_ok = FALSE
+	var/result_path = "[run_dir]/result.json"
+	fdel(result_path)
+	text2file(json_encode(list("ok" = all_ok, "takes" = recorded)), result_path)
 
 /datum/kepler_qa_probe/proc/_take_stability_bands()
 	if(!SSsociostatic)
@@ -45,6 +57,7 @@
 
 /datum/kepler_qa_probe/proc/_take_reality_anchor()
 	var/obj/machinery/kepler/reality_anchor/A = new
+	A.set_machine_stat(NONE)
 	A.set_power_setting(100)
 	A.set_power_setting(0)
 	qdel(A)

@@ -3,7 +3,23 @@
 /datum/unit_test/kepler_sociostatic
 
 /datum/unit_test/kepler_sociostatic/Run()
-	var/datum/controller/subsystem/sociostatic/S = new
+	// Operate on the live SSsociostatic singleton (never new/qdel a subsystem global).
+	var/datum/controller/subsystem/sociostatic/S = SSsociostatic
+	TEST_ASSERT(istype(S), "SSsociostatic initialized")
+	var/old_stab = S.stability
+	var/old_band = S.last_band
+	var/old_delta = S.last_delta
+	var/old_debt = S.recoverable_smuggling_debt
+	var/old_war = S.total_war_active
+	var/old_bleach = S.bleach_protocol_active
+	var/old_bleach_end = S.bleach_end_time
+	var/old_anchor = S.reality_anchor_active
+	var/list/old_events = S.recent_events.Copy()
+
+	S.total_war_active = FALSE
+	S.bleach_protocol_active = FALSE
+	S.bleach_end_time = 0
+	S.recoverable_smuggling_debt = 0
 	S.stability = KEPLER_STABILITY_DEFAULT
 	S.last_band = S.get_band()
 
@@ -51,7 +67,18 @@
 	S.trigger_nuclear_launch("test_commander")
 	TEST_ASSERT_EQUAL(S.stability, KEPLER_STABILITY_MAX, "Nuclear launch sets stability to 1000")
 	TEST_ASSERT(S.total_war_active, "Nuclear launch engages Total War")
-	qdel(S)
+
+	// Restore live SSsociostatic state cleanly
+	S.stability = old_stab
+	S.last_band = old_band
+	S.last_delta = old_delta
+	S.recoverable_smuggling_debt = old_debt
+	S.total_war_active = old_war
+	S.bleach_protocol_active = old_bleach
+	S.bleach_end_time = old_bleach_end
+	S.reality_anchor_active = old_anchor
+	S.recent_events = old_events
+	S.update_all_displays()
 
 /datum/unit_test/kepler_factions
 

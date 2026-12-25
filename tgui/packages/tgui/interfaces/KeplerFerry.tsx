@@ -36,10 +36,15 @@ export const KeplerFerry = () => {
       <Window.Content>
         <Stack vertical fill>
           <Stack.Item>
-            <NoticeBox color={outpost_spawns_allowed ? 'info' : 'bad'}>
-              Outpost Late-Join:{' '}
-              <b>{outpost_spawns_allowed ? 'OPEN' : 'LOCKED (LOW STABILITY)'}</b>
-            </NoticeBox>
+            {outpost_spawns_allowed ? (
+              <NoticeBox info>
+                Outpost Late-Join: <b>OPEN</b>
+              </NoticeBox>
+            ) : (
+              <NoticeBox danger>
+                Outpost Late-Join: <b>LOCKED (LOW STABILITY)</b>
+              </NoticeBox>
+            )}
           </Stack.Item>
           <Stack.Item grow>
             <Section title="Ferry Telemetry" fill>

@@ -12,7 +12,8 @@
 	if(!checked)
 		checked = TRUE
 		if(world.system_type == UNIX)
-			available = fexists("./librust_g.so") || fexists("./rust_g")
+			var/home = world.GetConfig("env", "HOME")
+			available = fexists("./librust_g.so") || fexists("./rust_g") || (home && (fexists("[home]/.byond/bin/librust_g.so") || fexists("[home]/.byond/bin/rust_g")))
 		else
 			available = fexists("./rust_g.dll") || fexists("rust_g.dll")
 	return available

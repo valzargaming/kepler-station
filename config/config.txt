@@ -16,10 +16,10 @@ $include interviews.txt
 # There are various options which are hard-locked for security reasons.
 
 ## Server name: This appears at the top of the screen in-game and in the BYOND hub. Uncomment and replace 'tgstation' with the name of your choice.
-SERVERNAME TeguStation
+SERVERNAME Kepler Station (KSCC13)
 
 ## Server Caption: Shows next to the server name in the BYOND hub.
-SERVERCAPTION All the Good Players Are Taken
+SERVERCAPTION Airstrip 13
 
 ## Server SQL name: This is the name used to identify the server to the SQL DB, distinct from SERVERNAME as it must be at most 32 characters.
 # SERVERSQLNAME tgstation
@@ -28,7 +28,7 @@ SERVERCAPTION All the Good Players Are Taken
 # STATIONNAME Space Station 13
 
 ## Put on byond hub: Uncomment this to put your server on the byond hub.
-HUB
+#HUB
 
 ## Lobby time: This is the amount of time between rounds that players have to setup their characters and be ready.
 LOBBY_COUNTDOWN 120
@@ -205,7 +205,7 @@ VOTE_PERIOD 900
 NORESPAWN
 
 ## set a hosted by name for unix platforms
-HOSTEDBY EgorDinamit
+#HOSTEDBY EgorDinamit
 
 ## Uncomment this to stop people connecting to your server without a registered ckey. (i.e. guest-* are all blocked from connecting)
 GUEST_BAN
@@ -251,10 +251,10 @@ CHECK_RANDOMIZER
 # RULESURL http://www.tgstation13.org/wiki/Rules
 
 ## Github address
-GITHUBURL https://github.com/Kitsunemitsu/KirieStation
+GITHUBURL https://github.com/valzargaming/kepler-station
 
 ##Discord address
-DISCORDURL https://discord.gg/mt9azWXJUq
+#DISCORDURL
 
 ## Discord bot command prefix, if the discord bot is used
 # DISCORDBOTCOMMANDPREFIX ?
@@ -554,8 +554,6 @@ SENIOR_TIMELOCK 300
 ULTRA_SENIOR_TIMELOCK 6000
 
 ### Autotransfer Settings
-## Uncomment to enable shuttle autotransfer
-VOTE_AUTOTRANSFER_ENABLED
 ## Time (in deciseconds) before the first transfer vote. Default: 2 hours
 VOTE_AUTOTRANSFER_INITIAL 72000
 ## Time (in deciseconds) between subsequent transfer votes. Default: 30 minutes

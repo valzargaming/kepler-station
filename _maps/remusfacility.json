@@ -12,7 +12,6 @@
 	},
 	"traits": [
 		{
-			"Up": 1,
 			"Mining": true,
 			"Station": true,
 			"Linkage": null,

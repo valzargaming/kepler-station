@@ -292,7 +292,7 @@ Works together with spawning an observer, noted above.
 	. = ..()
 	if(. && can_reenter_corpse)
 		var/mob/dead/observer/ghost = .
-		ghost.mind.current?.med_hud_set_status()
+		ghost.mind?.current?.med_hud_set_status()
 
 /*
 This is the proc mobs get to turn into a ghost. Forked from ghostize due to compatibility issues.
@@ -381,8 +381,7 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 
 	can_reenter_corpse = FALSE
 	// Update med huds
-	var/mob/living/carbon/current = mind.current
-	current.med_hud_set_status()
+	mind?.current?.med_hud_set_status()
 	// Disassociates observer mind from the body mind
 	mind = null
 

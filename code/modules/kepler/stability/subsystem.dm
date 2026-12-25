@@ -29,9 +29,24 @@ SUBSYSTEM_DEF(sociostatic)
 	update_all_displays()
 	return ..()
 
+/datum/controller/subsystem/sociostatic/Recover()
+	if(SSsociostatic)
+		stability = SSsociostatic.stability
+		last_band = SSsociostatic.last_band
+		last_delta = SSsociostatic.last_delta
+		recoverable_smuggling_debt = SSsociostatic.recoverable_smuggling_debt
+		total_war_active = SSsociostatic.total_war_active
+		bleach_protocol_active = SSsociostatic.bleach_protocol_active
+		bleach_end_time = SSsociostatic.bleach_end_time
+		reality_anchor_active = SSsociostatic.reality_anchor_active
+		reinforcement_wave_called = SSsociostatic.reinforcement_wave_called
+		recent_events = SSsociostatic.recent_events.Copy()
+		hud_widgets = SSsociostatic.hud_widgets.Copy()
+		wall_displays = SSsociostatic.wall_displays.Copy()
+
 /datum/controller/subsystem/sociostatic/fire(resumed = FALSE)
-	// Smuggling instability decays gently back toward baseline over time.
-	if(recoverable_smuggling_debt > 0)
+	// Smuggling instability decays gently back toward baseline over time (paused during Bleach Protocol).
+	if(!bleach_protocol_active && recoverable_smuggling_debt > 0)
 		var/recover = min(recoverable_smuggling_debt, 5)
 		recoverable_smuggling_debt -= recover
 		adjust_stability(recover, "Smuggling disruption subsided", KEPLER_LEDGER_ADMIN, FALSE, null)
@@ -130,13 +145,13 @@ SUBSYSTEM_DEF(sociostatic)
 	var/tag = bleach_protocol_active ? "BLEACH" : (total_war_active ? "TOTAL WAR" : (reality_anchor_active ? "ANCHOR ON" : "ANCHOR OFF"))
 	return "<div align='center' style='font-size:6px;background-color:#11161c;border:1px solid [color];color:[color];'><b>STAB [stability]</b><br>\[[bar]\]<br>[tag]</div>"
 
-/datum/controller/subsystem/sociostatic/proc/adjust_stability(delta, reason, visibility = KEPLER_LEDGER_ADMIN, recoverable = FALSE, public_note = null)
+/datum/controller/subsystem/sociostatic/proc/adjust_stability(delta, reason, visibility = KEPLER_LEDGER_ADMIN, recoverable = FALSE, public_note = null, bypass_floor = FALSE)
 	if(!isnum(delta) || delta == 0)
 		return stability
 	var/old_value = stability
 	var/old_band = last_band
 	var/next_value = clamp(round(stability + delta), KEPLER_STABILITY_MIN, KEPLER_STABILITY_MAX)
-	if(total_war_active && next_value < KEPLER_STABILITY_TOTAL_WAR_FLOOR)
+	if(total_war_active && !bypass_floor && next_value < KEPLER_STABILITY_TOTAL_WAR_FLOOR)
 		next_value = KEPLER_STABILITY_TOTAL_WAR_FLOOR
 	stability = next_value
 	last_delta = stability - old_value
@@ -233,6 +248,7 @@ SUBSYSTEM_DEF(sociostatic)
 
 /datum/controller/subsystem/sociostatic/proc/trigger_nuclear_strike(source_name = "hostile force")
 	total_war_active = FALSE
+	recoverable_smuggling_debt = 0
 	var/old_value = stability
 	stability = KEPLER_STABILITY_MIN
 	last_delta = stability - old_value
@@ -286,7 +302,7 @@ SUBSYSTEM_DEF(sociostatic)
 /datum/controller/subsystem/sociostatic/proc/set_manual_value(new_value, actor = "system")
 	var/clamped = clamp(round(new_value), KEPLER_STABILITY_MIN, KEPLER_STABILITY_MAX)
 	manual_adjustment = clamped - stability
-	return adjust_stability(manual_adjustment, "Admin override by [actor]", KEPLER_LEDGER_ADMIN)
+	return adjust_stability(manual_adjustment, "Admin override by [actor]", KEPLER_LEDGER_ADMIN, FALSE, null, TRUE)
 
 /datum/controller/subsystem/sociostatic/proc/update_all_displays()
 	var/text = hud_status_text()

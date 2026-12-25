@@ -29,7 +29,8 @@
 /datum/world_topic/proc/TryRun(list/input, addr = null)
 	if(private)
 		return Run(input, addr)
-	key_valid = config && (CONFIG_GET(string/comms_key) == input["key"])
+	var/comms_key = config ? CONFIG_GET(string/comms_key) : null
+	key_valid = istext(comms_key) && length(comms_key) && (comms_key == input["key"])
 	input -= "key"
 	if(require_comms_key && !key_valid)
 		. = "Bad Key"
@@ -69,7 +70,9 @@
 	var/static/list/PRcounts = list()	//PR id -> number of times announced this round
 
 /datum/world_topic/pr_announce/Run(list/input)
-	var/list/payload = json_decode(input["payload"])
+	var/list/payload = safe_json_decode(input["payload"])
+	if(!islist(payload) || !islist(payload["pull_request"]))
+		return
 	var/id = "[payload["pull_request"]["id"]]"
 	if(!PRcounts[id])
 		PRcounts[id] = 1
@@ -146,13 +149,13 @@
 	.["mode"] = GLOB.master_mode
 	.["respawn"] = config ? !CONFIG_GET(flag/norespawn) : FALSE
 	.["enter"] = GLOB.enter_allowed
-	.["vote"] = CONFIG_GET(flag/allow_vote_mode)
-	.["ai"] = CONFIG_GET(flag/allow_ai)
+	.["vote"] = config ? CONFIG_GET(flag/allow_vote_mode) : FALSE
+	.["ai"] = config ? CONFIG_GET(flag/allow_ai) : FALSE
 	.["host"] = world.host ? world.host : null
 	.["round_id"] = GLOB.round_id
 	.["players"] = GLOB.clients.len
-	.["revision"] = GLOB.revdata.commit
-	.["revision_date"] = GLOB.revdata.date
+	.["revision"] = GLOB.revdata?.commit
+	.["revision_date"] = GLOB.revdata?.date
 	.["hub"] = GLOB.hub_visibility
 
 
@@ -160,13 +163,13 @@
 	var/list/presentmins = adm["present"]
 	var/list/afkmins = adm["afk"]
 	.["admins"] = presentmins.len + afkmins.len //equivalent to the info gotten from adminwho
-	.["gamestate"] = SSticker.current_state
+	.["gamestate"] = SSticker?.current_state
 
-	.["map_name"] = SSmapping.config?.map_name || "Loading..."
+	.["map_name"] = SSmapping?.config?.map_name || "Loading..."
 
 	if(key_valid)
 		.["active_players"] = get_active_player_count()
-		if(SSticker.HasRoundStarted())
+		if(SSticker?.HasRoundStarted() && SSticker.mode)
 			.["real_mode"] = SSticker.mode.name
 			// Key-authed callers may know the truth behind the "secret"
 
@@ -186,18 +189,18 @@
 		.["map_age"] = "[SSsociostatic.get_band_name()] ([SSsociostatic.stability]/[KEPLER_STABILITY_MAX])"
 
 	//Time dilation stats.
-	.["time_dilation_current"] = SStime_track.time_dilation_current
-	.["time_dilation_avg"] = SStime_track.time_dilation_avg
-	.["time_dilation_avg_slow"] = SStime_track.time_dilation_avg_slow
-	.["time_dilation_avg_fast"] = SStime_track.time_dilation_avg_fast
+	.["time_dilation_current"] = SStime_track?.time_dilation_current || 0
+	.["time_dilation_avg"] = SStime_track?.time_dilation_avg || 0
+	.["time_dilation_avg_slow"] = SStime_track?.time_dilation_avg_slow || 0
+	.["time_dilation_avg_fast"] = SStime_track?.time_dilation_avg_fast
 
 	//pop cap stats
-	.["soft_popcap"] = CONFIG_GET(number/soft_popcap) || 0
-	.["hard_popcap"] = CONFIG_GET(number/hard_popcap) || 0
-	.["extreme_popcap"] = CONFIG_GET(number/extreme_popcap) || 0
-	.["popcap"] = max(CONFIG_GET(number/soft_popcap), CONFIG_GET(number/hard_popcap), CONFIG_GET(number/extreme_popcap)) //generalized field for this concept for use across ss13 codebases
-	.["bunkered"] = CONFIG_GET(flag/panic_bunker) || FALSE
-	.["interviews"] = CONFIG_GET(flag/panic_bunker_interview) || FALSE
+	.["soft_popcap"] = config ? (CONFIG_GET(number/soft_popcap) || 0) : 0
+	.["hard_popcap"] = config ? (CONFIG_GET(number/hard_popcap) || 0) : 0
+	.["extreme_popcap"] = config ? (CONFIG_GET(number/extreme_popcap) || 0) : 0
+	.["popcap"] = config ? max(CONFIG_GET(number/soft_popcap), CONFIG_GET(number/hard_popcap), CONFIG_GET(number/extreme_popcap)) : 0
+	.["bunkered"] = config ? (CONFIG_GET(flag/panic_bunker) || FALSE) : FALSE
+	.["interviews"] = config ? (CONFIG_GET(flag/panic_bunker_interview) || FALSE) : FALSE
 	if(SSshuttle?.emergency)
 		.["shuttle_mode"] = SSshuttle.emergency.mode
 		// Shuttle status, see /__DEFINES/stat.dm
@@ -206,23 +209,24 @@
 		
 /datum/world_topic/whois
 	keyword = "whoIs"
+	require_comms_key = TRUE
 
 /datum/world_topic/whois/Run(list/input)
-	. = list()
-	.["players"] = GLOB.clients
-
-	return list2params(.)
+	var/list/players = list()
+	for(var/client/C in GLOB.clients)
+		players += C.ckey
+	return list("players" = players)
 
 /datum/world_topic/getadmins
 	keyword = "getAdmins"
+	require_comms_key = TRUE
 
 /datum/world_topic/getadmins/Run(list/input)
-	. = list()
+	var/list/admins = list()
 	var/list/adm = get_admin_counts()
-	var/list/presentmins = adm["present"]
-	var/list/afkmins = adm["afk"]
-	.["admins"] = presentmins
-	.["admins"] += afkmins
-
-	return list2params(.)
+	for(var/client/C in adm["present"])
+		admins += C.ckey
+	for(var/client/C in adm["afk"])
+		admins += C.ckey
+	return list("admins" = admins)
 
