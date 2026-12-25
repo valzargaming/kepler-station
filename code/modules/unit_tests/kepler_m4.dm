@@ -26,15 +26,24 @@
 /datum/unit_test/kepler_outpost_machinery
 
 /datum/unit_test/kepler_outpost_machinery/Run()
+	var/old_stab = SSsociostatic ? SSsociostatic.stability : KEPLER_STABILITY_DEFAULT
+	var/old_war = SSsociostatic ? SSsociostatic.total_war_active : FALSE
+	var/old_bleach = SSsociostatic ? SSsociostatic.bleach_protocol_active : FALSE
+
 	var/obj/machinery/kepler/reality_anchor/A = new
+	A.set_machine_stat(NONE)
 	A.set_power_setting(100)
 	TEST_ASSERT_EQUAL(A.magic_dampening(), 1.0, "100% power gives full magic suppression")
 	TEST_ASSERT(A.economy_research_multiplier() <= 0.2, "100% power throttles econ/research heavily")
 	A.set_power_setting(0)
 	TEST_ASSERT_EQUAL(A.magic_dampening(), 0.0, "0% power gives no suppression")
 	TEST_ASSERT_EQUAL(A.economy_research_multiplier(), 1.0, "0% power leaves econ/research unthrottled")
+	A.set_machine_stat(NOPOWER)
+	A.set_power_setting(100)
+	TEST_ASSERT_EQUAL(A.magic_dampening(), 0.0, "Unpowered anchor provides no suppression")
 
 	var/obj/machinery/kepler/drill_site/D = new
+	D.set_machine_stat(NONE)
 	D.drilling = TRUE
 	var/gain = D.run_cycle(TRUE)
 	TEST_ASSERT(gain > 0, "Powered drill produces materials")
@@ -44,6 +53,7 @@
 	TEST_ASSERT(D.drilling, "Repaired drill resumes")
 
 	var/obj/machinery/kepler/anti_air/AA = new
+	AA.set_machine_stat(NONE)
 	TEST_ASSERT(AA.intercept_attack("test_sortie"), "Armed AA intercepts attack")
 	TEST_ASSERT_EQUAL(AA.intercepts, 1, "Intercept counter incremented")
 
@@ -51,6 +61,13 @@
 	TEST_ASSERT(!N.launch("test"), "Sazhin standing order blocks launch")
 	TEST_ASSERT(N.override_lock("SAZHIN-OVERRIDE", "test"), "Override clears lock")
 	TEST_ASSERT(N.launch("test"), "Launch succeeds after override")
+	if(SSsociostatic)
+		SSsociostatic.total_war_active = old_war
+		SSsociostatic.bleach_protocol_active = old_bleach
+		SSsociostatic.bleach_end_time = 0
+		SSsociostatic.stability = old_stab
+		SSsociostatic.last_band = SSsociostatic.get_band()
+		SSsociostatic.update_all_displays()
 	qdel(A); qdel(D); qdel(AA); qdel(N)
 
 /datum/unit_test/kepler_dealernet_and_director

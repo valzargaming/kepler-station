@@ -156,9 +156,8 @@
 				/obj/item/energy_katana,
 				/obj/item/reagent_containers/hypospray/combat/gatorade,
 				/obj/item/autosurgeon/organ/syndicate/xray_eyes = 5,
-				/obj/item/gun/energy/pulse = 15,
+				/obj/item/gun/energy/pulse = 20,
 				/obj/item/book/granter/spell/summonitem,
-				/obj/item/gun/energy/pulse = 5,
 				/obj/item/gun/ballistic/rocketlauncher/unrestricted/nobackblast = 10,
 				/obj/effect/spawner/lootdrop/tierweapon/ammoboxes/tier5,
 				/obj/item/gun/ballistic/automatic/gyropistol/xm25 = 20)

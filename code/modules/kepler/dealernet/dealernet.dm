@@ -120,6 +120,12 @@
 	var/ew = (dx > 3) ? "E" : ((dx < -3) ? "W" : "")
 	return "[ns][ew]" || "NEARBY"
 
+/proc/kepler_dealernet()
+	var/static/datum/kepler_dealernet/instance
+	if(!instance)
+		instance = new
+	return instance
+
 /obj/machinery/kepler/dealernet_terminal
 	name = "Dealernet dead-drop terminal"
 	desc = "Encrypted terminal for buying dead-drop gear and coordinating supply smuggling."
@@ -128,3 +134,63 @@
 	density = TRUE
 	anchored = TRUE
 	var/zone_id = KEPLER_ZONE_BUNKER
+
+/obj/machinery/kepler/dealernet_terminal/ui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "KeplerDealernet", name)
+		ui.open()
+
+/obj/machinery/kepler/dealernet_terminal/ui_data(mob/user)
+	var/datum/kepler_dealernet/DN = kepler_dealernet()
+	var/list/items = list()
+	for(var/id in DN.listings)
+		var/datum/kepler_dealernet_listing/L = DN.listings[id]
+		items += list(list(
+			"id" = L.id,
+			"item_name" = L.item_name,
+			"base_value" = L.base_value,
+			"vendor_price" = L.vendor_price,
+			"price" = L.final_price(),
+			"sold" = L.sold ? TRUE : FALSE,
+			"retrieved" = L.retrieved ? TRUE : FALSE,
+			"direction" = L.drop_direction,
+		))
+	return list(
+		"zone_id" = zone_id,
+		"listings" = items,
+		"messages" = DN.private_messages.Copy(),
+		"stability" = SSsociostatic ? SSsociostatic.stability : 0,
+	)
+
+/obj/machinery/kepler/dealernet_terminal/ui_act(action, list/params)
+	. = ..()
+	if(.)
+		return
+	if(!usr || !Adjacent(usr))
+		return FALSE
+	var/datum/kepler_dealernet/DN = kepler_dealernet()
+	var/actor = usr.ckey || "[usr]"
+	switch(action)
+		if("create_listing")
+			var/name_in = strip_html_simple(copytext(trim("[params["item_name"]]"), 1, 65))
+			var/base_v = text2num("[params["base_value"]]")
+			var/vend_v = text2num("[params["vendor_price"]]")
+			if(!length(name_in) || !isnum(base_v) || !isnum(vend_v) || base_v < 0 || vend_v < 0)
+				return FALSE
+			return DN.create_listing(actor, name_in, round(base_v), round(vend_v)) ? TRUE : FALSE
+		if("buy_listing")
+			var/lid = text2num("[params["id"]]")
+			var/credits = text2num("[params["credits"]]")
+			if(!isnum(lid) || !isnum(credits) || credits < 0)
+				return FALSE
+			var/list/res = DN.buy_listing(round(lid), actor, round(credits), x, y)
+			return res["ok"] ? TRUE : FALSE
+		if("retrieve_drop")
+			var/lid = text2num("[params["id"]]")
+			return isnum(lid) ? DN.retrieve_drop(round(lid), actor) : FALSE
+		if("send_message")
+			var/to_key = strip_html_simple(copytext(trim("[params["to"]]"), 1, 33))
+			var/body = strip_html_simple(copytext(trim("[params["text"]]"), 1, 200))
+			return DN.send_private_message(actor, to_key, body)
+	return FALSE

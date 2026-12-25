@@ -25,3 +25,30 @@
 	if(SSsociostatic)
 		SSsociostatic.trigger_nuclear_launch(actor_name)
 	return TRUE
+
+/obj/machinery/kepler/nuclear_silo/ui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "KeplerNuclearSilo", name)
+		ui.open()
+
+/obj/machinery/kepler/nuclear_silo/ui_data(mob/user)
+	return list(
+		"sazhin_lock" = sazhin_lock ? TRUE : FALSE,
+		"launched" = launched ? TRUE : FALSE,
+		"stability" = SSsociostatic ? SSsociostatic.stability : 0,
+		"total_war" = SSsociostatic ? (SSsociostatic.total_war_active ? TRUE : FALSE) : FALSE,
+	)
+
+/obj/machinery/kepler/nuclear_silo/ui_act(action, list/params)
+	. = ..()
+	if(.)
+		return
+	if(!usr || !Adjacent(usr))
+		return FALSE
+	switch(action)
+		if("override_lock")
+			return override_lock(params["code"], key_name(usr))
+		if("launch")
+			return launch(key_name(usr))
+	return FALSE

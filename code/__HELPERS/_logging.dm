@@ -6,9 +6,28 @@
 #define SEND_TEXT(target, text) DIRECT_OUTPUT(target, text)
 #define WRITE_FILE(file, text) DIRECT_OUTPUT(file, text)
 #define READ_FILE(file, text) DIRECT_INPUT(file, text)
+/proc/kepler_rust_g_available()
+	var/static/checked = FALSE
+	var/static/available = FALSE
+	if(!checked)
+		checked = TRUE
+		if(world.system_type == UNIX)
+			available = fexists("./librust_g.so") || fexists("./rust_g")
+		else
+			available = fexists("./rust_g.dll") || fexists("rust_g.dll")
+	return available
+
+/proc/kepler_write_log(log, text, format = "true")
+	if(!log)
+		return
+	if(kepler_rust_g_available())
+		rustg_log_write(log, text, format)
+	else
+		text2file("[text]\n", log)
+
 //This is an external call, "true" and "false" are how rust parses out booleans
-#define WRITE_LOG(log, text) rustg_log_write(log, text, "true")
-#define WRITE_LOG_NO_FORMAT(log, text) rustg_log_write(log, text, "false")
+#define WRITE_LOG(log, text) kepler_write_log(log, text, "true")
+#define WRITE_LOG_NO_FORMAT(log, text) kepler_write_log(log, text, "false")
 
 //print a warning message to world.log
 #define WARNING(MSG) warning("[MSG] in [__FILE__] at line [__LINE__] src: [UNLINT(src)] usr: [usr].")
@@ -274,7 +293,8 @@ GLOBAL_LIST_INIT(testing_global_profiler, list("_PROFILE_NAME" = "Global"))
 
 /* Close open log handles. This should be called as late as possible, and no logging should hapen after. */
 /proc/shutdown_logging()
-	rustg_log_close_all()
+	if(kepler_rust_g_available())
+		rustg_log_close_all()
 
 
 /* Helper procs for building detailed log lines */
