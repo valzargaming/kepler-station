@@ -382,7 +382,7 @@
 	closer.screen_loc = "[screen_start_x + cols]:[screen_pixel_x],[screen_start_y]:[screen_pixel_y]"
 
 /datum/component/storage/proc/show_to(mob/M)
-	if(!M.client)
+	if(!M.client && !kepler_discord_watch_for_mob(M))
 		return FALSE
 	var/atom/real_location = real_location()
 	if(M.active_storage != src && (M.stat == CONSCIOUS))
@@ -392,20 +392,22 @@
 	if(M.active_storage)
 		M.active_storage.hide_from(M)
 	orient2hud()
-	M.client.screen |= boxes
-	M.client.screen |= closer
-	M.client.screen |= real_location.contents
+	if(M.client)
+		M.client.screen |= boxes
+		M.client.screen |= closer
+		M.client.screen |= real_location.contents
 	M.active_storage = src
 	LAZYOR(is_using, M)
 	return TRUE
 
 /datum/component/storage/proc/hide_from(mob/M)
-	if(!M.client)
+	if(!M.client && !kepler_discord_watch_for_mob(M))
 		return TRUE
 	var/atom/real_location = real_location()
-	M.client.screen -= boxes
-	M.client.screen -= closer
-	M.client.screen -= real_location.contents
+	if(M.client)
+		M.client.screen -= boxes
+		M.client.screen -= closer
+		M.client.screen -= real_location.contents
 	if(M.active_storage == src)
 		M.active_storage = null
 	LAZYREMOVE(is_using, M)
