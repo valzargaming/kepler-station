@@ -288,9 +288,17 @@ GLOBAL_LIST_INIT(kepler_discord_blocked_planes, list(
 	if(!linked_ckey)
 		linked_ckey = M.ckey || "d_[copytext(discord_id, 1, 24)]"
 
-	var/watch_id = text2num("[req["watch"]]")
+	var/has_watch = !isnull(req["watch"])
+	var/watch_id = has_watch ? text2num("[req["watch"]]") : 0
 	var/part = max(1, round(text2num("[req["part"]]") || 1))
-	var/datum/kepler_discord_watch/W = KAPI.get_or_create_watch(discord_id, linked_ckey, M, watch_id, want_new)
+	var/datum/kepler_discord_watch/W
+	if(has_watch)
+		W = KAPI.get_watch(discord_id, watch_id)
+		var/mob/cur = W?.target_mob()
+		if(!W || !cur || QDELETED(cur) || cur != M)
+			agent_fail("watch_gone", "That watch has ended.")
+	else
+		W = KAPI.get_or_create_watch(discord_id, linked_ckey, M, 0, want_new)
 	W.last_seen = world.time
 	var/rate = world.cpu > 80 ? KEPLER_WATCH_RATE_BUSY : KEPLER_WATCH_RATE
 	if(part > 1)
@@ -521,7 +529,7 @@ GLOBAL_LIST_INIT(kepler_discord_blocked_planes, list(
 	LAZYINITLIST(watches)
 	var/datum/kepler_discord_watch/W = watches[discord_id]
 	var/mob/cur = W?.target_mob()
-	if(!W || (requested_id && W.id != requested_id) || W.ckey != linked_ckey || !cur || QDELETED(cur) || cur != M)
+	if(!W || !requested_id || W.id != requested_id || W.ckey != linked_ckey || !cur || QDELETED(cur) || cur != M)
 		if(W)
 			W.walk_dir = 0
 			close_all_watch_uis(W)
