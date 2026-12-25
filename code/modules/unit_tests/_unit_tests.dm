@@ -52,6 +52,7 @@
 #include "holidays.dm"
 #include "initialize_sanity.dm"
 #include "kepler_m3.dm"
+#include "kepler_m4.dm"
 #include "keybinding_init.dm"
 #include "machine_disassembly.dm"
 #include "medical_wounds.dm"

@@ -1,0 +1,130 @@
+// Cargo Dead Drop & Dealernet marketplace for KSCC13.
+// - Anti-laundering floor: price = base_value + vendor_price.
+// - Random drop coordinates with rough direction hint.
+// - Protected from theft until retrieved once by the buyer; lootable thereafter.
+// - Private Rear Echelon Technician <-> Dealer channel & Supply Dead Drop smuggling bundles.
+
+/datum/kepler_dealernet_listing
+	var/id = 0
+	var/seller_key
+	var/item_name
+	var/base_value = 0
+	var/vendor_price = 0
+	var/sold = FALSE
+	var/buyer_key = null
+	var/drop_x = 0
+	var/drop_y = 0
+	var/drop_direction = "N"
+	var/retrieved = FALSE
+
+/datum/kepler_dealernet_listing/proc/final_price()
+	return max(0, base_value) + max(0, vendor_price)
+
+/datum/kepler_supply_contract
+	var/id = 0
+	var/dealer_key
+	var/logistics_key
+	var/target_x = 0
+	var/target_y = 0
+	var/target_secure = FALSE
+	var/payout = 250
+	var/instability_loss = KEPLER_STAB_LOSS_MINOR
+	var/completed = FALSE
+
+/datum/kepler_dealernet
+	var/next_id = 1
+	var/list/listings = list()
+	var/list/contracts = list()
+	var/list/private_messages = list() // list of list(from, to, text)
+
+/datum/kepler_dealernet/proc/create_listing(seller_key, item_name, base_value, vendor_price)
+	if(!seller_key || !item_name)
+		return null
+	if(base_value < 0 || vendor_price < 0)
+		return null
+	var/datum/kepler_dealernet_listing/L = new
+	L.id = next_id++
+	L.seller_key = seller_key
+	L.item_name = item_name
+	L.base_value = base_value
+	L.vendor_price = vendor_price
+	listings["[L.id]"] = L
+	return L
+
+/datum/kepler_dealernet/proc/buy_listing(listing_id, buyer_key, buyer_credits, buyer_x = 128, buyer_y = 128)
+	var/datum/kepler_dealernet_listing/L = listings["[listing_id]"]
+	if(!L || L.sold || !buyer_key)
+		return list("ok" = FALSE, "error" = "unavailable")
+	var/price = L.final_price()
+	if(buyer_credits < price)
+		return list("ok" = FALSE, "error" = "insufficient_funds", "price" = price)
+	L.sold = TRUE
+	L.buyer_key = buyer_key
+	L.drop_x = clamp(buyer_x + rand(-25, 25), 1, max(1, world.maxx))
+	L.drop_y = clamp(buyer_y + rand(-25, 25), 1, max(1, world.maxy))
+	L.drop_direction = rough_direction(buyer_x, buyer_y, L.drop_x, L.drop_y)
+	if(SSsociostatic)
+		SSsociostatic.record_trigger(KEPLER_TRIG_DEAD_DROP, L.item_name)
+	return list("ok" = TRUE, "price" = price, "drop_x" = L.drop_x, "drop_y" = L.drop_y, "direction" = L.drop_direction)
+
+/// Enforces anti-theft until first retrieval by the buyer; anyone may steal it afterwards.
+/datum/kepler_dealernet/proc/can_access_drop(listing_id, actor_key)
+	var/datum/kepler_dealernet_listing/L = listings["[listing_id]"]
+	if(!L || !L.sold)
+		return FALSE
+	if(!L.retrieved)
+		return actor_key == L.buyer_key
+	return TRUE
+
+/datum/kepler_dealernet/proc/retrieve_drop(listing_id, actor_key)
+	if(!can_access_drop(listing_id, actor_key))
+		return FALSE
+	var/datum/kepler_dealernet_listing/L = listings["[listing_id]"]
+	L.retrieved = TRUE
+	return TRUE
+
+/datum/kepler_dealernet/proc/send_private_message(from_key, to_key, text)
+	if(!from_key || !to_key || !length(trim("[text]")))
+		return FALSE
+	private_messages += list(list("from" = from_key, "to" = to_key, "text" = copytext(html_encode(trim("[text]")), 1, 256)))
+	return TRUE
+
+/datum/kepler_dealernet/proc/issue_supply_contract(dealer_key, logistics_key, tx, ty, is_secure = FALSE)
+	if(is_secure)
+		return null // Supply dead drops are never placed inside secure areas.
+	var/datum/kepler_supply_contract/C = new
+	C.id = next_id++
+	C.dealer_key = dealer_key
+	C.logistics_key = logistics_key
+	C.target_x = tx
+	C.target_y = ty
+	C.target_secure = FALSE
+	contracts["[C.id]"] = C
+	return C
+
+/datum/kepler_dealernet/proc/deliver_supply_bundle(contract_id, placed_x, placed_y, in_secure_area = FALSE)
+	var/datum/kepler_supply_contract/C = contracts["[contract_id]"]
+	if(!C || C.completed || in_secure_area)
+		return list("ok" = FALSE, "error" = "invalid_drop")
+	if(abs(placed_x - C.target_x) > 1 || abs(placed_y - C.target_y) > 1)
+		return list("ok" = FALSE, "error" = "wrong_coords")
+	C.completed = TRUE
+	if(SSsociostatic)
+		SSsociostatic.adjust_stability(C.instability_loss, "Supply dead drop #[C.id]", KEPLER_LEDGER_ADMIN, TRUE)
+	return list("ok" = TRUE, "payout" = C.payout, "dealer_key" = C.dealer_key, "logistics_key" = C.logistics_key)
+
+/datum/kepler_dealernet/proc/rough_direction(ox, oy, tx, ty)
+	var/dx = tx - ox
+	var/dy = ty - oy
+	var/ns = (dy > 3) ? "N" : ((dy < -3) ? "S" : "")
+	var/ew = (dx > 3) ? "E" : ((dx < -3) ? "W" : "")
+	return "[ns][ew]" || "NEARBY"
+
+/obj/machinery/kepler/dealernet_terminal
+	name = "Dealernet dead-drop terminal"
+	desc = "Encrypted terminal for buying dead-drop gear and coordinating supply smuggling."
+	icon = 'ModularBungalow/project_kepler/kepler_machinery.dmi'
+	icon_state = "keplervending"
+	density = TRUE
+	anchored = TRUE
+	var/zone_id = KEPLER_ZONE_BUNKER
