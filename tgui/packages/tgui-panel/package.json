@@ -1,12 +1,16 @@
 {
   "private": true,
   "name": "tgui-panel",
-  "version": "4.3.0",
+  "version": "5.0.3",
   "dependencies": {
+    "@types/node": "^22.9.0",
+    "@types/react": "^19.2.7",
     "common": "workspace:*",
-    "dompurify": "^2.2.7",
-    "inferno": "^7.4.8",
+    "dompurify": "^2.5.7",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
     "tgui": "workspace:*",
+    "tgui-core": "^6.1.5",
     "tgui-dev-server": "workspace:*",
     "tgui-polyfill": "workspace:*"
   }

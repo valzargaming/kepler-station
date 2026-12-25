@@ -1,0 +1,36 @@
+/**
+ * Copyright (c) 2020 Aleksej Komarov
+ * SPDX-License-Identifier: MIT
+ */
+
+@use 'sass:meta';
+
+.theme-dwarf:root {
+  --chat-text-color: hsl(35, 56%, 47%);
+
+  // Base: #392414 with #2a1a0f sections and #bc8435 text
+  --color-base: hsl(26, 48%, 15%);
+  --color-section: hsl(25, 47%, 11%);
+  --color-text: hsl(35, 56%, 47%);
+  --color-label: hsl(35, 56%, 47%);
+  --color-primary: hsl(35, 56%, 47%);
+  --color-grey: hsl(26, 48%, 24%);
+  --titlebar-background: hsl(26, 48%, 15%);
+  --titlebar-text: hsla(0, 0%, 100%, 0.75);
+  --base-gradient-spread: 0;
+
+  // Components
+  --button-background-default: hsl(26, 48%, 24%);
+  --button-background-disabled: hsl(26, 48%, 12%);
+  --button-background-selected: hsl(35, 56%, 47%);
+  --button-background-caution: hsl(44, 100%, 66%);
+  --button-background-danger: hsl(44, 100%, 46%);
+  --button-color-transparent: hsla(0, 0%, 100%, 0.5);
+  --input-background: hsl(25, 47%, 21%);
+  --input-border-color: hsl(35, 56%, 47%);
+  --tab-color: hsla(0, 0%, 100%, 0.5);
+  --tab-color-selected: hsl(0, 0%, 100%);
+
+  // tgchat styles
+  @include meta.load-css('../tgchat/chat-dwarf.scss');
+}
