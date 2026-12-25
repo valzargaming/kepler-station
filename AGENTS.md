@@ -32,13 +32,22 @@ Kepler Station Close Combat 13 (KSCC13 / Project Kepler Station / Airstrip 13) i
   - Local host overrides belong in untracked `config/config.local.txt`.
 - **Discord Activity (`discord-app.valzargaming.com`)**:
   - Uses `core/core/modules/agent/agent_api.dm` (`agent_control=1&swift=1`) with private, no-log routing in `code/datums/world_topic.dm` and `code/game/world.dm`.
-  - Future `discord_watch` / `discord_play` actions authenticate every frame via Discord-linked `ckey`.
+  - `discord_watch` / `discord_play` actions (`code/modules/kepler/discord_activity.dm`) authenticate every frame via Discord-linked `ckey`.
+
+## Agent skills
+
+- Repository-specific verification guide: `.agents/skills/kepler-dev-verification/SKILL.md` (TGUI 5.0.3 build/typecheck, BYOND 516 runtime traps, `live_ecosystem_smoke.py`, focused `/datum/unit_test` runs, and `civ13-core` convergence boundaries).
 
 ## Verification before pushing
 
-- Build TGUI bundles (if `tgui/public/*.bundle.*` are missing).
-- Compile with zero errors and zero warnings:
+- Build and typecheck TGUI 5.0.3 bundles (in `tgui/`):
+  - `node .yarn/releases/yarn-4.5.1.cjs install --immutable`
+  - `node .yarn/releases/yarn-4.5.1.cjs tgui:tsc`
+  - `node .yarn/releases/yarn-4.5.1.cjs tgui:build`
+- Compile with zero errors and zero warnings (standard and `CIBUILDING`):
   - Windows: `& 'C:\Program Files (x86)\BYOND\bin\dm.exe' -max_errors 0 tgstation.dme`
   - Linux: `DreamMaker -max_errors 0 tgstation.dme`
+- Live loopback smoke check (when runtime/ecosystem contracts change):
+  - `py -3 tools/ci/live_ecosystem_smoke.py --dd 'C:\Program Files (x86)\BYOND\bin\dd.exe' --timeout 120`
 - Run Rigmesh sync unit tests: `py -3 -m unittest tools/build/test_rigmesh_build_sync.py -v` (Linux: `python3 -m unittest ...`).
 - Keep third-party GitHub Actions pinned to full commit SHAs with version comments.
