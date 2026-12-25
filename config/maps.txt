@@ -53,19 +53,7 @@ map casiostation
 	votable
 endmap
 
-map icebox
-	minplayers 25
-endmap
-
-map chimerastation
-	minplayers 40
-endmap
-
-map ministation
-	maxplayers 30
-endmap
-
-map TaliStation
+map talistation
 	minplayers 10
 	votable
 endmap
@@ -80,6 +68,8 @@ map remusfacility
 endmap
 
 map romulusfacility
+	default
+	votable
 endmap
 
 map ntblacksite
