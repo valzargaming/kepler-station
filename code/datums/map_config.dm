@@ -5,7 +5,7 @@
 
 /datum/map_config
 	// Metadata
-	var/config_filename = "_maps/metastation.json"
+	var/config_filename = "_maps/romulusfacility.json"
 	var/defaulted = TRUE  // set to FALSE by LoadConfig() succeeding
 	// Config from maps.txt
 	var/config_max_users = 0
@@ -13,16 +13,16 @@
 	var/voteweight = 1
 	var/votable = FALSE
 
-	// Config actually from the JSON - should default to Meta
-	var/map_name = "Meta Station"
-	var/map_path = "map_files/MetaStation"
-	var/map_file = "MetaStation.dmm"
+	// Config actually from the JSON - defaults to Romulus Facility (Airstrip 13)
+	var/map_name = "Romulus Facility"
+	var/map_path = "map_files/RomulusFacility"
+	var/map_file = "RomulusFacility.dmm"
 
 	var/traits = null
-	var/space_ruin_levels = 7
-	var/space_empty_levels = 1
+	var/space_ruin_levels = 0
+	var/space_empty_levels = 0
 
-	var/minetype = "lavaland"
+	var/minetype = "none"
 
 	var/allow_custom_shuttles = TRUE
 	var/shuttles = list(

@@ -4,11 +4,12 @@ Audit performed read-only against `master` (`ea5edbb6d1`, 2022-06-17).
 
 ## 1. Legacy Branches
 
-### Already merged into `master` (safe to prune)
-- `origin/DiscordStuff` (`ab05549af0`, 2022-02-03, behind 704)
-- `origin/QM-hardsuit` (`dfab8fb934`, 2021-04-07, behind 2168)
-- `origin/ambience` (`69682c8c68`, 2022-04-23, behind 97)
-- `origin/my-repo-got-corrupted` (`46748273b6`, 2022-01-27, behind 767)
+### Already merged into `master` (pruned)
+- `origin/DiscordStuff` (`ab05549af0`, 2022-02-03, behind 704) — deleted
+- `origin/QM-hardsuit` (`dfab8fb934`, 2021-04-07, behind 2168) — deleted
+- `origin/ambience` (`69682c8c68`, 2022-04-23, behind 97) — deleted
+- `origin/my-repo-got-corrupted` (`46748273b6`, 2022-01-27, behind 767) — deleted
+- `origin/revert-557-mobs` — deleted
 
 ### Unmerged branches
 
@@ -69,7 +70,7 @@ Ignorable: `origin/gh-pages`, `origin/BanNotice`, `origin/strings`, `origin/kiri
   - `remorastation.json` — NTSS Remora (`255x255`, 936 KB)
   - `ministation.json` — Battlestation Mini (`255x255`, 588 KB)
   - `casiostation.json`, `chimerastation.json`, `fermistation.json`, `talistation.json`
-- **Classic `/tg/` station maps (6, candidates for pruning in M3):** `boxstation`, `deltastation`, `kilostation`, `metastation`, `packedstation`, `pubbystation`.
+- **Classic `/tg/` station maps (6, pruned in PR #5):** `boxstation`, `deltastation`, `kilostation`, `metastation`, `packedstation`, `pubbystation` (both JSON configs and `_maps/map_files/*` removed; default `/datum/map_config` switched to `romulusfacility`).
 - **Debug maps (2):** `runtimestation.json` (`90x90`), `multiz_debug.json` (`52x52`).
 - **Config bugs noted:** `config/maps.txt` lists missing `icebox` and wrong-case `TaliStation` (vs `talistation.json`). No `syndicatestation.json` exists despite `master` HEAD commit title.
 
