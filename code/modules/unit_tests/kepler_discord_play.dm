@@ -30,13 +30,23 @@
 	TEST_ASSERT(islist(things) && things.len >= 1, "menu returns things list")
 	TEST_ASSERT(islist(frame["play"]["open"]), "play.open present")
 
-	// 4. Movement & dead-state enforcement
+	// 4. Movement, lungs/speech, & dead-state enforcement
+	TEST_ASSERT(H.getorganslot(ORGAN_SLOT_LUNGS), "Discord-spawned human has lungs immediately for speech")
 	W.playing = TRUE
 	W.next_move = 0
 	var/moved = KAPI.apply_play_input(W, list("do" = "walk", "dir" = NORTH))
 	TEST_ASSERT(moved, "Conscious character can step")
 	var/blocked_cd = KAPI.apply_play_input(W, list("do" = "walk", "dir" = SOUTH))
 	TEST_ASSERT(!blocked_cd, "Walk cooldown prevents speed-hack")
+	var/spoke = KAPI.apply_play_input(W, list("do" = "say", "text" = "Unit test radio check."))
+	TEST_ASSERT(spoke, "Discord player can speak")
+	var/list/say_frame = KAPI.build_watch_frame(W)
+	var/heard_speech = FALSE
+	for(var/line in say_frame["play"]["lines"])
+		if(findtext("[line]", "Unit test radio check."))
+			heard_speech = TRUE
+			break
+	TEST_ASSERT(heard_speech, "Spoken line delivered to Discord player play.lines")
 
 	// 5. Virtual TGUI window open & act forwarding (no client needed)
 	var/obj/machinery/kepler/reality_anchor/A = allocate(/obj/machinery/kepler/reality_anchor)

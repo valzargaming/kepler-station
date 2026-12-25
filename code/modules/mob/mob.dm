@@ -136,6 +136,9 @@
  */
 /mob/proc/show_message(msg, type, alt_msg, alt_type, avoid_highlighting = FALSE)//Message, type of message (1 or 2), alternative message, alt message type (1 or 2)
 	if(!client)
+		var/datum/kepler_discord_watch/W = kepler_discord_watch_for_mob(src)
+		if(W && istext(msg))
+			W.push_line(copytext_char(msg, 1, MAX_MESSAGE_LEN))
 		return
 
 	msg = copytext_char(msg, 1, MAX_MESSAGE_LEN)
