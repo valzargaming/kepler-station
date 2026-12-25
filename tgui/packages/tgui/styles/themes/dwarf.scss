@@ -1,0 +1,21 @@
+/**
+ * Dwarf TGUI Theme
+ * SPDX-License-Identifier: MIT
+ */
+
+.theme-dwarf:root {
+  // Base: #492c15 darkened, as the old sass theme scaled it.
+  --color-base: hsl(26, 55%, 10%);
+  --color-primary: hsl(26, 48%, 24%);
+  --titlebar-background: hsl(26, 55%, 14%);
+
+  // Components
+  --button-background-default: hsl(26, 48%, 24%);
+  --button-color-transparent: hsla(0, 0%, 100%, 0.5);
+  --progress-bar-fill: hsl(44, 100%, 66%);
+  --progress-bar-background: hsla(0, 0%, 0%, 0.4);
+
+  .Layout__content {
+    background-image: url('../assets/bg-dwarf.svg');
+  }
+}

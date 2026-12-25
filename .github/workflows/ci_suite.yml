@@ -61,11 +61,10 @@ jobs:
           key: ${{ runner.os }}-yarn-${{ hashFiles('tgui/yarn.lock') }}
       - name: Build TGUI bundles
         working-directory: tgui
-        env:
-          NODE_OPTIONS: --openssl-legacy-provider --require=${{ github.workspace }}/tgui/node-compat.cjs
         run: |
-          node .yarn/releases/yarn-2.4.1.cjs install --immutable
-          node .yarn/releases/yarn-2.4.1.cjs webpack --mode=production
+          node .yarn/releases/yarn-4.5.1.cjs install --immutable
+          node .yarn/releases/yarn-4.5.1.cjs tgui:tsc
+          node .yarn/releases/yarn-4.5.1.cjs tgui:build
       - name: Install i386 dependencies and BYOND
         timeout-minutes: 12
         run: |
@@ -101,11 +100,11 @@ jobs:
         working-directory: tgui
         shell: pwsh
         run: |
-          $compat = ($env:GITHUB_WORKSPACE -replace '\\', '/') + '/tgui/node-compat.cjs'
-          $env:NODE_OPTIONS = "--openssl-legacy-provider --require=$compat"
-          node .yarn/releases/yarn-2.4.1.cjs install --immutable
+          node .yarn/releases/yarn-4.5.1.cjs install --immutable
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node .yarn/releases/yarn-2.4.1.cjs webpack --mode=production
+          node .yarn/releases/yarn-4.5.1.cjs tgui:tsc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node .yarn/releases/yarn-4.5.1.cjs tgui:build
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Install BYOND 516.1694
         timeout-minutes: 12
