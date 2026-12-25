@@ -24,11 +24,25 @@
 	var/list/app0 = frame["appearances"][1]
 	TEST_ASSERT(islist(app0["overlays"]) && islist(app0["underlays"]), "overlays/underlays lists required")
 	var/has_overlay = FALSE
+	var/has_real_plane = FALSE
+	var/list/blocked_planes = list(BLACKNESS_PLANE, EMISSIVE_BLOCKER_PLANE, EMISSIVE_PLANE, EMISSIVE_UNBLOCKABLE_PLANE, LIGHTING_PLANE, O_LIGHTING_VISUAL_PLANE, BYOND_LIGHTING_PLANE)
 	for(var/list/app_entry in frame["appearances"])
-		TEST_ASSERT(app_entry["plane"] != LIGHTING_PLANE && app_entry["plane"] != BYOND_LIGHTING_PLANE, "Lighting blanket must not be sent to Discord Activity")
+		TEST_ASSERT(!(app_entry["plane"] in blocked_planes), "Internal mask/emissive/lighting plane must not be sent to Discord Activity")
+		if(app_entry["plane"] == FLOOR_PLANE || app_entry["plane"] == GAME_PLANE)
+			has_real_plane = TRUE
 		if(islist(app_entry["overlays"]) && app_entry["overlays"].len > 0)
 			has_overlay = TRUE
+	TEST_ASSERT(has_real_plane, "Real FLOOR_PLANE/GAME_PLANE values must be preserved (not FLOAT_PLANE)")
 	TEST_ASSERT(has_overlay, "At least one appearance must serialize non-empty overlays (e.g. human bodyparts/clothing)")
+	var/me_app_id = 0
+	for(var/list/cell in frame["cells"])
+		for(var/i = 5, i <= cell.len - 4, i += 5)
+			if(cell[i + 3] == frame["me"])
+				me_app_id = cell[i]
+				break
+	TEST_ASSERT(me_app_id > 0, "Spawned human 'me' must be present in frame cells")
+	var/list/me_app = frame["appearances"][me_app_id]
+	TEST_ASSERT(islist(me_app["overlays"]) && me_app["overlays"].len > 0, "Spawned human 'me' must have non-empty bodypart overlays")
 	TEST_ASSERT(islist(frame["play"]["on"]), "play.on must be a list for play.js Set spread")
 	TEST_ASSERT(islist(frame["play"]["lines"]) && frame["play"]["lines"].len == 1, "Chat line flushed in play.lines")
 

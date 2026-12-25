@@ -280,6 +280,9 @@
 	if(!H.getorganslot(ORGAN_SLOT_LUNGS) && H.dna?.species)
 		H.set_species(H.dna.species.type)
 	kepler_assign_character(H, "soldier", KEPLER_ORIGIN_SETTLER, null, FALSE)
+	H.update_body()
+	H.regenerate_icons()
+	COMPILE_OVERLAYS(H)
 	H.update_icons()
 	return H
 
@@ -353,15 +356,20 @@
 	if(center)
 		for(var/turf/T in block(locate(x1, y1, z), locate(x2, y2, z)))
 			var/t_app = _watch_register_appearance(T, icons, appearances, icon_map, app_map, rt_state)
-			var/area/A = T.loc
-			var/a_app = (isarea(A) && A.icon && A.invisibility <= M.see_invisible) ? _watch_register_appearance(A, icons, appearances, icon_map, app_map, rt_state) : 0
+			var/a_app = 0
 			var/list/row = list(T.x, T.y, a_app, t_app)
 			for(var/atom/movable/AM in T.contents)
 				if(AM.invisibility > M.see_invisible || AM.alpha <= 0)
 					continue
-				if(AM.plane == LIGHTING_PLANE || AM.plane == BYOND_LIGHTING_PLANE || istype(AM, /atom/movable/lighting_object))
+				if(AM.plane in list(BLACKNESS_PLANE, EMISSIVE_BLOCKER_PLANE, EMISSIVE_PLANE, EMISSIVE_UNBLOCKABLE_PLANE, LIGHTING_PLANE, O_LIGHTING_VISUAL_PLANE, BYOND_LIGHTING_PLANE))
 					continue
+				if(istype(AM, /atom/movable/lighting_object))
+					continue
+				if(AM.flags_1 & OVERLAY_QUEUED_1)
+					COMPILE_OVERLAYS(AM)
 				var/obj_app = _watch_register_appearance(AM, icons, appearances, icon_map, app_map, rt_state)
+				if(!obj_app)
+					continue
 				var/tid = W.register_thing(AM)
 				names_out["[tid]"] = AM.name
 				row += list(obj_app, AM.step_x || 0, AM.step_y || 0, tid, 0)
@@ -456,7 +464,15 @@
 /datum/agent_api/kepler/proc/_watch_register_appearance(source, list/icons, list/appearances, list/icon_map, list/app_map, list/rt_state, parent_icon = null, depth = 0)
 	if(!source)
 		return 0
-	var/mutable_appearance/MA = new(source)
+	// Use /image instead of /mutable_appearance because Kepler's /mutable_appearance/New()
+	// unconditionally resets plane to FLOAT_PLANE (-32767).
+	var/image/MA = new(source)
+	var/eff_plane = MA.plane
+	if(isatom(source))
+		var/atom/SA = source
+		eff_plane = SA.plane
+	if(eff_plane in list(BLACKNESS_PLANE, EMISSIVE_BLOCKER_PLANE, EMISSIVE_PLANE, EMISSIVE_UNBLOCKABLE_PLANE, LIGHTING_PLANE, O_LIGHTING_VISUAL_PLANE, BYOND_LIGHTING_PLANE))
+		return 0
 	var/eff_icon = MA.icon || parent_icon
 	var/icon_id = _watch_register_icon(eff_icon, icons, icon_map, rt_state)
 	var/list/over = list()
@@ -480,7 +496,7 @@
 	var/t_key = has_t ? "[T.a],[T.b],[T.c],[T.d],[T.e],[T.f]" : ""
 	var/over_key = over.len ? jointext(over, ",") : ""
 	var/under_key = under.len ? jointext(under, ",") : ""
-	var/key = "[icon_id]|[MA.icon_state]|[MA.dir]|[MA.layer]|[MA.plane]|[MA.pixel_x]|[MA.pixel_y]|[MA.alpha]|[MA.blend_mode]|[MA.appearance_flags]|[MA.invisibility]|[MA.mouse_opacity]|[col_key]|[t_key]|[MA.maptext]|[over_key]|[under_key]"
+	var/key = "[icon_id]|[MA.icon_state]|[MA.dir]|[MA.layer]|[eff_plane]|[MA.pixel_x]|[MA.pixel_y]|[MA.alpha]|[MA.blend_mode]|[MA.appearance_flags]|[MA.invisibility]|[MA.mouse_opacity]|[col_key]|[t_key]|[MA.maptext]|[over_key]|[under_key]"
 	if(key in app_map)
 		return app_map[key]
 	var/list/entry = list(
@@ -488,7 +504,7 @@
 		"icon_state" = "[MA.icon_state]",
 		"dir" = MA.dir || SOUTH,
 		"layer" = MA.layer,
-		"plane" = MA.plane,
+		"plane" = eff_plane,
 		"pixel_x" = MA.pixel_x,
 		"pixel_y" = MA.pixel_y,
 		"color" = col_val,
