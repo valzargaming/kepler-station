@@ -412,6 +412,7 @@
 #include "code\datums\verbs.dm"
 #include "code\datums\view.dm"
 #include "code\datums\weakrefs.dm"
+#include "code\modules\kepler\stability\defines.dm"
 #include "code\datums\world_topic.dm"
 #include "code\datums\achievements\_achievement_data.dm"
 #include "code\datums\achievements\_awards.dm"
@@ -3820,5 +3821,10 @@
 #include "code\modules\kepler\core_hooks.dm"
 #include "code\modules\kepler\host_lifecycle.dm"
 #include "code\modules\kepler\agent_api.dm"
+#include "code\modules\kepler\stability\subsystem.dm"
+#include "code\modules\kepler\stability\hud.dm"
+#include "code\modules\kepler\factions\factions.dm"
+#include "code\modules\kepler\factions\roles.dm"
+#include "code\modules\kepler\discord_activity.dm"
 #include "ModularTegustation\tegu_xenobio_blackcross\slime_code.dm"
 // END_INCLUDE

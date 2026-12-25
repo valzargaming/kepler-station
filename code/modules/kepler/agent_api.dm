@@ -4,6 +4,11 @@
 
 /datum/agent_api/kepler
 	var/config_path = "config/agent-control.txt"
+	var/tmp/list/watches = null
+	var/tmp/watch_seq = 0
+
+/datum/agent_api/kepler/extra_scopes()
+	return list("discord_watch", "discord_play")
 
 /datum/agent_api/kepler/proc/load_config_file()
 	if(!fexists(config_path))
@@ -19,3 +24,5 @@
 	out["round_id"] = GLOB.round_id
 	out["gamestate"] = SSticker?.current_state
 	out["mode"] = GLOB.master_mode
+	if(SSsociostatic)
+		out["sociostatic_stability"] = SSsociostatic.export_status()

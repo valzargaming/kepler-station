@@ -73,6 +73,10 @@
 	using.hud = src
 	static_inventory += using
 
+	using = new /atom/movable/screen/kepler_stability
+	using.hud = src
+	static_inventory += using
+
 	action_intent = new /atom/movable/screen/act_intent/segmented
 	action_intent.icon_state = mymob.a_intent
 	action_intent.hud = src

@@ -1,0 +1,89 @@
+// Unit tests for KSCC13 M3 vertical slice (Sociostatic Stability, factions/roles, core API).
+
+/datum/unit_test/kepler_sociostatic
+
+/datum/unit_test/kepler_sociostatic/Run()
+	var/datum/controller/subsystem/sociostatic/S = new
+	S.stability = KEPLER_STABILITY_DEFAULT
+	S.last_band = S.get_band()
+
+	TEST_ASSERT_EQUAL(S.get_band(), KEPLER_BAND_CONTESTED, "Default 700 should be CONTESTED")
+	TEST_ASSERT(S.outpost_spawns_allowed(), "Spawns open at 700")
+	TEST_ASSERT_EQUAL(S.economy_multiplier(), 1.0, "Normal economy multiplier at 700")
+
+	S.adjust_stability(150, "Test high")
+	TEST_ASSERT_EQUAL(S.get_band(), KEPLER_BAND_HIGH, "850 should be ABSOLUTE CONTROL")
+
+	S.adjust_stability(-450, "Test strained")
+	TEST_ASSERT_EQUAL(S.get_band(), KEPLER_BAND_STRAINED, "400 should be STRAINED")
+
+	S.adjust_stability(-200, "Test low")
+	TEST_ASSERT_EQUAL(S.get_band(), KEPLER_BAND_LOW, "200 should be CRITICAL INSTABILITY")
+	TEST_ASSERT(!S.outpost_spawns_allowed(), "Outpost spawns locked in low stability")
+	TEST_ASSERT_EQUAL(S.economy_multiplier(), KEPLER_LOW_ECONOMY_MULT, "+200% economy boost in low stability")
+	TEST_ASSERT_EQUAL(S.equipment_price_multiplier(), KEPLER_LOW_PRICE_MULT, "Cheaper gear in low stability")
+	TEST_ASSERT(S.needs_reinforcement_wave(1, 10), "Reinforcement wave triggers below 20% active mil")
+	TEST_ASSERT(!S.needs_reinforcement_wave(5, 10), "No reinforcement wave at 50% active mil")
+
+	// Total War floor keeps stability above low
+	S.declare_total_war(TRUE)
+	TEST_ASSERT(S.stability >= KEPLER_STABILITY_TOTAL_WAR_FLOOR, "Total War raises stability to floor")
+	S.adjust_stability(-500, "Under Total War")
+	TEST_ASSERT_EQUAL(S.stability, KEPLER_STABILITY_TOTAL_WAR_FLOOR, "Total War prevents dropping into low")
+	S.declare_total_war(FALSE)
+
+	// Recoverable smuggling debt
+	S.adjust_stability(-40, "Smuggle", KEPLER_LEDGER_ADMIN, TRUE)
+	TEST_ASSERT(S.recoverable_smuggling_debt > 0, "Recoverable debt tracked")
+
+	// Nuclear strike triggers Bleach Protocol
+	S.trigger_nuclear_strike("test")
+	TEST_ASSERT_EQUAL(S.stability, 0, "Nuclear strike drops stability to 0")
+	TEST_ASSERT(S.bleach_protocol_active, "Bleach Protocol activates at 0")
+
+	// Non-Romulus deaths raise stability up to half threshold (500)
+	for(var/i in 1 to 12)
+		S.record_non_romulus_death("test_[i]")
+	TEST_ASSERT_EQUAL(S.stability, KEPLER_STABILITY_HALF, "Bleach recovery caps at 500")
+	TEST_ASSERT(!S.bleach_protocol_active, "Bleach Protocol clears at half threshold")
+
+	// Nuclear launch sets instant max stability and Total War
+	S.trigger_nuclear_launch("test_commander")
+	TEST_ASSERT_EQUAL(S.stability, KEPLER_STABILITY_MAX, "Nuclear launch sets stability to 1000")
+	TEST_ASSERT(S.total_war_active, "Nuclear launch engages Total War")
+	qdel(S)
+
+/datum/unit_test/kepler_factions
+
+/datum/unit_test/kepler_factions/Run()
+	var/list/facs = kepler_factions()
+	TEST_ASSERT_EQUAL(facs.len, 5, "Must define exactly 5 KSCC13 factions")
+	TEST_ASSERT(KEPLER_FACTION_ROMULUS in facs, "Romulus faction present")
+	TEST_ASSERT(KEPLER_FACTION_MAINFRAME_MIL in facs, "OMMF faction present")
+	TEST_ASSERT(KEPLER_FACTION_BUNKER_CREW in facs, "Bunker Crew faction present")
+	TEST_ASSERT(KEPLER_FACTION_SOLARIAN in facs, "Solarian faction present")
+	TEST_ASSERT(KEPLER_FACTION_OUTSIDERS in facs, "Outsiders faction present")
+
+	var/list/roles = kepler_roles()
+	TEST_ASSERT(roles.len >= 18, "Must define all 18+ KSCC13 roles (got [roles.len])")
+	var/datum/kepler_role/dealer = roles["dealer"]
+	TEST_ASSERT(dealer && !dealer.solarian_protected, "Dealers are not Solarian-protected")
+	var/datum/kepler_role/co = roles["commanding_officer"]
+	TEST_ASSERT(co && co.restricted && co.whitelist_tag == "kepler_co", "CO must be restricted & whitelisted")
+
+	var/datum/kepler_faction/ommf = facs[KEPLER_FACTION_MAINFRAME_MIL]
+	TEST_ASSERT(TRAIT_KEPLER_CALLOUS in ommf.role_quirk_traits, "OMMF has Callous role quirk")
+
+/datum/unit_test/kepler_core_api
+
+/datum/unit_test/kepler_core_api/Run()
+	TEST_ASSERT(istype(core_hooks(), /datum/core_hooks/kepler), "Kepler core hooks installed")
+	TEST_ASSERT(istype(host_lifecycle(), /datum/host_lifecycle/kepler), "Kepler host lifecycle installed")
+	var/datum/agent_api/kepler/API = agent_api()
+	TEST_ASSERT(istype(API, /datum/agent_api/kepler), "Kepler agent API installed")
+	var/list/scopes = API.scopes()
+	TEST_ASSERT("discord_watch" in scopes, "discord_watch scope registered")
+	TEST_ASSERT("discord_play" in scopes, "discord_play scope registered")
+	var/list/actions = API.actions()
+	TEST_ASSERT("discord_watch" in actions, "discord_watch action registered")
+	TEST_ASSERT("discord_play" in actions, "discord_play action registered")

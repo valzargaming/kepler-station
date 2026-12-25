@@ -179,6 +179,11 @@
 	.["game_id"] = GLOB.round_id
 	.["round_duration_in_ticks"] = SSticker ? max(0, world.time - SSticker.round_start_time) : 0
 	.["launcher_presence"] = 0
+	if(SSsociostatic)
+		.["sociostatic_stability"] = SSsociostatic.stability
+		.["sociostatic_band"] = SSsociostatic.get_band_name()
+		.["bleach_protocol"] = SSsociostatic.bleach_protocol_active ? 1 : 0
+		.["map_age"] = "[SSsociostatic.get_band_name()] ([SSsociostatic.stability]/[KEPLER_STABILITY_MAX])"
 
 	//Time dilation stats.
 	.["time_dilation_current"] = SStime_track.time_dilation_current
