@@ -1,0 +1,27 @@
+{
+  "schema": "kepler.regions.example.v1",
+  "enabled": false,
+  "note": "Copy to untracked config/regions.json to enable multi-region Battlecruiser <-> Airstrip 13 routing over optional Rigmesh AEAD TCP tunnels.",
+  "regions": [
+    {
+      "id": "airstrip-13",
+      "name": "Airstrip 13",
+      "kind": "OUTPOST",
+      "host": "host-a",
+      "address": "play.valzargaming.com:1930",
+      "internal_address": "127.0.0.1:1930",
+      "tunnel_address": "127.0.0.1:40100",
+      "mesh_peer_id": "<peer-id-airstrip>"
+    },
+    {
+      "id": "battlecruiser",
+      "name": "Orbital Battlecruiser",
+      "kind": "ORBIT",
+      "host": "host-a",
+      "address": "play.valzargaming.com:1931",
+      "internal_address": "127.0.0.1:1931",
+      "tunnel_address": "127.0.0.1:40101",
+      "mesh_peer_id": "<peer-id-orbit>"
+    }
+  ]
+}
