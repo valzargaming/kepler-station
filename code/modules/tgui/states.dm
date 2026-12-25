@@ -61,7 +61,7 @@
  */
 /mob/proc/shared_ui_interaction(src_object)
 	// Close UIs if mindless.
-	if(!client)
+	if(!client && !kepler_discord_watch_for_mob(src))
 		return UI_CLOSE
 	// Disable UIs if unconcious.
 	else if(stat)

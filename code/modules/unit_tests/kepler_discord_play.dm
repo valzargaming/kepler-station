@@ -111,7 +111,8 @@
 	TEST_ASSERT(H.resting != old_rest, "Resting toggled")
 	TEST_ASSERT(KAPI.apply_play_input(W, list("do" = "press", "key" = "zone8")), "zone8 press accepted")
 	TEST_ASSERT_EQUAL(H.zone_selected, BODY_ZONE_HEAD, "Target zone switched to head")
-	H.set_resting(FALSE, TRUE)
+	H.set_resting(FALSE, TRUE, TRUE)
+	TEST_ASSERT(H.mobility_flags & MOBILITY_UI, "Standing up restores MOBILITY_UI")
 	W.frame_seq++
 	var/list/pframe = json_decode(KAPI.build_watch_frame(W))
 	TEST_ASSERT(INTENT_HARM in pframe["play"]["on"], "harm intent reflected in play.on")
@@ -154,22 +155,36 @@
 		var/list/snd_row = sframe["play"]["sounds"][sframe["play"]["sounds"].len]
 		TEST_ASSERT(snd_row[5] > 0, "Offset same-Z sound carries non-zero near value for stereo panning")
 
-	// 8. Virtual TGUI window open & act forwarding (no client needed)
-	var/obj/machinery/kepler/reality_anchor/A = allocate(/obj/machinery/kepler/reality_anchor)
-	A.loc = get_turf(H)
-	A.set_machine_stat(NONE)
-	A.ui_interact(H)
-	TEST_ASSERT(W.open_uis && W.open_uis.len >= 1, "Virtual TGUI window opened for Discord player")
+	// 8. Virtual TGUI window (tank dispenser + reality anchor), lifecycle process(), & act forwarding
+	var/obj/structure/tank_dispenser/TD = allocate(/obj/structure/tank_dispenser)
+	TD.forceMove(get_turf(H))
+	var/initial_o2 = TD.oxygentanks
+	TD.ui_interact(H)
+	TEST_ASSERT(W.open_uis && W.open_uis.len >= 1, "Virtual TGUI window opened for tank dispenser")
 	var/wid = W.open_uis[1]
-	KAPI.apply_play_input(W, list(
-		"do" = "link",
-		"window" = wid,
-		"href" = "byond://?tgui=1&type=act/toggle&payload={}",
-	))
+	var/datum/tgui/td_ui = W.open_uis[wid]
+	td_ui.process(1)
+	TEST_ASSERT(wid in W.open_uis, "Clientless TGUI must survive SStgui process() without closing")
 	W.frame_seq++
 	var/list/f2 = json_decode(KAPI.build_watch_frame(W))
 	TEST_ASSERT(islist(f2["play"]["pages"]) && f2["play"]["pages"][wid], "Virtual TGUI HTML included in play.pages")
-	TEST_ASSERT(istext(f2["play"]["data"][wid]), "Virtual TGUI JSON payload included in play.data")
+	var/td_html = f2["play"]["pages"][wid]["html"]
+	TEST_ASSERT(findtext(td_html, "tgui.bundle.css") && findtext(td_html, "tgui.bundle.js") && !findtext(td_html, "Byond.loadJs('tgui.bundle.js'"), "Virtual TGUI loads tgui.bundle.js/css directly without Byond.loadJs CORS/CSSOM failure")
+	var/list/td_msg = json_decode(f2["play"]["data"][wid])
+	TEST_ASSERT_EQUAL(td_msg["type"], "update", "Virtual TGUI payload wrapped in window.update() envelope")
+	TEST_ASSERT_EQUAL(td_msg["payload"]["data"]["oxygen"], initial_o2, "Tank dispenser oxygen count included in TGUI payload")
+	KAPI.apply_play_input(W, list(
+		"do" = "link",
+		"window" = wid,
+		"href" = "byond://?tgui=1&type=act/oxygen&payload={}",
+	))
+	TEST_ASSERT_EQUAL(TD.oxygentanks, initial_o2 - 1, "TGUI act/oxygen dispensed an oxygen tank")
+
+	// 8b. Door flick hook mirrors opening state while Discord watchers are active
+	var/obj/structure/mineral_door/wood/WD = allocate(/obj/structure/mineral_door/wood)
+	WD.forceMove(get_turf(H))
+	kepler_discord_flick(WD, "woodopening")
+	TEST_ASSERT_EQUAL(WD.icon_state, "woodopening", "kepler_discord_flick sets door icon_state while watchers are active")
 
 	// 9. Rate limit override allows >35 discord_play requests/sec without rate_limited
 	var/old_cfg = KAPI.config_text

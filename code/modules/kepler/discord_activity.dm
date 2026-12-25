@@ -1734,23 +1734,22 @@ GLOBAL_LIST_INIT(kepler_discord_blocked_planes, list(
 		var/datum/kepler_discord_watch/W = kepler_discord_watch_for_mob(target)
 		W?.push_line(html)
 
-/// Opens a virtual TGUI window for a Discord-only player (no DreamSeeker client).
-/proc/kepler_discord_open_tgui(datum/tgui/ui)
-	if(!ui || !ui.user)
-		return FALSE
-	var/datum/kepler_discord_watch/W = kepler_discord_watch_for_mob(ui.user)
-	if(!W)
-		return FALSE
+/// TRUE when at least one Discord Activity watch is active on this server.
+/proc/kepler_discord_has_watchers()
+	var/datum/agent_api/kepler/KAPI = agent_api()
+	return istype(KAPI) && KAPI.watches && KAPI.watches.len > 0
+
+/// Mirrors a client-only flick() animation state onto A.icon_state while Discord watchers exist
+/// so delta frames transmit the opening/closing/deny animation until update_icon() restores it.
+/proc/kepler_discord_flick(atom/A, anim_state)
+	if(!A || !anim_state || !kepler_discord_has_watchers())
+		return
+	A.icon_state = anim_state
+
+/// Builds a TGUI 5 window.update() envelope matching tgui.html expectations.
+/proc/_kepler_tgui_message_json(datum/kepler_discord_watch/W, datum/tgui/ui, custom_data = null, with_static = FALSE)
 	var/wid = ui.window_key || "[REF(ui.src_object)]-main"
-	ui.initialized = TRUE
-	ui.status = UI_INTERACTIVE
-	LAZYINITLIST(W.open_uis)
-	W.open_uis[wid] = ui
-	var/html = SStgui?.basehtml || "<html><body><div id='react-root'></div></body></html>"
-	html = replacetextEx(html, "\[tgui:windowId]", wid)
-	html = replacetextEx(html, "\[tgui:strictMode]", "0")
-	html = replacetextEx(html, "<!-- tgui:assets -->\n", "<script>Byond.loadCss('tgui.bundle.css', true);Byond.loadJs('tgui.bundle.js', true);</script>\n")
-	var/payload = json_encode(list(
+	var/list/payload = list(
 		"config" = list(
 			"title" = ui.title,
 			"status" = ui.status,
@@ -1759,8 +1758,40 @@ GLOBAL_LIST_INIT(kepler_discord_blocked_planes, list(
 			"client" = list("ckey" = W.ckey, "address" = "127.0.0.1", "computer_id" = "discord"),
 			"user" = list("name" = "[ui.user]", "observer" = isobserver(ui.user)),
 		),
-		"data" = ui.src_object.ui_data(ui.user),
-	))
+	)
+	var/data = custom_data || ui.src_object.ui_data(ui.user)
+	if(data)
+		payload["data"] = data
+	if(with_static)
+		var/sdata = ui.src_object.ui_static_data(ui.user)
+		if(sdata)
+			payload["static_data"] = sdata
+	if(ui.src_object.tgui_shared_states)
+		payload["shared"] = ui.src_object.tgui_shared_states
+	return json_encode(list("type" = "update", "payload" = payload))
+
+/// Opens a virtual TGUI window for a Discord-only player (no DreamSeeker client).
+/proc/kepler_discord_open_tgui(datum/tgui/ui)
+	if(!ui || !ui.user)
+		return FALSE
+	var/datum/kepler_discord_watch/W = kepler_discord_watch_for_mob(ui.user)
+	if(!W)
+		return FALSE
+	var/wid = ui.window_key || "[REF(ui.src_object)]-main"
+	ui.process_status()
+	if(ui.status < UI_UPDATE)
+		return FALSE
+	ui.opened_at = world.time
+	ui.initialized = TRUE
+	LAZYINITLIST(W.open_uis)
+	W.open_uis[wid] = ui
+	var/html = SStgui?.basehtml || "<html><body><div id='react-root'></div></body></html>"
+	html = replacetextEx(html, "\[tgui:windowId]", wid)
+	html = replacetextEx(html, "\[tgui:strictMode]", "0")
+	// Load CSS/JS directly without crossOrigin='anonymous' or CSSOM .sheet.rules checks that fail in opaque-origin iframes.
+	var/assets_html = "<link rel=\"stylesheet\" href=\"tgui.bundle.css\">\n<script>(function(){var s=document.createElement('script');s.src='tgui.bundle.js';s.async=false;document.body.appendChild(s);})();</script>\n"
+	html = replacetextEx(html, "<!-- tgui:assets -->\n", assets_html)
+	var/payload = _kepler_tgui_message_json(W, ui, null, TRUE)
 	var/open_ser = ++W.serial
 	var/data_ser = ++W.serial
 	W.pages[wid] = list(
@@ -1777,7 +1808,7 @@ GLOBAL_LIST_INIT(kepler_discord_blocked_planes, list(
 	return TRUE
 
 /// Sends an updated TGUI payload to a Discord-only player's virtual window.
-/proc/kepler_discord_update_tgui(datum/tgui/ui, custom_data = null)
+/proc/kepler_discord_update_tgui(datum/tgui/ui, custom_data = null, with_static = FALSE)
 	if(!ui || !ui.user)
 		return FALSE
 	var/datum/kepler_discord_watch/W = kepler_discord_watch_for_mob(ui.user)
@@ -1789,18 +1820,23 @@ GLOBAL_LIST_INIT(kepler_discord_blocked_planes, list(
 	var/list/page = W.pages[wid]
 	if(!page)
 		return FALSE
-	page[6] = json_encode(list(
-		"config" = list(
-			"title" = ui.title,
-			"status" = ui.status,
-			"interface" = ui.interface,
-			"window" = list("key" = wid, "size" = ui.window_size, "fancy" = FALSE, "locked" = FALSE),
-			"client" = list("ckey" = W.ckey, "address" = "127.0.0.1", "computer_id" = "discord"),
-			"user" = list("name" = "[ui.user]", "observer" = isobserver(ui.user)),
-		),
-		"data" = custom_data || ui.src_object.ui_data(ui.user),
-	))
+	page[6] = _kepler_tgui_message_json(W, ui, custom_data, with_static)
 	page[7] = ++W.serial
+	return TRUE
+
+/// Removes a closed virtual TGUI window from a Discord player's watch state.
+/proc/kepler_discord_close_tgui(datum/tgui/ui)
+	if(!ui || !ui.user)
+		return FALSE
+	var/datum/kepler_discord_watch/W = kepler_discord_watch_for_mob(ui.user)
+	if(!W)
+		return FALSE
+	var/wid = ui.window_key || "[REF(ui.src_object)]-main"
+	if(W.open_uis)
+		W.open_uis -= wid
+	if(W.pages)
+		W.pages -= wid
+	W.serial++
 	return TRUE
 
 #undef KEPLER_WATCH_RADIUS
