@@ -1,0 +1,60 @@
+// Unit tests for full KSCC13 Discord-only play protocol (scene.js/play.js parity,
+// spawning, walk cooldown/guards, chat capture, TGUI virtual window forwarding).
+
+/datum/unit_test/kepler_discord_play
+
+/datum/unit_test/kepler_discord_play/Run()
+	var/datum/agent_api/kepler/KAPI = agent_api()
+	TEST_ASSERT(istype(KAPI), "Kepler agent API available")
+
+	// 1. Spawn a Discord-only character (no DreamSeeker client)
+	var/did = "999888777666555444"
+	var/mob/living/carbon/human/H = KAPI.spawn_discord_character(did, "d_[did]")
+	TEST_ASSERT(istype(H), "Discord-only character spawned")
+	TEST_ASSERT_EQUAL(H.discord_owner_id, did, "Owner Discord ID stored")
+	TEST_ASSERT(istype(H.kepler_skills, /datum/kepler_skill_set), "KSCC13 skills attached on Discord spawn")
+
+	// 2. Watch frame matches Civ13 scene.js contract
+	var/datum/kepler_discord_watch/W = KAPI.get_or_create_watch(did, "d_[did]", H, 0, TRUE)
+	W.push_line("<span>Test comms line</span>")
+	var/list/frame = KAPI.build_watch_frame(W)
+	TEST_ASSERT_EQUAL(length(frame["region"]), 5, "region must have 5 elements")
+	TEST_ASSERT_EQUAL(frame["flat"], 1, "flat=1 required for packed cell rows")
+	TEST_ASSERT(length(frame["appearances"]) > 0, "At least one appearance emitted")
+	var/list/app0 = frame["appearances"][1]
+	TEST_ASSERT(islist(app0["overlays"]) && islist(app0["underlays"]), "overlays/underlays lists required")
+	TEST_ASSERT(islist(frame["play"]["lines"]) && frame["play"]["lines"].len == 1, "Chat line flushed in play.lines")
+
+	// 3. Menu & commands match play.js shapes
+	var/list/things = KAPI.build_menu_things(W, list("x" = H.x, "y" = H.y))
+	TEST_ASSERT(islist(things) && things.len >= 1, "menu returns things list")
+	TEST_ASSERT(islist(frame["play"]["open"]), "play.open present")
+
+	// 4. Movement & dead-state enforcement
+	W.playing = TRUE
+	W.next_move = 0
+	var/moved = KAPI.apply_play_input(W, list("do" = "walk", "dir" = NORTH))
+	TEST_ASSERT(moved, "Conscious character can step")
+	var/blocked_cd = KAPI.apply_play_input(W, list("do" = "walk", "dir" = SOUTH))
+	TEST_ASSERT(!blocked_cd, "Walk cooldown prevents speed-hack")
+
+	// 5. Virtual TGUI window open & act forwarding (no client needed)
+	var/obj/machinery/kepler/reality_anchor/A = allocate(/obj/machinery/kepler/reality_anchor)
+	A.loc = get_turf(H)
+	A.set_machine_stat(NONE)
+	A.ui_interact(H)
+	TEST_ASSERT(W.open_uis && W.open_uis.len >= 1, "Virtual TGUI window opened for Discord player")
+	var/wid = W.open_uis[1]
+	KAPI.apply_play_input(W, list(
+		"do" = "link",
+		"window" = wid,
+		"href" = "byond://?tgui=1&type=act/toggle&payload={}",
+	))
+	var/list/f2 = KAPI.build_watch_frame(W)
+	TEST_ASSERT(islist(f2["play"]["pages"]) && f2["play"]["pages"][wid], "Virtual TGUI HTML included in play.pages")
+	TEST_ASSERT(istext(f2["play"]["data"][wid]), "Virtual TGUI JSON payload included in play.data")
+
+	// Cleanup
+	KAPI.close_all_watch_uis(W)
+	KAPI.watches -= did
+	qdel(H)

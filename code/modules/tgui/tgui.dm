@@ -72,7 +72,7 @@
  */
 /datum/tgui/proc/open()
 	if(!user.client)
-		return FALSE
+		return kepler_discord_open_tgui(src)
 	if(window)
 		return FALSE
 	process_status()
@@ -173,7 +173,10 @@
  * optional force bool Send an update even if UI is not interactive.
  */
 /datum/tgui/proc/send_full_update(custom_data, force)
-	if(!user.client || !initialized || closing)
+	if(!initialized || closing)
+		return
+	if(!user.client)
+		kepler_discord_update_tgui(src, custom_data)
 		return
 	var/should_update_data = force || status >= UI_UPDATE
 	window.send_message("update", get_payload(
@@ -190,7 +193,10 @@
  * optional force bool Send an update even if UI is not interactive.
  */
 /datum/tgui/proc/send_update(custom_data, force)
-	if(!user.client || !initialized || closing)
+	if(!initialized || closing)
+		return
+	if(!user.client)
+		kepler_discord_update_tgui(src, custom_data)
 		return
 	var/should_update_data = force || status >= UI_UPDATE
 	window.send_message("update", get_payload(
