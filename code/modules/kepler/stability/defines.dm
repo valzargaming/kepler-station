@@ -84,3 +84,8 @@
 #define KEPLER_FACTION_BUNKER_CREW "bunker_crew"
 #define KEPLER_FACTION_SOLARIAN "solarian_peacekeepers"
 #define KEPLER_FACTION_OUTSIDERS "outsiders"
+
+// Character origins
+#define KEPLER_ORIGIN_SETTLER "settler"
+#define KEPLER_ORIGIN_ORBITALIST "orbitalist"
+#define KEPLER_ORIGIN_OFFWORLDER "offworlder"
