@@ -403,7 +403,7 @@
 		"plane_masters" = list(),
 		"see_invisible" = M.see_invisible,
 		"play" = list(
-			"on" = 1,
+			"on" = list(),
 			"stat" = SSsociostatic ? list("Sociostatic Stability: [SSsociostatic.stat_summary()]") : list(),
 			"lines" = lines_out,
 			"asks" = list(),
