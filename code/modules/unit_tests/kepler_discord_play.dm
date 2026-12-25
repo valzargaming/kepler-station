@@ -13,6 +13,10 @@
 	TEST_ASSERT(istype(H), "Discord-only character spawned")
 	TEST_ASSERT_EQUAL(H.discord_owner_id, did, "Owner Discord ID stored")
 	TEST_ASSERT(istype(H.kepler_skills, /datum/kepler_skill_set), "KSCC13 skills attached on Discord spawn")
+	TEST_ASSERT(istype(H.w_uniform, /obj/item/clothing/under/rank/security/officer), "Discord trooper spawned with uniform")
+	TEST_ASSERT(istype(H.wear_suit, /obj/item/clothing/suit/armor/vest/alt), "Discord trooper spawned with armor vest")
+	TEST_ASSERT(istype(H.shoes, /obj/item/clothing/shoes/jackboots), "Discord trooper spawned with jackboots")
+	TEST_ASSERT(istype(H.head, /obj/item/clothing/head/helmet/sec), "Discord trooper spawned with helmet")
 
 	// 2. Watch frame matches Civ13 scene.js contract
 	var/datum/kepler_discord_watch/W = KAPI.get_or_create_watch(did, "d_[did]", H, 0, TRUE)

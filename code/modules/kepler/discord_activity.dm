@@ -263,6 +263,26 @@
 	var/cy = max(1, round(world.maxy / 2))
 	return locate(cx, cy, 1)
 
+/datum/outfit/kepler_trooper
+	name = "Romulus Federation Soldier"
+	uniform = /obj/item/clothing/under/rank/security/officer
+	suit = /obj/item/clothing/suit/armor/vest/alt
+	head = /obj/item/clothing/head/helmet/sec
+	gloves = /obj/item/clothing/gloves/color/black
+	shoes = /obj/item/clothing/shoes/jackboots
+	ears = /obj/item/radio/headset/headset_sec/alt
+	back = /obj/item/storage/backpack/security
+	belt = /obj/item/pda/security
+	id = /obj/item/card/id
+	box = /obj/item/storage/box/survival/security
+
+/datum/outfit/kepler_trooper/post_equip(mob/living/carbon/human/H, visualsOnly = FALSE)
+	var/obj/item/card/id/W = H.wear_id
+	if(istype(W))
+		W.registered_name = H.real_name
+		W.assignment = "Romulus Federation Soldier"
+		W.update_label()
+
 /datum/agent_api/kepler/proc/spawn_discord_character(discord_id, spawn_ckey)
 	var/turf/T = find_spawn_turf()
 	if(!T)
@@ -280,6 +300,7 @@
 	if(!H.getorganslot(ORGAN_SLOT_LUNGS) && H.dna?.species)
 		H.set_species(H.dna.species.type)
 	kepler_assign_character(H, "soldier", KEPLER_ORIGIN_SETTLER, null, FALSE)
+	H.equipOutfit(/datum/outfit/kepler_trooper)
 	H.update_body()
 	H.regenerate_icons()
 	COMPILE_OVERLAYS(H)
