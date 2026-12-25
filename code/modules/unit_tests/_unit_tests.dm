@@ -51,6 +51,7 @@
 #include "heretic_knowledge.dm"
 #include "holidays.dm"
 #include "initialize_sanity.dm"
+#include "kepler_core_convergence.dm"
 #include "kepler_gameplay.dm"
 #include "kepler_m3.dm"
 #include "kepler_m4.dm"
