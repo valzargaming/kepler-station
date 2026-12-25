@@ -241,6 +241,11 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 /mob/living/Hear(message, atom/movable/speaker, datum/language/message_language, raw_message, radio_freq, list/spans, list/message_mods = list())
 	SEND_SIGNAL(src, COMSIG_MOVABLE_HEAR, args)
 	if(!client)
+		var/datum/kepler_discord_watch/W = kepler_discord_watch_for_mob(src)
+		if(W)
+			var/composed = compose_message(speaker, message_language, raw_message, radio_freq, spans, message_mods)
+			if(istext(composed))
+				W.push_line(composed)
 		return
 
 	var/deaf_message

@@ -250,6 +250,10 @@
 	return null
 
 /datum/agent_api/kepler/proc/find_spawn_turf()
+	if(SSjob && islist(SSjob.latejoin_trackers) && SSjob.latejoin_trackers.len)
+		var/turf/LT = pick(SSjob.latejoin_trackers)
+		if(isturf(LT))
+			return LT
 	if(GLOB.newplayer_start && GLOB.newplayer_start.len)
 		return pick(GLOB.newplayer_start)
 	for(var/turf/open/floor/F in GLOB.sortedAreas)
@@ -273,6 +277,8 @@
 		H.mind.current = H
 		H.mind.name = H.real_name
 		H.mind.assigned_role = "Soldier"
+	if(!H.getorganslot(ORGAN_SLOT_LUNGS) && H.dna?.species)
+		H.set_species(H.dna.species.type)
 	kepler_assign_character(H, "soldier", KEPLER_ORIGIN_SETTLER, null, FALSE)
 	return H
 
