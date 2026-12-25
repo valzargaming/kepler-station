@@ -133,10 +133,12 @@
 	if(drag_to != get_turf(H))
 		TEST_ASSERT(KAPI.apply_play_input(W, list("do" = "drag", "id" = W.register_thing(H), "x" = H.x, "y" = H.y, "tx" = drag_to.x, "ty" = drag_to.y)), "Drag executes cleanly")
 
-	// 7. Speech & Sound forwarding
+	// 7. Speech, ambience loop, & stereo-panned sound forwarding
+	W.hear_area(get_area(H))
 	var/spoke = KAPI.apply_play_input(W, list("do" = "say", "text" = "Unit test radio check."))
 	TEST_ASSERT(spoke, "Discord player can speak")
-	playsound(H, 'sound/effects/clang.ogg', 50, FALSE)
+	var/turf/east_turf = get_step(H, EAST) || get_turf(H)
+	playsound(east_turf, 'sound/effects/clang.ogg', 50, FALSE)
 	W.frame_seq++
 	var/list/sframe = json_decode(KAPI.build_watch_frame(W))
 	var/heard_speech = FALSE
@@ -145,7 +147,12 @@
 			heard_speech = TRUE
 			break
 	TEST_ASSERT(heard_speech, "Spoken line delivered to Discord player play.lines")
+	TEST_ASSERT(islist(sframe["play"]["loops"]) && islist(sframe["play"]["loops"]["[CHANNEL_BUZZ]"]), "Area ambience loop populated on CHANNEL_BUZZ")
+	TEST_ASSERT_EQUAL(sframe["play"]["loops"]["[CHANNEL_BUZZ]"][1], "sound/ambience/shipambience.ogg", "Ambience loop points to shipambience.ogg")
 	TEST_ASSERT(islist(sframe["play"]["sounds"]) && sframe["play"]["sounds"].len >= 1, "playsound forwarded to play.sounds")
+	if(east_turf != get_turf(H))
+		var/list/snd_row = sframe["play"]["sounds"][sframe["play"]["sounds"].len]
+		TEST_ASSERT(snd_row[5] > 0, "Offset same-Z sound carries non-zero near value for stereo panning")
 
 	// 8. Virtual TGUI window open & act forwarding (no client needed)
 	var/obj/machinery/kepler/reality_anchor/A = allocate(/obj/machinery/kepler/reality_anchor)

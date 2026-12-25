@@ -85,6 +85,8 @@ GLOBAL_LIST_INIT(kepler_discord_blocked_planes, list(
 	var/list/lines = null // list(list(serial, html), ...)
 	var/list/heard = null // list(list(serial, world.time, sound_row), ...)
 	var/list/loops = null // "channel" -> list(file, volume)
+	var/area/last_area = null
+	var/next_ambience = 0
 	var/list/asks = null // "serial" -> ask dict
 	var/list/answers = null // "serial" -> list(value)
 	var/list/open_uis = null // window_id -> /datum/tgui
@@ -194,7 +196,8 @@ GLOBAL_LIST_INIT(kepler_discord_blocked_planes, list(
 	if(S.repeat)
 		hear_loop(S.channel || 1, file, round(S.volume))
 		return
-	heard += list(list(++serial, world.time, list(file, round(S.volume), S.x, S.z, S.y ? S.falloff : 0, pitch)))
+	var/near = (S.x || S.z) ? max(1, round(S.falloff || SOUND_RANGE)) : 0
+	heard += list(list(++serial, world.time, list(file, round(S.volume), S.x, S.z, near, pitch)))
 	if(heard.len > KEPLER_PLAY_SOUNDS)
 		heard.Cut(1, 2)
 
@@ -203,6 +206,16 @@ GLOBAL_LIST_INIT(kepler_discord_blocked_planes, list(
 		loops["[channel]"] = list("[file]", volume)
 	else
 		loops -= "[channel]"
+
+/datum/kepler_discord_watch/proc/hear_area(area/A)
+	if(!A)
+		last_area = null
+		hear_loop(CHANNEL_BUZZ, null, 0)
+		return
+	last_area = A
+	hear_loop(CHANNEL_BUZZ, 'sound/ambience/shipambience.ogg', 25)
+	if(!next_ambience)
+		next_ambience = world.time + rand(A.min_ambience_cooldown || 30 SECONDS, A.max_ambience_cooldown || 90 SECONDS)
 
 /datum/kepler_discord_watch/proc/sounds_since(since_serial)
 	. = list()
@@ -375,11 +388,14 @@ GLOBAL_LIST_INIT(kepler_discord_blocked_planes, list(
 			W.busy = TRUE
 			W.last_screen = null
 			KAPI.ensure_discord_hud(M)
+			W.hear_area(get_area(M))
 			W.push_line("<span class='notice'><b>KSCC13 Discord Link active.</b> Welcome to Airstrip 13, [M.real_name].</span>")
 			return list("ok" = TRUE, "playing" = 1)
 		if("stop")
 			W.playing = FALSE
 			W.walk_dir = 0
+			W.loops = list()
+			W.last_area = null
 			if(M.active_storage)
 				M.active_storage.hide_from(M)
 			KAPI.close_all_watch_uis(W)
@@ -685,6 +701,10 @@ GLOBAL_LIST_INIT(kepler_discord_blocked_planes, list(
 	if(W.busy)
 		W.next_whole = 0
 	var/turf/center = get_turf(M)
+	if(W.playing && center)
+		var/area/cur_area = get_area(center)
+		if(cur_area && cur_area != W.last_area)
+			W.hear_area(cur_area)
 	var/cx = center ? center.x : 1
 	var/cy = center ? center.y : 1
 	var/x1 = max(1, cx - KEPLER_WATCH_RADIUS)
@@ -1670,6 +1690,29 @@ GLOBAL_LIST_INIT(kepler_discord_blocked_planes, list(
 		if(!M || QDELETED(M) || M.client)
 			continue
 		M.playsound_local(M, null, volume, vary, frequency, null, channel, pressure_affected, S)
+
+/// Plays periodic area ambience stingers for active Discord-only players.
+/proc/kepler_discord_tick_ambience()
+	var/datum/agent_api/kepler/KAPI = agent_api()
+	if(!istype(KAPI) || !KAPI.watches || !KAPI.watches.len)
+		return
+	for(var/did in KAPI.watches)
+		var/datum/kepler_discord_watch/W = KAPI.watches[did]
+		if(!W || !W.playing)
+			continue
+		var/mob/M = W.target_mob()
+		if(!M || QDELETED(M) || M.client || M.stat == DEAD)
+			continue
+		if(world.time < W.next_ambience)
+			continue
+		var/area/cur_area = get_area(M)
+		if(!cur_area)
+			continue
+		if(islist(cur_area.ambientsounds) && cur_area.ambientsounds.len)
+			var/snd = pick(cur_area.ambientsounds)
+			if(snd)
+				W.hear_file(sound(snd, repeat = 0, wait = 0, volume = 25, channel = CHANNEL_AMBIENCE))
+		W.next_ambience = world.time + rand(cur_area.min_ambience_cooldown || 30 SECONDS, cur_area.max_ambience_cooldown || 90 SECONDS)
 
 /// Routes to_chat HTML lines into an active Discord Activity player's chat buffer.
 /proc/kepler_discord_capture_chat(target, html)
