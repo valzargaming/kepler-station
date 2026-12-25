@@ -75,9 +75,14 @@ const setupApp = () => {
   // Dispatch incoming messages as store actions
   Byond.subscribe((type, payload) => store.dispatch({ type, payload }));
 
-  // Unhide the panel
-  Byond.winset('legacy_output_selector', {
-    left: 'output_browser',
+  // Unhide the panel (Kepler's skin.dmf stacks browseroutput behind output)
+  Byond.winset('output', {
+    'is-visible': false,
+    'is-disabled': true,
+  });
+  Byond.winset('browseroutput', {
+    'is-visible': true,
+    'is-disabled': false,
   });
 
   // Resize the panel to match the non-browser output

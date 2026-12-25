@@ -107,6 +107,14 @@ export const chatMiddleware = (store) => {
       loadChatFromStorage(store);
     }
     if (type === 'chat/message') {
+      // Kepler DM sends pre-parsed message objects or batch arrays directly.
+      if (typeof payload !== 'string') {
+        const batch = Array.isArray(payload) ? payload : [payload];
+        if (batch.length > 0) {
+          chatRenderer.processBatch(batch);
+        }
+        return;
+      }
       let payload_obj;
       try {
         payload_obj = JSON.parse(payload);

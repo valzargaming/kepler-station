@@ -146,7 +146,7 @@ def main() -> int:
                 last_lc_err = exc
             time.sleep(1.5)
         report["checks"]["host_lifecycle_status"] = {
-            "ok": bool(lc.get("ok") and lc.get("ready")),
+            "ok": bool(lc.get("ok") and lc.get("ready") and lc.get("revision") == lifecycle_rev and lc.get("session")),
             "ready": bool(lc.get("ready")),
             "revision_match": lc.get("revision") == lifecycle_rev,
             "has_session": bool(lc.get("session")),
@@ -160,13 +160,17 @@ def main() -> int:
         actions = (disc.get("result") or {}).get("actions") or {}
         st_raw = send_topic(port, urllib.parse.urlencode({"agent_control": "1", "swift": "1", "agent": "discordplay", "token": agent_token, "action": "status", "args": "{}"}))
         st_api = json.loads(st_raw)
+        has_watch = "discord_watch" in actions
+        has_play = "discord_play" in actions
+        has_stab = "sociostatic_stability" in ((st_api.get("result") or {}))
+        swift_padded = len(disc_raw) >= 4200
         report["checks"]["agent_api"] = {
-            "ok": bool(disc.get("ok") and st_api.get("ok")),
+            "ok": bool(disc.get("ok") and st_api.get("ok") and swift_padded and has_watch and has_play and has_stab),
             "swift_bytes": len(disc_raw),
-            "swift_padded": len(disc_raw) >= 4200,
-            "has_discord_watch": "discord_watch" in actions,
-            "has_discord_play": "discord_play" in actions,
-            "has_sociostatic": "sociostatic_stability" in ((st_api.get("result") or {})),
+            "swift_padded": swift_padded,
+            "has_discord_watch": has_watch,
+            "has_discord_play": has_play,
+            "has_sociostatic": has_stab,
         }
 
         # 4. Graceful save_shutdown
@@ -185,7 +189,7 @@ def main() -> int:
             exited_clean = True
         except subprocess.TimeoutExpired:
             exited_clean = False
-        report["checks"]["save_shutdown"] = {"ok": bool(shut.get("ok")), "exited": exited_clean}
+        report["checks"]["save_shutdown"] = {"ok": bool(shut.get("ok") and exited_clean), "exited": exited_clean}
 
         all_ok = all(v.get("ok") for v in report["checks"].values()) and report["checks"]["agent_api"]["swift_padded"]
         report["ok"] = all_ok

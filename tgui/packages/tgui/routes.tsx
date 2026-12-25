@@ -13,8 +13,11 @@ import { Window } from './layouts';
 
 const requireInterface = require.context('./interfaces');
 
-const LegacyFallback = (name: string) => () => {
-  const { data } = useBackend();
+const LegacyFallback = () => {
+  const { config, data } = useBackend();
+  const rawInterface = config?.interface;
+  const name =
+    typeof rawInterface === 'string' ? rawInterface : rawInterface?.name;
   return (
     <Window title={name || 'Legacy Interface'} width={560} height={420}>
       <Window.Content scrollable>
@@ -37,7 +40,11 @@ const LegacyFallback = (name: string) => () => {
   );
 };
 
-const routingError = (name: string) => () => {
+const RoutingError = () => {
+  const { config } = useBackend();
+  const rawInterface = config?.interface;
+  const name =
+    typeof rawInterface === 'string' ? rawInterface : rawInterface?.name;
   return (
     <Window title={name || 'Interface'}>
       <Window.Content scrollable>
@@ -109,11 +116,11 @@ export const getRoutedComponent = () => {
     }
   }
   if (!esModule) {
-    return LegacyFallback(name);
+    return LegacyFallback;
   }
   const Component = esModule[name];
   if (!Component) {
-    return routingError(name);
+    return RoutingError;
   }
   return Component;
 };

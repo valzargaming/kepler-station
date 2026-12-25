@@ -29,6 +29,9 @@
 	var/old_stab = SSsociostatic ? SSsociostatic.stability : KEPLER_STABILITY_DEFAULT
 	var/old_war = SSsociostatic ? SSsociostatic.total_war_active : FALSE
 	var/old_bleach = SSsociostatic ? SSsociostatic.bleach_protocol_active : FALSE
+	var/old_anchor = SSsociostatic ? SSsociostatic.reality_anchor_active : TRUE
+	var/old_debt = SSsociostatic ? SSsociostatic.recoverable_smuggling_debt : 0
+	var/list/old_events = SSsociostatic ? SSsociostatic.recent_events.Copy() : list()
 
 	var/obj/machinery/kepler/reality_anchor/A = new
 	A.set_machine_stat(NONE)
@@ -66,6 +69,9 @@
 		SSsociostatic.bleach_protocol_active = old_bleach
 		SSsociostatic.bleach_end_time = 0
 		SSsociostatic.stability = old_stab
+		SSsociostatic.reality_anchor_active = old_anchor
+		SSsociostatic.recoverable_smuggling_debt = old_debt
+		SSsociostatic.recent_events = old_events
 		SSsociostatic.last_band = SSsociostatic.get_band()
 		SSsociostatic.update_all_displays()
 	qdel(A); qdel(D); qdel(AA); qdel(N)

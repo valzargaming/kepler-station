@@ -41,7 +41,7 @@
 	return http_request("POST", url, body, headers)
 
 /datum/core_hooks/kepler/http_request(method, url, body = "", list/headers = null)
-	if(!istext(url) || !length(url))
+	if(!istext(url) || !length(url) || !kepler_rust_g_available())
 		return null
 	var/rust_method = lowertext("[method]")
 	if(!(rust_method in list("get", "post", "put", "delete", "patch", "head")))
@@ -49,7 +49,17 @@
 	var/hdr = length(headers) ? json_encode(headers) : ""
 	var/raw
 	try
-		raw = rustg_http_request_blocking(rust_method, url, istext(body) ? body : "[body]", hdr, null)
+		var/req_id = rustg_http_request_async(rust_method, url, istext(body) ? body : "[body]", hdr, null)
+		if(!istext(req_id) || !length(req_id))
+			return null
+		var/deadline = world.time + 10 SECONDS
+		while(world.time < deadline)
+			raw = rustg_http_check_request(req_id)
+			if(raw != RUSTG_JOB_NO_RESULTS_YET)
+				break
+			sleep(1)
+		if(raw == RUSTG_JOB_NO_RESULTS_YET)
+			return null
 	catch
 		return null
 	if(!istext(raw) || !length(raw))

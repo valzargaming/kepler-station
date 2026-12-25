@@ -10,9 +10,13 @@
 	anchored = TRUE
 	var/sazhin_lock = TRUE
 	var/launched = FALSE
+	var/expected_code = "SAZHIN-OVERRIDE"
 
 /obj/machinery/kepler/nuclear_silo/proc/override_lock(auth_code, actor_name = "unknown")
-	if(!istext(auth_code) || length(trim(auth_code)) < 6)
+	if(!istext(auth_code) || !istext(expected_code) || !length(expected_code))
+		return FALSE
+	if(trim(auth_code) != expected_code)
+		log_game("KEPLER NUKE: Failed Sazhin override attempt by [actor_name].")
 		return FALSE
 	sazhin_lock = FALSE
 	log_game("KEPLER NUKE: Sazhin lock overridden by [actor_name].")
@@ -44,7 +48,7 @@
 	. = ..()
 	if(.)
 		return
-	if(!usr || !Adjacent(usr))
+	if(!usr || !Adjacent(usr) || machine_stat || !powered() || launched)
 		return FALSE
 	switch(action)
 		if("override_lock")

@@ -33,6 +33,8 @@
 
 /datum/kepler_dealernet
 	var/next_id = 1
+	var/max_listings = 64
+	var/max_messages = 100
 	var/list/listings = list()
 	var/list/contracts = list()
 	var/list/private_messages = list() // list of list(from, to, text)
@@ -40,7 +42,9 @@
 /datum/kepler_dealernet/proc/create_listing(seller_key, item_name, base_value, vendor_price)
 	if(!seller_key || !item_name)
 		return null
-	if(base_value < 0 || vendor_price < 0)
+	if(base_value < 0 || vendor_price < 0 || (base_value + vendor_price) <= 0)
+		return null
+	if(listings.len >= max_listings)
 		return null
 	var/datum/kepler_dealernet_listing/L = new
 	L.id = next_id++
@@ -55,6 +59,8 @@
 	var/datum/kepler_dealernet_listing/L = listings["[listing_id]"]
 	if(!L || L.sold || !buyer_key)
 		return list("ok" = FALSE, "error" = "unavailable")
+	if(L.seller_key == buyer_key)
+		return list("ok" = FALSE, "error" = "self_purchase")
 	var/price = L.final_price()
 	if(buyer_credits < price)
 		return list("ok" = FALSE, "error" = "insufficient_funds", "price" = price)
@@ -86,7 +92,9 @@
 /datum/kepler_dealernet/proc/send_private_message(from_key, to_key, text)
 	if(!from_key || !to_key || !length(trim("[text]")))
 		return FALSE
-	private_messages += list(list("from" = from_key, "to" = to_key, "text" = copytext(html_encode(trim("[text]")), 1, 256)))
+	private_messages += list(list("from" = from_key, "to" = to_key, "text" = copytext(trim("[text]"), 1, 256)))
+	if(private_messages.len > max_messages)
+		private_messages.Cut(1, 2)
 	return TRUE
 
 /datum/kepler_dealernet/proc/issue_supply_contract(dealer_key, logistics_key, tx, ty, is_secure = FALSE)
@@ -143,9 +151,11 @@
 
 /obj/machinery/kepler/dealernet_terminal/ui_data(mob/user)
 	var/datum/kepler_dealernet/DN = kepler_dealernet()
+	var/actor = user ? (user.ckey || "[user]") : ""
 	var/list/items = list()
 	for(var/id in DN.listings)
 		var/datum/kepler_dealernet_listing/L = DN.listings[id]
+		var/is_buyer = L.sold && L.buyer_key == actor
 		items += list(list(
 			"id" = L.id,
 			"item_name" = L.item_name,
@@ -154,12 +164,25 @@
 			"price" = L.final_price(),
 			"sold" = L.sold ? TRUE : FALSE,
 			"retrieved" = L.retrieved ? TRUE : FALSE,
-			"direction" = L.drop_direction,
+			"direction" = is_buyer ? L.drop_direction : null,
+			"drop_x" = is_buyer ? L.drop_x : null,
+			"drop_y" = is_buyer ? L.drop_y : null,
 		))
+	var/list/visible_msgs = list()
+	for(var/list/msg in DN.private_messages)
+		if(msg["from"] == actor || msg["to"] == actor)
+			visible_msgs += list(msg)
+	var/balance = 0
+	if(isliving(user))
+		var/mob/living/Luser = user
+		var/datum/bank_account/acc = Luser.get_bank_account()
+		if(acc)
+			balance = acc.account_balance
 	return list(
 		"zone_id" = zone_id,
+		"balance" = balance,
 		"listings" = items,
-		"messages" = DN.private_messages.Copy(),
+		"messages" = visible_msgs,
 		"stability" = SSsociostatic ? SSsociostatic.stability : 0,
 	)
 
@@ -167,7 +190,7 @@
 	. = ..()
 	if(.)
 		return
-	if(!usr || !Adjacent(usr))
+	if(!usr || !Adjacent(usr) || machine_stat || !powered())
 		return FALSE
 	var/datum/kepler_dealernet/DN = kepler_dealernet()
 	var/actor = usr.ckey || "[usr]"
@@ -176,16 +199,22 @@
 			var/name_in = strip_html_simple(copytext(trim("[params["item_name"]]"), 1, 65))
 			var/base_v = text2num("[params["base_value"]]")
 			var/vend_v = text2num("[params["vendor_price"]]")
-			if(!length(name_in) || !isnum(base_v) || !isnum(vend_v) || base_v < 0 || vend_v < 0)
+			if(!length(name_in) || !isnum(base_v) || !isnum(vend_v) || base_v < 0 || vend_v < 0 || (round(base_v) + round(vend_v)) <= 0)
 				return FALSE
 			return DN.create_listing(actor, name_in, round(base_v), round(vend_v)) ? TRUE : FALSE
 		if("buy_listing")
 			var/lid = text2num("[params["id"]]")
-			var/credits = text2num("[params["credits"]]")
-			if(!isnum(lid) || !isnum(credits) || credits < 0)
+			if(!isnum(lid) || !isliving(usr))
 				return FALSE
-			var/list/res = DN.buy_listing(round(lid), actor, round(credits), x, y)
-			return res["ok"] ? TRUE : FALSE
+			var/mob/living/Lbuyer = usr
+			var/datum/bank_account/acc = Lbuyer.get_bank_account()
+			if(!acc)
+				return FALSE
+			var/list/res = DN.buy_listing(round(lid), actor, acc.account_balance, x, y)
+			if(!res["ok"])
+				return FALSE
+			acc.adjust_money(-res["price"])
+			return TRUE
 		if("retrieve_drop")
 			var/lid = text2num("[params["id"]]")
 			return isnum(lid) ? DN.retrieve_drop(round(lid), actor) : FALSE

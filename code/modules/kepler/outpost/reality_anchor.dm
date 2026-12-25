@@ -10,6 +10,7 @@
 	anchored = TRUE
 	var/power_setting = 50 // 0..100
 	var/active = TRUE
+	var/next_stability_sync = 0
 
 /obj/machinery/kepler/reality_anchor/Initialize()
 	. = ..()
@@ -41,10 +42,14 @@
 /obj/machinery/kepler/reality_anchor/proc/sync_sociostatic()
 	if(!SSsociostatic)
 		return
-	if(active && !SSsociostatic.reality_anchor_active)
-		SSsociostatic.record_trigger(KEPLER_TRIG_ANCHOR_ACTIVE, "power [power_setting]%")
-	else if(!active && SSsociostatic.reality_anchor_active)
-		SSsociostatic.record_trigger(KEPLER_TRIG_ANCHOR_INACTIVE, "power [power_setting]%")
+	// Update anchor state without granting repeatable instant toggle bonuses (+90/-25 farm).
+	// Sustained stability effects apply over time in SSsociostatic.fire().
+	SSsociostatic.reality_anchor_active = active
+	if(!active && world.time >= next_stability_sync)
+		next_stability_sync = world.time + 30 SECONDS
+		SSsociostatic.update_all_displays()
+	else
+		SSsociostatic.update_all_displays()
 
 /obj/machinery/kepler/reality_anchor/examine(mob/user)
 	. = ..()
@@ -79,7 +84,7 @@
 	. = ..()
 	if(.)
 		return
-	if(!usr || !Adjacent(usr))
+	if(!usr || !Adjacent(usr) || machine_stat || !powered())
 		return FALSE
 	switch(action)
 		if("set_power")

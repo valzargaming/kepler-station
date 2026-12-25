@@ -252,10 +252,12 @@ type BackendState<TData> = {
   config: {
     title: string;
     status: number;
-    interface: {
-      name: string;
-      layout: string;
-    };
+    interface:
+      | string
+      | {
+          name: string;
+          layout?: string;
+        };
     refreshing: boolean;
     window: {
       key: string;

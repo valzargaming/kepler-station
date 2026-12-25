@@ -20,17 +20,18 @@
 		return FALSE
 	if(!islist(data) || !data["enabled"])
 		return FALSE
-	return TRUE
+	return configure(data)
 
 /datum/region_directory/kepler/proc/configure_unloaded_store(url, token)
-	if(!istext(url) || !length(url))
-		return FALSE
-	// Require strict literal IPv4 loopback for unloaded_store HTTP transport.
-	if(!findtext(url, "http://127.0.0.1:", 1, 18))
-		core_hooks().log_core("kepler unloaded_store: refused non-loopback URL")
+	if(!unloaded_store_loopback_url_valid(url))
+		core_hooks().log_core("kepler unloaded_store: refused non-loopback or invalid URL")
 		return FALSE
 	if(!istext(token) || length(token) < 32)
 		core_hooks().log_core("kepler unloaded_store: token must be at least 32 chars")
+		return FALSE
+	var/slash = findtext(url, "/", 18)
+	var/port_num = text2num(slash ? copytext(url, 18, slash) : copytext(url, 18))
+	if(!lazy_ref_unloaded_store().configure(port_num, token))
 		return FALSE
 	unloaded_store_url = url
 	return TRUE

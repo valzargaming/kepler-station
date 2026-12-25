@@ -21,7 +21,9 @@ type DealernetListing = {
   price: number;
   sold: boolean;
   retrieved: boolean;
-  direction: string;
+  direction: string | null;
+  drop_x: number | null;
+  drop_y: number | null;
 };
 
 type DealernetMessage = {
@@ -32,6 +34,7 @@ type DealernetMessage = {
 
 type DealernetData = {
   zone_id: string;
+  balance: number;
   listings: DealernetListing[];
   messages: DealernetMessage[];
   stability: number;
@@ -39,11 +42,16 @@ type DealernetData = {
 
 export const KeplerDealernet = () => {
   const { act, data } = useBackend<DealernetData>();
-  const { zone_id = 'bunker', listings = [], messages = [], stability = 0 } = data;
+  const {
+    zone_id = 'bunker',
+    balance = 0,
+    listings = [],
+    messages = [],
+    stability = 0,
+  } = data;
   const [itemName, setItemName] = useState('');
   const [baseValue, setBaseValue] = useState(50);
   const [vendorPrice, setVendorPrice] = useState(25);
-  const [credits, setCredits] = useState(200);
   const [msgTo, setMsgTo] = useState('');
   const [msgText, setMsgText] = useState('');
 
@@ -57,14 +65,8 @@ export const KeplerDealernet = () => {
                 <LabeledList.Item label="Sociostatic Stability">
                   {stability} / 1000
                 </LabeledList.Item>
-                <LabeledList.Item label="Available Credits">
-                  <NumberInput
-                    minValue={0}
-                    maxValue={100000}
-                    step={10}
-                    value={credits}
-                    onChange={(value) => setCredits(value)}
-                  />
+                <LabeledList.Item label="Account Balance">
+                  {balance} cr
                 </LabeledList.Item>
               </LabeledList>
             </Section>
@@ -93,16 +95,17 @@ export const KeplerDealernet = () => {
                         {item.retrieved
                           ? 'RETRIEVED'
                           : item.sold
-                            ? `DROP ${item.direction}`
+                            ? item.direction
+                              ? `DROP ${item.direction} (${item.drop_x},${item.drop_y})`
+                              : 'SOLD'
                             : 'OPEN'}
                       </Table.Cell>
                       <Table.Cell collapsing>
                         {!item.sold ? (
                           <Button
                             icon="shopping-cart"
-                            onClick={() =>
-                              act('buy_listing', { id: item.id, credits })
-                            }
+                            disabled={balance < item.price}
+                            onClick={() => act('buy_listing', { id: item.id })}
                           >
                             Buy
                           </Button>

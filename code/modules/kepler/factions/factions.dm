@@ -82,10 +82,13 @@
 	if(!istext(raw))
 		return FALSE
 	for(var/line in splittext(raw, "\n"))
-		var/clean = trim(replacetext(line, ascii2text(13), ""))
+		var/clean = trim(replacetext(replacetext(line, ascii2text(13), ""), "\t", " "))
 		if(!length(clean) || copytext(clean, 1, 2) == "#")
 			continue
-		var/list/parts = splittext(clean, " ")
+		var/list/parts = list()
+		for(var/tok in splittext(clean, " "))
+			if(length(tok))
+				parts += tok
 		if(parts.len >= 2 && ckey(parts[1]) == norm && (lowertext(parts[2]) == lowertext(whitelist_tag) || parts[2] == "*"))
 			return TRUE
 	return FALSE

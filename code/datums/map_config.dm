@@ -23,6 +23,9 @@
 	var/space_empty_levels = 0
 
 	var/minetype = "none"
+	var/maptype = null
+	var/clearjobs = null
+	var/faction = null
 
 	var/allow_custom_shuttles = TRUE
 	var/shuttles = list(
@@ -138,13 +141,13 @@
 		minetype = json["minetype"]
 
 	if("maptype" in json)
-		SSmaptype.maptype = json["maptype"]
+		maptype = json["maptype"]
 
 	if("clearjobs" in json)
-		SSmaptype.clearjobs = json["clearjobs"]
+		clearjobs = json["clearjobs"]
 
 	if("faction" in json)
-		SSmaptype.faction = json["faction"]
+		faction = json["faction"]
 
 	allow_custom_shuttles = json["allow_custom_shuttles"] != FALSE
 

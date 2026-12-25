@@ -72,6 +72,13 @@ SUBSYSTEM_DEF(mapping)
 		if(!config || config.defaulted)
 			to_chat(world, "<span class='boldannounce'>Unable to load next or default map config, defaulting to Meta Station</span>")
 			config = old_config
+	if(SSmaptype && config)
+		if(!isnull(config.maptype))
+			SSmaptype.maptype = config.maptype
+		if(!isnull(config.clearjobs))
+			SSmaptype.clearjobs = config.clearjobs
+		if(!isnull(config.faction))
+			SSmaptype.faction = config.faction
 	initialize_biomes()
 	loadWorld()
 	repopulate_sorted_areas()

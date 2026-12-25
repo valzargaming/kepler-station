@@ -540,7 +540,7 @@
 	icon_state = "rucksack"
 	worn_icon = 'ModularBungalow/clothing/worn/backw.dmi'
 
-/obj/item/storage/backpack/ComponentInitialize()
+/obj/item/storage/backpack/marsoc/ComponentInitialize()
 	. = ..()
 	var/datum/component/storage/STR = GetComponent(/datum/component/storage)
 	STR.max_w_class = WEIGHT_CLASS_NORMAL

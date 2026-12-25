@@ -30,6 +30,7 @@
 
 /obj/machinery/kepler/drill_site/proc/repair_online()
 	obj_integrity = max_integrity
+	set_machine_stat(machine_stat & ~BROKEN)
 	drilling = TRUE
 	if(SSsociostatic)
 		SSsociostatic.record_trigger(KEPLER_TRIG_MACHINERY_REPAIRED, "Drill Site restored")
