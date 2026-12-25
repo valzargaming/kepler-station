@@ -1,0 +1,45 @@
+{
+  "schema": "rigmesh.jobs.manifest.v1",
+  "workloads": [
+    {
+      "workload_id": "kepler.build.dm",
+      "argv": ["node", "tools/build/build.js", "dm"],
+      "strict_params": true,
+      "max_timeout_seconds": 900,
+      "artifact_manifest_key": "dmb"
+    },
+    {
+      "workload_id": "kepler.build.dm_ci",
+      "argv": ["node", "tools/build/build.js", "dm", "-DCIBUILDING"],
+      "strict_params": true,
+      "max_timeout_seconds": 900,
+      "artifact_manifest_key": "dmb"
+    },
+    {
+      "workload_id": "kepler.build.dm_all_maps",
+      "argv": ["node", "tools/build/build.js", "dm", "-DCIBUILDING", "-DCITESTING", "-DALL_MAPS"],
+      "strict_params": true,
+      "max_timeout_seconds": 900,
+      "artifact_manifest_key": "dmb"
+    },
+    {
+      "workload_id": "kepler.build.tgui_ci",
+      "argv": ["node", "tools/build/build.js", "--ci", "tgui"],
+      "strict_params": true,
+      "max_timeout_seconds": 600
+    },
+    {
+      "workload_id": "kepler.build.lint_ci",
+      "argv": ["node", "tools/build/build.js", "--ci", "lint"],
+      "strict_params": true,
+      "max_timeout_seconds": 600
+    },
+    {
+      "workload_id": "kepler.build.full",
+      "argv": ["node", "tools/build/build.js", "build"],
+      "strict_params": true,
+      "max_timeout_seconds": 1200,
+      "artifact_manifest_key": "dmb"
+    }
+  ]
+}

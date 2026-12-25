@@ -7,8 +7,14 @@
 #Ignore byond config folder.
 /cfg/**/*
 
-# Ignore compiled linux libs in the root folder, e.g. librust_g.so
+# Ignore compiled native libs in the root folder, e.g. librust_g.so, rust_g.dll
 /*.so
+/*.dll
+/logs/**/*
+/config/config.local.txt
+/config/lifecycle-token.txt
+/config/lifecycle-revision.txt
+/config/rigmesh.json
 
 #Ignore compiled files and other files generated during compilation.
 *.mdme

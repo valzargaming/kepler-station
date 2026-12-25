@@ -1,0 +1,45 @@
+{
+  "schema": "kepler.rigmesh.config.example.v1",
+  "enabled": false,
+  "ipc": {
+    "host": "127.0.0.1",
+    "state_dir_env": "RIGMESH_STATE_DIR",
+    "info_file": "ipc.json",
+    "token_file": "ipc-token"
+  },
+  "build_sync": {
+    "project": "kepler-station",
+    "artifacts_scope": "builds",
+    "allowed_targets": [
+      "dm",
+      "tgui",
+      "all"
+    ],
+    "allowed_extensions": [
+      ".dmb",
+      ".rsc",
+      ".dmm",
+      ".json"
+    ],
+    "default_max_artifact_bytes": 8388608,
+    "max_inline_payload_bytes": 12000000
+  },
+  "civ13_core_hooks": {
+    "note": "Copy to an untracked config/rigmesh.json only when opting into a local Rigmesh node.",
+    "region_record_example": {
+      "id": "airstrip-13",
+      "host": "host-a",
+      "internal_address": "127.0.0.1:40100",
+      "tunnel_address": "127.0.0.1:40100",
+      "mesh_peer_id": "<peer-id>"
+    },
+    "unloaded_store": {
+      "enabled": false,
+      "transport": "rust_g_http",
+      "url": "http://127.0.0.1:40200",
+      "require_loopback": true,
+      "token_env": "KEPLER_UNLOADED_STORE_TOKEN",
+      "min_token_length": 32
+    }
+  }
+}

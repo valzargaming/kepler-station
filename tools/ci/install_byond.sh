@@ -1,9 +1,10 @@
 #!/bin/bash
+# BYOND comes from the community mirror (byond-builds.dm-lang.org); byond.com refuses automated downloads.
 set -euo pipefail
 
 source dependencies.sh
 
-if [ -d "$HOME/BYOND/byond/bin" ] && grep -Fxq "${BYOND_MAJOR}.${BYOND_MINOR}" $HOME/BYOND/version.txt;
+if [ -d "$HOME/BYOND/byond/bin" ] && grep -Fxq "${BYOND_MAJOR}.${BYOND_MINOR}" "$HOME/BYOND/version.txt";
 then
   echo "Using cached directory."
 else
@@ -11,8 +12,9 @@ else
   rm -rf "$HOME/BYOND"
   mkdir -p "$HOME/BYOND"
   cd "$HOME/BYOND"
-  curl "http://www.byond.com/download/build/${BYOND_MAJOR}/${BYOND_MAJOR}.${BYOND_MINOR}_byond_linux.zip" -o byond.zip
-  unzip byond.zip
+  curl -fsSL "https://byond-builds.dm-lang.org/${BYOND_MAJOR}/${BYOND_MAJOR}.${BYOND_MINOR}_byond_linux.zip" -o byond.zip
+  echo "${BYOND_LINUX_SHA256}  byond.zip" | sha256sum -c -
+  unzip -q byond.zip
   rm byond.zip
   cd byond
   make here

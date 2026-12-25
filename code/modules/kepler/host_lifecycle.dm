@@ -1,0 +1,27 @@
+// Host lifecycle and planned-stop countdown hooks for byond-server-manager (BSM).
+// Uses core/core/modules/host/host_lifecycle.dm and host_countdown.dm.
+
+/datum/host_lifecycle/kepler
+
+/datum/host_lifecycle/kepler/status_extra(list/state)
+	state["map_name"] = SSmapping?.config?.map_name || "Loading..."
+	state["round_id"] = GLOB.round_id
+	state["gamestate"] = SSticker?.current_state
+
+/datum/host_lifecycle/kepler/world_ready()
+	return Master && Master.current_runlevel && Master.current_runlevel != RUNLEVEL_INIT
+
+/datum/host_lifecycle/kepler/save_for_stop(operation)
+	// Round-based outpost: no sparse persistent world save wired yet (M5).
+	return TRUE
+
+/datum/host_countdown/kepler
+
+/datum/host_countdown/kepler/say(kind, seconds, first = FALSE)
+	if(first)
+		to_chat(world, "<span class='boldannounce'>[headline(kind)] in [time_text(seconds)]. [detail(kind)]</span>")
+	else
+		to_chat(world, "<span class='boldannounce'>Server [noun(kind)] in [time_text(seconds)].</span>")
+
+/datum/host_countdown/kepler/say_cancelled(kind)
+	to_chat(world, "<span class='announce'>The planned server [noun(kind)] was called off.</span>")
