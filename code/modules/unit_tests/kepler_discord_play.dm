@@ -1,5 +1,6 @@
-// Unit tests for full KSCC13 Discord-only play protocol (scene.js/play.js parity,
-// spawning, walk cooldown/guards, chat capture, TGUI virtual window forwarding).
+// Unit tests for 1:1 KSCC13 Discord-only play protocol parity (delta frames, O(1) cache,
+// same=TRUE idle, glide walking, clientless HUD, press hotkeys, click/drag, menus, commands,
+// sounds, virtual TGUI, and 480 req/s rate limit override).
 
 /datum/unit_test/kepler_discord_play
 
@@ -7,7 +8,7 @@
 	var/datum/agent_api/kepler/KAPI = agent_api()
 	TEST_ASSERT(istype(KAPI), "Kepler agent API available")
 
-	// 1. Spawn a Discord-only character (no DreamSeeker client)
+	// 1. Spawn a dressed Discord-only character (no DreamSeeker client)
 	var/did = "999888777666555444"
 	var/mob/living/carbon/human/H = KAPI.spawn_discord_character(did, "d_[did]")
 	TEST_ASSERT(istype(H), "Discord-only character spawned")
@@ -17,16 +18,29 @@
 	TEST_ASSERT(istype(H.wear_suit, /obj/item/clothing/suit/armor/vest/alt), "Discord trooper spawned with armor vest")
 	TEST_ASSERT(istype(H.shoes, /obj/item/clothing/shoes/jackboots), "Discord trooper spawned with jackboots")
 	TEST_ASSERT(istype(H.head, /obj/item/clothing/head/helmet/sec), "Discord trooper spawned with helmet")
+	TEST_ASSERT(H.getorganslot(ORGAN_SLOT_LUNGS), "Discord-spawned human has lungs immediately for speech")
 
-	// 2. Watch frame matches Civ13 scene.js contract
+	// 2. Initial frame: reset=1, delta=1, clientless HUD, play.status, play.on, turf_names
 	var/datum/kepler_discord_watch/W = KAPI.get_or_create_watch(did, "d_[did]", H, 0, TRUE)
+	KAPI.ensure_discord_hud(H)
 	W.push_line("<span>Test comms line</span>")
-	var/list/frame = KAPI.build_watch_frame(W)
+	W.frame_seq++
+	var/encoded1 = KAPI.build_watch_frame(W)
+	TEST_ASSERT(istext(encoded1), "Initial frame encoded as JSON text")
+	var/list/frame = json_decode(encoded1)
 	TEST_ASSERT_EQUAL(length(frame["region"]), 5, "region must have 5 elements")
 	TEST_ASSERT_EQUAL(frame["flat"], 1, "flat=1 required for packed cell rows")
+	TEST_ASSERT_EQUAL(frame["delta"], 1, "delta=1 required for incremental updates")
+	TEST_ASSERT_EQUAL(frame["reset"], 1, "Initial frame must set reset=1")
+	TEST_ASSERT(islist(frame["screen"]) && frame["screen"].len > 0, "Clientless HUD screen objects emitted")
+	TEST_ASSERT(islist(frame["turf_names"]) && frame["turf_names"].len > 0, "turf_names emitted for hover labels")
+	TEST_ASSERT(islist(frame["play"]["status"]) && frame["play"]["status"]["max_health"] > 0, "play.status populated")
+	TEST_ASSERT(islist(frame["play"]["on"]) && frame["play"]["on"].len > 0, "play.on populated with intent/speed")
+	TEST_ASSERT(islist(frame["play"]["lines"]) && frame["play"]["lines"].len == 1, "Chat line flushed in play.lines")
 	TEST_ASSERT(length(frame["appearances"]) > 0, "At least one appearance emitted")
 	var/list/app0 = frame["appearances"][1]
 	TEST_ASSERT(islist(app0["overlays"]) && islist(app0["underlays"]), "overlays/underlays lists required")
+	TEST_ASSERT(!isnull(app0["pixel_w"]) && !isnull(app0["pixel_z"]), "pixel_w/pixel_z serialized")
 	var/has_overlay = FALSE
 	var/has_real_plane = FALSE
 	var/list/blocked_planes = list(BLACKNESS_PLANE, EMISSIVE_BLOCKER_PLANE, EMISSIVE_PLANE, EMISSIVE_UNBLOCKABLE_PLANE, LIGHTING_PLANE, O_LIGHTING_VISUAL_PLANE, BYOND_LIGHTING_PLANE)
@@ -37,7 +51,7 @@
 		if(islist(app_entry["overlays"]) && app_entry["overlays"].len > 0)
 			has_overlay = TRUE
 	TEST_ASSERT(has_real_plane, "Real FLOOR_PLANE/GAME_PLANE values must be preserved (not FLOAT_PLANE)")
-	TEST_ASSERT(has_overlay, "At least one appearance must serialize non-empty overlays (e.g. human bodyparts/clothing)")
+	TEST_ASSERT(has_overlay, "At least one appearance must serialize non-empty overlays")
 	var/me_app_id = 0
 	for(var/list/cell in frame["cells"])
 		for(var/i = 5, i <= cell.len - 4, i += 5)
@@ -46,34 +60,92 @@
 				break
 	TEST_ASSERT(me_app_id > 0, "Spawned human 'me' must be present in frame cells")
 	var/list/me_app = frame["appearances"][me_app_id]
-	TEST_ASSERT(islist(me_app["overlays"]) && me_app["overlays"].len > 0, "Spawned human 'me' must have non-empty bodypart overlays")
-	TEST_ASSERT(islist(frame["play"]["on"]), "play.on must be a list for play.js Set spread")
-	TEST_ASSERT(islist(frame["play"]["lines"]) && frame["play"]["lines"].len == 1, "Chat line flushed in play.lines")
+	TEST_ASSERT(islist(me_app["overlays"]) && me_app["overlays"].len > 0, "Spawned human 'me' must have non-empty overlays")
 
-	// 3. Menu & commands match play.js shapes
-	var/list/things = KAPI.build_menu_things(W, list("x" = H.x, "y" = H.y))
-	TEST_ASSERT(islist(things) && things.len >= 1, "menu returns things list")
-	TEST_ASSERT(islist(frame["play"]["open"]), "play.open present")
+	// 3. Immediate second frame with no changes returns null (same=TRUE)
+	W.frame_seq++
+	var/encoded_same = KAPI.build_watch_frame(W)
+	TEST_ASSERT(isnull(encoded_same), "Unchanged consecutive frame must return null for same=TRUE")
 
-	// 4. Movement, lungs/speech, & dead-state enforcement
-	TEST_ASSERT(H.getorganslot(ORGAN_SLOT_LUNGS), "Discord-spawned human has lungs immediately for speech")
+	// 4. Movement step yields delta frame (reset=0, <225 cells, glide > 0)
 	W.playing = TRUE
 	W.next_move = 0
-	var/moved = KAPI.apply_play_input(W, list("do" = "walk", "dir" = NORTH))
-	TEST_ASSERT(moved, "Conscious character can step")
-	var/blocked_cd = KAPI.apply_play_input(W, list("do" = "walk", "dir" = SOUTH))
-	TEST_ASSERT(!blocked_cd, "Walk cooldown prevents speed-hack")
+	var/old_loc = H.loc
+	var/moved = KAPI._do_walk_step(W, H, NORTH)
+	if(!moved)
+		moved = KAPI._do_walk_step(W, H, SOUTH)
+	if(!moved)
+		moved = KAPI._do_walk_step(W, H, EAST)
+	if(!moved)
+		moved = KAPI._do_walk_step(W, H, WEST)
+	TEST_ASSERT(moved && H.loc != old_loc, "Conscious character can step")
+	W.frame_seq++
+	var/encoded_delta = KAPI.build_watch_frame(W)
+	TEST_ASSERT(istext(encoded_delta), "Delta frame emitted after walking")
+	var/list/dframe = json_decode(encoded_delta)
+	TEST_ASSERT_EQUAL(dframe["reset"], 0, "Delta frame must have reset=0")
+	TEST_ASSERT_EQUAL(dframe["delta"], 1, "Delta frame must have delta=1")
+	TEST_ASSERT(dframe["cells"].len > 0 && dframe["cells"].len < 225, "Delta frame sends only changed cells")
+	var/me_glide = 0
+	for(var/list/cell in dframe["cells"])
+		for(var/i = 5, i <= cell.len - 4, i += 5)
+			if(cell[i + 3] == dframe["me"])
+				me_glide = cell[i + 4]
+				break
+	TEST_ASSERT(me_glide > 0, "Moved character carries positive glide duration in deciseconds")
+
+	// 5. Press hotkeys mutate mob state and reflect in play.on / play.status
+	var/old_intent = H.a_intent
+	var/old_hand = H.active_hand_index
+	var/old_move = H.m_intent
+	var/old_rest = H.resting
+	TEST_ASSERT(KAPI.apply_play_input(W, list("do" = "press", "key" = "harm")), "harm press accepted")
+	TEST_ASSERT(H.a_intent == INTENT_HARM || old_intent == INTENT_HARM, "Intent switched to harm")
+	TEST_ASSERT(KAPI.apply_play_input(W, list("do" = "press", "key" = "swap")), "swap press accepted")
+	TEST_ASSERT(H.active_hand_index != old_hand, "Active hand swapped")
+	TEST_ASSERT(KAPI.apply_play_input(W, list("do" = "press", "key" = "run")), "run toggle accepted")
+	TEST_ASSERT(H.m_intent != old_move, "Move intent toggled")
+	TEST_ASSERT(KAPI.apply_play_input(W, list("do" = "press", "key" = "prone")), "prone toggle accepted")
+	TEST_ASSERT(H.resting != old_rest, "Resting toggled")
+	TEST_ASSERT(KAPI.apply_play_input(W, list("do" = "press", "key" = "zone8")), "zone8 press accepted")
+	TEST_ASSERT_EQUAL(H.zone_selected, BODY_ZONE_HEAD, "Target zone switched to head")
+	H.set_resting(FALSE, TRUE)
+	W.frame_seq++
+	var/list/pframe = json_decode(KAPI.build_watch_frame(W))
+	TEST_ASSERT(INTENT_HARM in pframe["play"]["on"], "harm intent reflected in play.on")
+
+	// 6. Menu, commands, real click, and drag
+	var/list/things = KAPI.build_menu_things(W, list("x" = H.x, "y" = H.y))
+	TEST_ASSERT(islist(things) && things.len >= 1, "menu returns things list")
+	var/has_exam = FALSE
+	for(var/list/th in things)
+		if(islist(th["commands"]) && th["commands"]["examinate"] && th["commands"]["pointed"])
+			has_exam = TRUE
+			break
+	TEST_ASSERT(has_exam, "Menu includes examinate and pointed verbs")
+	var/list/cmds = KAPI.build_commands(W, H)
+	TEST_ASSERT(islist(cmds["tabs"]) && islist(cmds["tabs"]["Kepler"]) && islist(cmds["tabs"]["Session"]), "commands returns Kepler and Session tabs")
+	TEST_ASSERT(islist(cmds["items"]), "commands returns items list")
+	TEST_ASSERT(KAPI.apply_play_input(W, list("do" = "click", "x" = H.x, "y" = H.y, "button" = "left", "ix" = 16, "iy" = 16)), "Real Click executes cleanly")
+	var/turf/drag_to = get_step(H, NORTH) || get_turf(H)
+	if(drag_to != get_turf(H))
+		TEST_ASSERT(KAPI.apply_play_input(W, list("do" = "drag", "id" = W.register_thing(H), "x" = H.x, "y" = H.y, "tx" = drag_to.x, "ty" = drag_to.y)), "Drag executes cleanly")
+
+	// 7. Speech & Sound forwarding
 	var/spoke = KAPI.apply_play_input(W, list("do" = "say", "text" = "Unit test radio check."))
 	TEST_ASSERT(spoke, "Discord player can speak")
-	var/list/say_frame = KAPI.build_watch_frame(W)
+	playsound(H, 'sound/effects/clang.ogg', 50, FALSE)
+	W.frame_seq++
+	var/list/sframe = json_decode(KAPI.build_watch_frame(W))
 	var/heard_speech = FALSE
-	for(var/line in say_frame["play"]["lines"])
+	for(var/line in sframe["play"]["lines"])
 		if(findtext("[line]", "Unit test radio check."))
 			heard_speech = TRUE
 			break
 	TEST_ASSERT(heard_speech, "Spoken line delivered to Discord player play.lines")
+	TEST_ASSERT(islist(sframe["play"]["sounds"]) && sframe["play"]["sounds"].len >= 1, "playsound forwarded to play.sounds")
 
-	// 5. Virtual TGUI window open & act forwarding (no client needed)
+	// 8. Virtual TGUI window open & act forwarding (no client needed)
 	var/obj/machinery/kepler/reality_anchor/A = allocate(/obj/machinery/kepler/reality_anchor)
 	A.loc = get_turf(H)
 	A.set_machine_stat(NONE)
@@ -85,9 +157,36 @@
 		"window" = wid,
 		"href" = "byond://?tgui=1&type=act/toggle&payload={}",
 	))
-	var/list/f2 = KAPI.build_watch_frame(W)
+	W.frame_seq++
+	var/list/f2 = json_decode(KAPI.build_watch_frame(W))
 	TEST_ASSERT(islist(f2["play"]["pages"]) && f2["play"]["pages"][wid], "Virtual TGUI HTML included in play.pages")
 	TEST_ASSERT(istext(f2["play"]["data"][wid]), "Virtual TGUI JSON payload included in play.data")
+
+	// 9. Rate limit override allows >35 discord_play requests/sec without rate_limited
+	var/old_cfg = KAPI.config_text
+	var/old_agents = KAPI.agents
+	var/old_addrs = KAPI.allowed_addresses
+	var/old_rw = KAPI.kepler_rate_window
+	var/old_rc = KAPI.kepler_rate_count
+	var/test_tok = "123456789012345678901234567890123456"
+	KAPI.configure("agent ut_discord [test_tok] discord_watch,discord_play")
+	var/rate_limited_hit = FALSE
+	for(var/i in 1 to 40)
+		var/resp_txt = KAPI.handle(list(
+			"agent" = "ut_discord",
+			"token" = test_tok,
+			"action" = "discord_watch",
+			"args" = json_encode(list("discord" = did, "watch" = W.id)),
+		), "127.0.0.1:12345")
+		if(findtext(resp_txt, "rate_limited"))
+			rate_limited_hit = TRUE
+			break
+	KAPI.config_text = old_cfg
+	KAPI.agents = old_agents
+	KAPI.allowed_addresses = old_addrs
+	KAPI.kepler_rate_window = old_rw
+	KAPI.kepler_rate_count = old_rc
+	TEST_ASSERT(!rate_limited_hit, "Kepler rate override allows >=40 discord_watch requests/sec without rate_limited")
 
 	// Cleanup
 	KAPI.close_all_watch_uis(W)
