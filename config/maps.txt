@@ -13,21 +13,6 @@ Format:
 	votable (is this map votable)
 endmap
 
-map metastation
-	#default
-	minplayers 25
-	#voteweight 0.5
-endmap
-
-map deltastation
-	minplayers 50
-endmap
-
-map packedstation
-	maxplayers 20
-	votable
-endmap
-
 map galaxystation
 	votable
 endmap
@@ -38,14 +23,6 @@ map remorastation
 endmap
 
 map fermistation
-	votable
-endmap
-
-map boxstation
-	votable
-endmap
-
-map pubbystation
 	votable
 endmap
 
