@@ -95,6 +95,7 @@
 	playsound(src, openSound, 100, TRUE)
 	set_opacity(FALSE)
 	flick("[initial(icon_state)]opening",src)
+	kepler_discord_flick(src, "[initial(icon_state)]opening")
 	sleep(10)
 	density = FALSE
 	door_opened = TRUE
@@ -115,6 +116,7 @@
 	isSwitchingStates = TRUE
 	playsound(src, closeSound, 100, TRUE)
 	flick("[initial(icon_state)]closing",src)
+	kepler_discord_flick(src, "[initial(icon_state)]closing")
 	sleep(10)
 	density = TRUE
 	set_opacity(TRUE)

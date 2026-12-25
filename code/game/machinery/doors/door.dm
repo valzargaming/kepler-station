@@ -276,16 +276,21 @@
 		if("opening")
 			if(panel_open)
 				flick("o_doorc0", src)
+				kepler_discord_flick(src, "o_doorc0")
 			else
 				flick("doorc0", src)
+				kepler_discord_flick(src, "doorc0")
 		if("closing")
 			if(panel_open)
 				flick("o_doorc1", src)
+				kepler_discord_flick(src, "o_doorc1")
 			else
 				flick("doorc1", src)
+				kepler_discord_flick(src, "doorc1")
 		if("deny")
 			if(!machine_stat)
 				flick("door_deny", src)
+				kepler_discord_flick(src, "door_deny")
 
 
 /obj/machinery/door/proc/open()

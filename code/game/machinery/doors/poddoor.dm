@@ -149,9 +149,11 @@
 	switch(animation)
 		if("opening")
 			flick("opening", src)
+			kepler_discord_flick(src, "opening")
 			playsound(src, 'sound/machines/blastdoor.ogg', 30, TRUE)
 		if("closing")
 			flick("closing", src)
+			kepler_discord_flick(src, "closing")
 			playsound(src, 'sound/machines/blastdoor.ogg', 30, TRUE)
 
 /obj/machinery/door/poddoor/update_icon_state()

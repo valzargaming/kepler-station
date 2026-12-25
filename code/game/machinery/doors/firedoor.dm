@@ -163,8 +163,10 @@
 	switch(animation)
 		if("opening")
 			flick("door_opening", src)
+			kepler_discord_flick(src, "door_opening")
 		if("closing")
 			flick("door_closing", src)
+			kepler_discord_flick(src, "door_closing")
 
 /obj/machinery/door/firedoor/update_icon_state()
 	if(density)

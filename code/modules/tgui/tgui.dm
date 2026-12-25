@@ -127,6 +127,10 @@
 		window.close(can_be_suspended)
 		src_object.ui_close(user)
 		SStgui.on_close(src)
+	else if(user && !user.client)
+		kepler_discord_close_tgui(src)
+		src_object?.ui_close(user)
+		SStgui.on_close(src)
 	state = null
 	qdel(src)
 
@@ -161,6 +165,8 @@
  */
 /datum/tgui/proc/send_asset(datum/asset/asset)
 	if(!window)
+		if(user && !user.client && kepler_discord_watch_for_mob(user))
+			return TRUE
 		CRASH("send_asset() was called either without calling open() first or when open() did not return TRUE.")
 	return window.send_asset(asset)
 
@@ -252,8 +258,9 @@
 	if(closing)
 		return
 	var/datum/host = src_object.ui_host(user)
+	var/is_discord = user && !user.client && kepler_discord_watch_for_mob(user)
 	// If the object or user died (or something else), abort.
-	if(!src_object || !host || !user || !window)
+	if(!src_object || !host || !user || (!window && !is_discord))
 		close(can_be_suspended = FALSE)
 		return
 	// Validate ping
@@ -273,7 +280,10 @@
 		close()
 		return
 	if(needs_update)
-		window.send_message("update", get_payload())
+		if(!window && is_discord)
+			kepler_discord_update_tgui(src)
+		else
+			window.send_message("update", get_payload())
 
 /**
  * private
@@ -304,6 +314,8 @@
 	switch(type)
 		if("ready")
 			initialized = TRUE
+			if(user && !user.client)
+				kepler_discord_update_tgui(src, null, TRUE)
 		if("pingReply", "ping/reply")
 			initialized = TRUE
 		if("suspend")
