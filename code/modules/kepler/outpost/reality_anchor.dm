@@ -49,3 +49,49 @@
 /obj/machinery/kepler/reality_anchor/examine(mob/user)
 	. = ..()
 	. += "<span class='notice'>Power setting: [power_setting]% ([active ? "ACTIVE" : "OFFLINE"]) | Magic dampening: [round(magic_dampening() * 100)]% | Econ/Research rate: [round(economy_research_multiplier() * 100)]%</span>"
+
+/obj/machinery/kepler/reality_anchor/process()
+	if(!powered() || machine_stat)
+		if(active)
+			active = FALSE
+			sync_sociostatic()
+	else if(power_setting > 0 && !active)
+		active = TRUE
+		sync_sociostatic()
+
+/obj/machinery/kepler/reality_anchor/ui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "KeplerRealityAnchor", name)
+		ui.open()
+
+/obj/machinery/kepler/reality_anchor/ui_data(mob/user)
+	return list(
+		"power_setting" = power_setting,
+		"active" = active ? TRUE : FALSE,
+		"magic_dampening" = round(magic_dampening() * 100),
+		"economy_research_rate" = round(economy_research_multiplier() * 100),
+		"stability" = SSsociostatic ? SSsociostatic.stability : 0,
+		"stability_band" = SSsociostatic ? SSsociostatic.get_band_name() : "UNKNOWN",
+	)
+
+/obj/machinery/kepler/reality_anchor/ui_act(action, list/params)
+	. = ..()
+	if(.)
+		return
+	if(!usr || !Adjacent(usr))
+		return FALSE
+	switch(action)
+		if("set_power")
+			var/val = text2num("[params["power"]]")
+			if(!isnum(val))
+				return FALSE
+			set_power_setting(val)
+			return TRUE
+		if("toggle")
+			if(power_setting > 0)
+				set_power_setting(0)
+			else
+				set_power_setting(50)
+			return TRUE
+	return FALSE

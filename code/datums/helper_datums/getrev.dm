@@ -5,6 +5,8 @@
 	var/list/testmerge = list()
 
 /datum/getrev/New()
+	if(!kepler_rust_g_available())
+		return
 	commit = rustg_git_revparse("HEAD")
 	if(commit)
 		date = rustg_git_commit_date(commit)

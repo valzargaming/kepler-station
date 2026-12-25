@@ -33,3 +33,17 @@
 	drilling = TRUE
 	if(SSsociostatic)
 		SSsociostatic.record_trigger(KEPLER_TRIG_MACHINERY_REPAIRED, "Drill Site restored")
+
+/obj/machinery/kepler/drill_site/process()
+	if(drilling && powered() && !machine_stat && obj_integrity > 0)
+		run_cycle(TRUE)
+
+/obj/machinery/kepler/drill_site/attack_hand(mob/user)
+	. = ..()
+	if(. || !user || !Adjacent(user))
+		return
+	if(machine_stat || obj_integrity <= 0)
+		to_chat(user, "<span class='warning'>The drill requires repair before restarting.</span>")
+		return
+	drilling = !drilling
+	to_chat(user, "<span class='notice'>Drill site [drilling ? "engaged" : "halted"]. Stock: [materials_stock].</span>")

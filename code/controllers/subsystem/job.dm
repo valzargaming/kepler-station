@@ -541,6 +541,9 @@ SUBSYSTEM_DEF(job)
 		living_mob.add_memory("Your account ID is [wageslave.account_id].")
 	if(job && living_mob)
 		job.after_spawn(living_mob, M, joined_late) // note: this happens before the mob has a key! M will always have a client, living_mob might not.
+	var/kepler_role = kepler_role_id_for_rank(rank)
+	if(kepler_role && living_mob)
+		kepler_assign_character(living_mob, kepler_role, KEPLER_ORIGIN_SETTLER, null, FALSE)
 
 	return living_mob
 
