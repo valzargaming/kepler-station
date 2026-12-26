@@ -160,6 +160,115 @@
 		TEST_ASSERT(anti_airs >= 1, "Romulus Facility instantiated at least 1 anti_air")
 		TEST_ASSERT(displays >= 3, "Romulus Facility instantiated at least 3 kepler_stability displays")
 
+	// 7. All 18 kepler-ice jobs resolve to valid KSCC13 roles
+	var/list/all_kepler_roles = kepler_roles()
+	var/kepler_ice_job_count = 0
+	for(var/job_path in subtypesof(/datum/job))
+		var/datum/job/J = job_path
+		if(initial(J.maptype) != "kepler-ice")
+			continue
+		kepler_ice_job_count++
+		var/job_title = initial(J.title)
+		var/mapped_role = kepler_role_id_for_rank(job_title)
+		TEST_ASSERT(istext(mapped_role) && (mapped_role in all_kepler_roles), "kepler-ice job '[job_title]' ([job_path]) must resolve to a valid KSCC13 role (got [isnull(mapped_role) ? "null" : mapped_role])")
+	TEST_ASSERT_EQUAL(kepler_ice_job_count, 18, "Expected exactly 18 kepler-ice job datums")
+	TEST_ASSERT_EQUAL(kepler_role_id_for_rank("Site Commander"), "platoon_commander", "Site Commander maps to platoon_commander")
+	TEST_ASSERT_EQUAL(kepler_role_id_for_rank("Site Administrator"), "rear_echelon_officer", "Site Administrator maps to rear_echelon_officer")
+	TEST_ASSERT_EQUAL(kepler_role_id_for_rank("Bunker Crew"), "bunker_technician", "Bunker Crew maps to bunker_technician")
+	TEST_ASSERT_EQUAL(kepler_role_id_for_rank("Engineer"), "support_technician", "Engineer maps to support_technician")
+	TEST_ASSERT_EQUAL(kepler_role_id_for_rank("Medical Technician"), "doctor", "Medical Technician maps to doctor")
+	TEST_ASSERT_EQUAL(kepler_role_id_for_rank("Lab Technician"), "staff_officer", "Lab Technician maps to staff_officer")
+	TEST_ASSERT_EQUAL(kepler_role_id_for_rank("Soldier"), "soldier", "Soldier maps to soldier")
+	TEST_ASSERT_EQUAL(kepler_role_id_for_rank("Security"), "enforcer", "Security maps to enforcer")
+	TEST_ASSERT_EQUAL(kepler_role_id_for_rank("Outpost Leader"), "raider", "Outpost Leader maps to raider")
+	TEST_ASSERT_EQUAL(kepler_role_id_for_rank("Syndicate Agent"), "raider", "Syndicate Agent maps to raider")
+	TEST_ASSERT_EQUAL(kepler_role_id_for_rank("Syndicate Explorer"), "raider", "Syndicate Explorer maps to raider")
+	TEST_ASSERT_EQUAL(kepler_role_id_for_rank("Syndicate Medic"), "raider", "Syndicate Medic maps to raider")
+	TEST_ASSERT_EQUAL(kepler_role_id_for_rank("Syndicate Scientist"), "raider", "Syndicate Scientist maps to raider")
+	TEST_ASSERT_EQUAL(kepler_role_id_for_rank("NT Remnant Commander"), "sol_observer", "NT Remnant Commander maps to sol_observer")
+	TEST_ASSERT_EQUAL(kepler_role_id_for_rank("NT Remnant Corporal"), "sol_investigator", "NT Remnant Corporal maps to sol_investigator")
+	TEST_ASSERT_EQUAL(kepler_role_id_for_rank("NT Remnant Cadet"), "sol_peacemaker", "NT Remnant Cadet maps to sol_peacemaker")
+	TEST_ASSERT_EQUAL(kepler_role_id_for_rank("NT Remnant Auxiliary"), "sol_synthetic", "NT Remnant Auxiliary maps to sol_synthetic")
+	TEST_ASSERT_EQUAL(kepler_role_id_for_rank("Nomad"), "refugee", "Nomad maps to refugee")
+
+	// 8. Whitelist helper enforcement (unrestricted always allowed, open when file missing, enforced when file present)
+	var/missing_wl = "data/test_kepler_missing_whitelists_nonexistent.txt"
+	fdel(missing_wl)
+	TEST_ASSERT(kepler_job_whitelist_allowed("randomplayer", "Bunker Crew", missing_wl), "Unrestricted job allowed when whitelist file does not exist")
+	TEST_ASSERT(kepler_job_whitelist_allowed("randomplayer", "NT Remnant Commander", missing_wl), "Restricted job allowed when whitelist file does not exist")
+	TEST_ASSERT(!kepler_role_whitelisted("randomplayer", "solarian", missing_wl), "Direct kepler_role_whitelisted fails closed when file does not exist")
+
+	var/tmp_wl = "data/test_kepler_whitelists_unit.txt"
+	fdel(tmp_wl)
+	text2file("# Temporary KSCC13 unit-test whitelist\nwhitelistedsol solarian\nwildcardadmin *\n", tmp_wl)
+	var/wl_unrestricted = kepler_job_whitelist_allowed("randomplayer", "Bunker Crew", tmp_wl)
+	var/wl_denied = kepler_job_whitelist_allowed("randomplayer", "NT Remnant Commander", tmp_wl)
+	var/wl_allowed = kepler_job_whitelist_allowed("whitelistedsol", "NT Remnant Commander", tmp_wl)
+	var/wl_wildcard = kepler_job_whitelist_allowed("wildcardadmin", "Captain", tmp_wl)
+	var/wl_direct_ok = kepler_role_whitelisted("whitelistedsol", "solarian", tmp_wl)
+	var/wl_direct_deny = kepler_role_whitelisted("randomplayer", "solarian", tmp_wl)
+	fdel(tmp_wl)
+	TEST_ASSERT(!fexists(tmp_wl), "Temporary whitelist file cleaned up via fdel()")
+	TEST_ASSERT(wl_unrestricted, "Unrestricted job allowed even when whitelist file exists")
+	TEST_ASSERT(!wl_denied, "Non-whitelisted ckey denied restricted kepler-ice job when whitelist file exists")
+	TEST_ASSERT(wl_allowed, "Whitelisted ckey allowed restricted kepler-ice job")
+	TEST_ASSERT(wl_wildcard, "Wildcard whitelisted ckey allowed restricted job")
+	TEST_ASSERT(wl_direct_ok, "Direct kepler_role_whitelisted accepts whitelisted ckey")
+	TEST_ASSERT(!wl_direct_deny, "Direct kepler_role_whitelisted denies non-whitelisted ckey")
+
+	// 9. Preferred origin & background preservation and fallbacks
+	var/mob/living/carbon/human/pref_mob = allocate(/mob/living/carbon/human)
+	TEST_ASSERT_EQUAL(kepler_preferred_origin(pref_mob), KEPLER_ORIGIN_SETTLER, "Unset origin falls back to Settler")
+	TEST_ASSERT(isnull(kepler_preferred_background(pref_mob)), "Unset background falls back to null")
+	pref_mob.kepler_origin_id = "invalid_origin_xyz"
+	pref_mob.kepler_background_id = "invalid_bg_xyz"
+	TEST_ASSERT_EQUAL(kepler_preferred_origin(pref_mob), KEPLER_ORIGIN_SETTLER, "Invalid origin falls back to Settler")
+	TEST_ASSERT(isnull(kepler_preferred_background(pref_mob)), "Invalid background falls back to null")
+	pref_mob.kepler_origin_id = KEPLER_ORIGIN_OFFWORLDER
+	pref_mob.kepler_background_id = "mine_bottom"
+	TEST_ASSERT_EQUAL(kepler_preferred_origin(pref_mob), KEPLER_ORIGIN_OFFWORLDER, "Valid pre-selected origin preserved")
+	TEST_ASSERT_EQUAL(kepler_preferred_background(pref_mob), "mine_bottom", "Valid pre-selected background preserved")
+	TEST_ASSERT_EQUAL(kepler_preferred_origin(null), KEPLER_ORIGIN_SETTLER, "Null mob origin falls back to Settler")
+	TEST_ASSERT(isnull(kepler_preferred_background(null)), "Null mob background falls back to null")
+
+	// 10. Low-stability spawn-zone redirects for kepler-ice roles
+	var/saved_zone_stab = SSsociostatic.stability
+	var/saved_zone_band = SSsociostatic.last_band
+	var/saved_zone_delta = SSsociostatic.last_delta
+	var/saved_zone_war = SSsociostatic.total_war_active
+	var/saved_zone_bleach = SSsociostatic.bleach_protocol_active
+	var/saved_zone_bleach_end = SSsociostatic.bleach_end_time
+	var/list/saved_zone_events = SSsociostatic.recent_events.Copy()
+
+	SSsociostatic.total_war_active = FALSE
+	SSsociostatic.bleach_protocol_active = FALSE
+	SSsociostatic.bleach_end_time = 0
+	SSsociostatic.set_manual_value(KEPLER_STABILITY_DEFAULT, "unit_test_zones")
+	var/normal_bunker_zone = kepler_effective_spawn_zone(kepler_role_id_for_rank("Bunker Crew"))
+	var/normal_cmd_zone = kepler_effective_spawn_zone(kepler_role_id_for_rank("Site Commander"))
+
+	SSsociostatic.set_manual_value(150, "unit_test_zones")
+	var/low_bunker_zone = kepler_effective_spawn_zone(kepler_role_id_for_rank("Bunker Crew"))
+	var/low_cmd_zone = kepler_effective_spawn_zone(kepler_role_id_for_rank("Site Commander"))
+	var/low_nomad_zone = kepler_effective_spawn_zone(kepler_role_id_for_rank("Nomad"))
+	var/low_soldier_zone = kepler_effective_spawn_zone(kepler_role_id_for_rank("Soldier"))
+
+	SSsociostatic.stability = saved_zone_stab
+	SSsociostatic.last_band = saved_zone_band
+	SSsociostatic.last_delta = saved_zone_delta
+	SSsociostatic.total_war_active = saved_zone_war
+	SSsociostatic.bleach_protocol_active = saved_zone_bleach
+	SSsociostatic.bleach_end_time = saved_zone_bleach_end
+	SSsociostatic.recent_events = saved_zone_events
+	SSsociostatic.update_all_displays()
+
+	TEST_ASSERT_EQUAL(normal_bunker_zone, KEPLER_ZONE_BUNKER, "Bunker Crew spawns in bunker at normal stability")
+	TEST_ASSERT_EQUAL(normal_cmd_zone, KEPLER_ZONE_BUNKER, "Site Commander spawns in bunker at normal stability")
+	TEST_ASSERT_EQUAL(low_bunker_zone, KEPLER_ZONE_BATTLECRUISER, "Low stability redirects Bunker Crew to Battlecruiser")
+	TEST_ASSERT_EQUAL(low_cmd_zone, KEPLER_ZONE_BATTLECRUISER, "Low stability redirects Site Commander to Battlecruiser")
+	TEST_ASSERT_EQUAL(low_nomad_zone, KEPLER_ZONE_RUINS, "Low stability preserves Nomad ruins spawn zone")
+	TEST_ASSERT_EQUAL(low_soldier_zone, KEPLER_ZONE_BATTLECRUISER, "Low stability preserves Soldier Battlecruiser spawn zone")
+
 /datum/unit_test/kepler_gameplay_integration/proc/count_occurrences(haystack, needle)
 	if(!istext(haystack) || !istext(needle) || !length(needle))
 		return 0

@@ -69,13 +69,13 @@
 /// Checks whether a ckey is whitelisted for a restricted KSCC13 role (CO / Solarian).
 /// Reads optional config/kepler_whitelists.txt (one "ckey role_tag" per line) and respects
 /// verified Discord linkage when configured.
-/proc/kepler_role_whitelisted(ckey_in, whitelist_tag)
+/proc/kepler_role_whitelisted(ckey_in, whitelist_tag, whitelist_path = "config/kepler_whitelists.txt")
 	if(!whitelist_tag)
 		return TRUE
 	var/norm = ckey(ckey_in)
 	if(!norm)
 		return FALSE
-	var/path = "config/kepler_whitelists.txt"
+	var/path = (istext(whitelist_path) && length(whitelist_path)) ? whitelist_path : "config/kepler_whitelists.txt"
 	if(!fexists(path))
 		return FALSE
 	var/raw = file2text(path)
