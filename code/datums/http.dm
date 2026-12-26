@@ -24,6 +24,9 @@
 	src.output_file = output_file
 
 /datum/http_request/proc/execute_blocking()
+	if (kepler_sidecar_http().should_route_url(url))
+		_execute_via_sidecar()
+		return
 	if (!kepler_rust_g_available())
 		in_progress = FALSE
 		id = null
@@ -34,6 +37,10 @@
 /datum/http_request/proc/begin_async()
 	if (in_progress)
 		CRASH("Attempted to re-use a request object.")
+
+	if (kepler_sidecar_http().should_route_url(url))
+		_execute_via_sidecar()
+		return
 
 	if (!kepler_rust_g_available())
 		in_progress = FALSE
@@ -48,6 +55,27 @@
 		_raw_response = "Proc error: [id]"
 	else
 		in_progress = TRUE
+
+/datum/http_request/proc/_execute_via_sidecar()
+	in_progress = FALSE
+	id = null
+	var/list/parsed_headers = null
+	if (istext(headers) && length(headers))
+		try
+			var/list/decoded_headers = json_decode(headers)
+			if (islist(decoded_headers))
+				parsed_headers = decoded_headers
+		catch
+			parsed_headers = null
+	var/list/res = kepler_sidecar_http().send_request(method, url, body, parsed_headers)
+	if (!islist(res) || !res["ok"])
+		_raw_response = kepler_sidecar_http().last_error || "sidecar_http_error"
+		return
+	_raw_response = json_encode(list(
+		"status_code" = res["status_code"],
+		"headers" = list(),
+		"body" = res["body"],
+	))
 
 /datum/http_request/proc/build_options()
 	if(output_file)

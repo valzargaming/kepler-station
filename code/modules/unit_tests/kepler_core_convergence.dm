@@ -89,6 +89,61 @@
 	qdel(RS)
 	qdel(T)
 
+	// 7. /datum/kepler_sidecar_http routing, loopback recursion guard, and /datum/http_request integration
+	var/datum/kepler_sidecar_http/SH = kepler_sidecar_http()
+	var/datum/kepler_ut_sidecar_http_transport/HT = new
+	HT.expected_token = "fedcba9876543210fedcba9876543210"
+	SH.disable()
+	TEST_ASSERT(!SH.configure(80, HT.expected_token), "sidecar_http refuses privileged port")
+	TEST_ASSERT(!SH.configure(45301, "short"), "sidecar_http refuses short token")
+	TEST_ASSERT(SH.configure(45301, HT.expected_token), "sidecar_http accepts valid loopback config")
+	SH.http_transport = CALLBACK(HT, /datum/kepler_ut_sidecar_http_transport/proc/handle)
+	TEST_ASSERT(SH.should_route_url("https://example.invalid/webhook"), "sidecar_http routes outbound https URL")
+	TEST_ASSERT(!SH.should_route_url("http://127.0.0.1:45300/objects/a"), "sidecar_http does not recurse on loopback URL")
+	TEST_ASSERT(!SH.should_route_url("file:///etc/passwd"), "sidecar_http rejects non-http scheme")
+	TEST_ASSERT(isnull(SH.send_request("GET", "file:///etc/passwd")), "sidecar_http send_request refuses file scheme")
+	TEST_ASSERT_EQUAL(SH.last_error, "invalid_url", "sidecar_http records invalid_url")
+
+	var/datum/http_request/sreq = new
+	sreq.prepare("post", "https://example.invalid/webhook", "{\"msg\":\"hi\"}", list("X-Test" = "1"))
+	sreq.execute_blocking()
+	var/datum/http_response/sresp = sreq.into_response()
+	TEST_ASSERT(!sresp.errored, "http_request routed via sidecar_http succeeds")
+	TEST_ASSERT_EQUAL(sresp.status_code, 200, "http_request gets sidecar status_code")
+	TEST_ASSERT_EQUAL(sresp.body, "routed-ok", "http_request gets sidecar body")
+	TEST_ASSERT_EQUAL(HT.last_target_url, "http://127.0.0.1:45301/request", "sidecar_http posts to loopback /request")
+	TEST_ASSERT_EQUAL(HT.call_count, 1, "sidecar_http invoked transport once")
+	qdel(sreq)
+	qdel(sresp)
+
+	var/datum/http_request/areq = new
+	areq.prepare("get", "https://example.invalid/status")
+	areq.begin_async()
+	TEST_ASSERT(!areq.in_progress && areq.is_complete(), "async http_request completes immediately via sidecar")
+	var/datum/http_response/aresp = areq.into_response()
+	TEST_ASSERT(!aresp.errored && aresp.status_code == 200, "async http_request routed via sidecar succeeds")
+	qdel(areq)
+	qdel(aresp)
+
+	var/hook_body = core_hooks().http_post("https://example.invalid/hook", "{\"x\":2}")
+	TEST_ASSERT_EQUAL(hook_body, "routed-ok", "core_hooks().http_post() routes via sidecar_http")
+	SH.disable()
+	qdel(HT)
+
+/datum/kepler_ut_sidecar_http_transport
+	var/expected_token = ""
+	var/last_target_url = ""
+	var/call_count = 0
+
+/datum/kepler_ut_sidecar_http_transport/proc/handle(method, url, body, list/headers)
+	call_count++
+	last_target_url = url
+	if(method != "POST" || url != "http://127.0.0.1:45301/request")
+		return json_encode(list("ok" = FALSE, "error" = "bad_target"))
+	if(!islist(headers) || headers["X-Service-Token"] != expected_token)
+		return json_encode(list("ok" = FALSE, "error" = "unauthorized"))
+	return json_encode(list("ok" = TRUE, "stubbed" = TRUE, "status" = 200, "body" = "routed-ok"))
+
 /datum/kepler_ut_unloaded_store_transport
 	var/expected_token = ""
 	var/list/objects = list()
