@@ -73,10 +73,11 @@
 		if(is_living)
 			concurrent_users += user_ref
 		// Register map objects
-		user.client.register_map_obj(cam_screen)
-		for(var/plane in cam_plane_masters)
-			user.client.register_map_obj(plane)
-		user.client.register_map_obj(cam_background)
+		if(user?.client)
+			user.client.register_map_obj(cam_screen)
+			for(var/plane in cam_plane_masters)
+				user.client.register_map_obj(plane)
+			user.client.register_map_obj(cam_background)
 		return ..()
 
 /datum/computer_file/program/secureye/ui_data()
@@ -113,7 +114,8 @@
 		var/list/cameras = get_available_cameras()
 		var/obj/machinery/camera/selected_camera = cameras[c_tag]
 		active_camera = selected_camera
-		playsound(src, get_sfx("terminal_type"), 25, FALSE)
+		if(computer)
+			playsound(computer, get_sfx("terminal_type"), 25, FALSE)
 
 		if(!selected_camera)
 			return TRUE
@@ -129,11 +131,12 @@
 	// Living creature or not, we remove you anyway.
 	concurrent_users -= user_ref
 	// Unregister map objects
-	user.client.clear_map(map_name)
+	user?.client?.clear_map(map_name)
 	// Turn off the console
 	if(length(concurrent_users) == 0 && is_living)
 		active_camera = null
-		playsound(src, 'sound/machines/terminal_off.ogg', 25, FALSE)
+		if(computer)
+			playsound(computer, 'sound/machines/terminal_off.ogg', 25, FALSE)
 
 /datum/computer_file/program/secureye/proc/update_active_camera_screen()
 	// Show static if can't use the camera

@@ -285,7 +285,7 @@ Possible to do for anyone motivated enough:
 				call_to_disconnect.Disconnect(src)
 				return TRUE
 		if("disk_eject")
-			if(disk && !replay_mode)
+			if(disk && !replay_mode && !record_mode)
 				disk.forceMove(drop_location())
 				disk = null
 				return TRUE
@@ -310,6 +310,8 @@ Possible to do for anyone motivated enough:
 			record_clear()
 			return TRUE
 		if("offset")
+			if(!replay_mode || !replay_holo)
+				return
 			offset++
 			if(offset > 4)
 				offset = FALSE

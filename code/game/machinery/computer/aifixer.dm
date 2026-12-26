@@ -55,7 +55,7 @@
 
 	switch(action)
 		if("PRG_beginReconstruction")
-			if(occupier?.health < 100)
+			if(occupier && occupier.health < 100)
 				to_chat(usr, "<span class='notice'>Reconstruction in progress. This will take several minutes.</span>")
 				playsound(src, 'sound/machines/terminal_prompt_confirm.ogg', 25, FALSE)
 				restoring = TRUE
@@ -78,6 +78,10 @@
 /obj/machinery/computer/aifixer/process()
 	if(..())
 		if(restoring)
+			if(!occupier)
+				restoring = FALSE
+				update_icon()
+				return
 			var/oldstat = occupier.stat
 			restoring = Fix()
 			if(oldstat != occupier.stat)

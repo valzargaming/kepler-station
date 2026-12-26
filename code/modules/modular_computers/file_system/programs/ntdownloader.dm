@@ -48,9 +48,11 @@
 	if(PRG.available_on_syndinet && !emagged)
 		return FALSE
 
+	if(!computer)
+		return FALSE
 	var/obj/item/computer_hardware/hard_drive/hard_drive = computer.all_components[MC_HDD]
 
-	if(!computer || !hard_drive || !hard_drive.can_store_file(PRG))
+	if(!hard_drive || !hard_drive.can_store_file(PRG))
 		return FALSE
 
 	ui_header = "downloader_running.gif"
@@ -79,7 +81,7 @@
 	if(!downloaded_file)
 		return
 	generate_network_log("Completed download of file [hacked_download ? "**ENCRYPTED**" : "[downloaded_file.filename].[downloaded_file.filetype]"].")
-	var/obj/item/computer_hardware/hard_drive/hard_drive = computer.all_components[MC_HDD]
+	var/obj/item/computer_hardware/hard_drive/hard_drive = computer?.all_components[MC_HDD]
 	if(!computer || !hard_drive || !hard_drive.store_file(downloaded_file))
 		// The download failed
 		downloaderror = "I/O ERROR - Unable to save file. Check whether you have enough free space on your hard drive and whether your hard drive is properly connected. If the issue persists contact your system administrator for assistance."
@@ -144,13 +146,13 @@
 		data["downloadcompletion"] = round(download_completion, 0.1)
 
 	var/obj/item/computer_hardware/hard_drive/hard_drive = my_computer.all_components[MC_HDD]
-	data["disk_size"] = hard_drive.max_capacity
-	data["disk_used"] = hard_drive.used_capacity
+	data["disk_size"] = hard_drive ? hard_drive.max_capacity : 0
+	data["disk_used"] = hard_drive ? hard_drive.used_capacity : 0
 	var/list/all_entries[0]
 	for(var/A in main_repo)
 		var/datum/computer_file/program/P = A
 		// Only those programs our user can run will show in the list
-		if(hard_drive.find_file_by_name(P.filename))
+		if(hard_drive?.find_file_by_name(P.filename))
 			continue
 		all_entries.Add(list(list(
 			"filename" = P.filename,
@@ -165,7 +167,7 @@
 		var/list/hacked_programs[0]
 		for(var/S in antag_repo)
 			var/datum/computer_file/program/P = S
-			if(hard_drive.find_file_by_name(P.filename))
+			if(hard_drive?.find_file_by_name(P.filename))
 				continue
 			data["hackedavailable"] = TRUE
 			hacked_programs.Add(list(list(
@@ -183,7 +185,7 @@
 	return data
 
 /datum/computer_file/program/ntnetdownload/proc/check_compatibility(datum/computer_file/program/P)
-	var/hardflag = computer.hardware_flag
+	var/hardflag = computer ? computer.hardware_flag : 0
 
 	if(P?.is_supported_by_hardware(hardflag,0))
 		return "Compatible"

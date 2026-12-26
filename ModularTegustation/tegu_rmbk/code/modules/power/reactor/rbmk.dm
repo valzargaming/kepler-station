@@ -645,14 +645,18 @@ The reactor CHEWS through moderator. It does not do this slowly. Be very careful
 		ui.open()
 
 /obj/machinery/computer/reactor/control_rods/ui_act(action, params)
-	if(..())
+	. = ..()
+	if(.)
 		return
 	if(!reactor)
 		return
 	if(action == "input")
 		var/input = text2num(params["target"])
+		if(isnull(input))
+			return
 		reactor.last_user = usr
 		reactor.desired_k = clamp(input, 0, 3)
+		return TRUE
 
 /obj/machinery/computer/reactor/control_rods/ui_data(mob/user)
 	var/list/data = list()
@@ -885,10 +889,12 @@ The reactor CHEWS through moderator. It does not do this slowly. Be very careful
 	. = ..(user)
 	//No reactor? Go find one then.
 	if(!reactor)
-		for(var/obj/machinery/atmospherics/components/trinary/nuclear_reactor/R in GLOB.machines)
-			if(R.z == usr.z)
-				reactor = R
-				break
+		var/turf/source_turf = get_turf(user) || get_turf(computer)
+		if(source_turf)
+			for(var/obj/machinery/atmospherics/components/trinary/nuclear_reactor/R in GLOB.machines)
+				if(R.z == source_turf.z)
+					reactor = R
+					break
 	active = TRUE
 
 /datum/computer_file/program/nuclear_monitor/kill_program(forced = FALSE)
@@ -913,9 +919,14 @@ The reactor CHEWS through moderator. It does not do this slowly. Be very careful
 
 	switch(action)
 		if("swap_reactor")
+			if(!usr)
+				return
+			var/turf/source_turf = get_turf(usr) || get_turf(computer)
+			if(!source_turf)
+				return
 			var/list/choices = list()
 			for(var/obj/machinery/atmospherics/components/trinary/nuclear_reactor/R in GLOB.machines)
-				if(R.z != usr.z)
+				if(R.z != source_turf.z)
 					continue
 				choices += R
 			reactor = input(usr, "What reactor do you wish to monitor?", "[src]", null) as null|anything in choices

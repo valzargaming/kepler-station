@@ -90,7 +90,7 @@
  * the supermatter probably don't need constant beeping to distract them.
  */
 /datum/computer_file/program/supermatter_monitor/proc/send_alert()
-	if(!computer.get_ntnet_status())
+	if(!computer?.get_ntnet_status())
 		return
 	if(computer.active_program != src)
 		computer.alert_call(src, "Crystal delamination in progress!")
@@ -106,7 +106,7 @@
  * minimized or closed to avoid double-notifications.
  */
 /datum/computer_file/program/supermatter_monitor/proc/send_start_alert()
-	if(!computer.get_ntnet_status())
+	if(!computer?.get_ntnet_status())
 		return
 	if(computer.active_program == src)
 		computer.alert_call(src, "Crystal delamination in progress!")
@@ -116,14 +116,15 @@
 
 	if(istype(active))
 		var/turf/T = get_turf(active)
-		if(!T)
+		var/datum/gas_mixture/air = T?.return_air()
+		if(!T || !air)
+			clear_signals()
 			active = null
 			refresh()
-			return
+
+	if(istype(active))
+		var/turf/T = get_turf(active)
 		var/datum/gas_mixture/air = T.return_air()
-		if(!air)
-			active = null
-			return
 
 		data["active"] = TRUE
 		data["SM_integrity"] = active.get_integrity()
@@ -180,6 +181,7 @@
 			var/newuid = text2num(params["target"])
 			for(var/obj/machinery/power/supermatter_crystal/S in supermatters)
 				if(S.uid == newuid)
+					clear_signals()
 					active = S
 					set_signals()
-			return TRUE
+					return TRUE

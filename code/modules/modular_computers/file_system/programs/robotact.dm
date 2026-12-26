@@ -34,7 +34,7 @@
 
 /datum/computer_file/program/robotact/ui_data(mob/user)
 	var/list/data = get_header_data()
-	if(!iscyborg(user))
+	if(!iscyborg(user) || !tablet?.borgo)
 		return data
 	var/mob/living/silicon/robot/borgo = tablet.borgo
 
@@ -52,7 +52,7 @@
 	data["integrity"] = ((borgo.health + 100) / 2) //Borgo health, as percentage
 	data["lampIntensity"] = borgo.lamp_intensity //Borgo lamp power setting
 	data["sensors"] = "[borgo.sensors_on?"ACTIVE":"DISABLED"]"
-	data["printerPictures"] =  borgo.connected_ai? borgo.connected_ai.aicamera.stored.len : borgo.aicamera.stored.len //Number of pictures taken, synced to AI if available
+	data["printerPictures"] = borgo.connected_ai ? length(borgo.connected_ai.aicamera?.stored) : length(borgo.aicamera?.stored) //Number of pictures taken, synced to AI if available
 	data["printerToner"] = borgo.toner //amount of toner
 	data["printerTonerMax"] = borgo.tonermax //It's a variable, might as well use it
 	data["thrustersInstalled"] = borgo.ionpulse //If we have a thruster uprade
@@ -89,7 +89,9 @@
 	if(.)
 		return
 
-	var/mob/living/silicon/robot/borgo = tablet.borgo
+	var/mob/living/silicon/robot/borgo = tablet?.borgo
+	if(!borgo)
+		return
 
 	switch(action)
 		if("coverunlock")
@@ -97,15 +99,18 @@
 				borgo.locked = FALSE
 				borgo.update_icons()
 				if(borgo.emagged)
-					borgo.logevent("ChÃ¥vÃis cover lock has been [borgo.locked ? "engaged" : "released"]") //"The cover interface glitches out for a split second"
+					borgo.logevent("Ch@ss1s cover lock has been [borgo.locked ? "engaged" : "released"]") //"The cover interface glitches out for a split second"
 				else
 					borgo.logevent("Chassis cover lock has been [borgo.locked ? "engaged" : "released"]")
+				return TRUE
 
 		if("lawchannel")
 			borgo.set_autosay()
+			return TRUE
 
 		if("lawstate")
 			borgo.checklaws()
+			return TRUE
 
 		if("alertPower")
 			if(borgo.stat == CONSCIOUS)
@@ -113,26 +118,35 @@
 					borgo.visible_message("<span class='notice'>The power warning light on <span class='name'>[borgo]</span> flashes urgently.</span>", \
 						"You announce you are operating in low power mode.")
 					playsound(borgo, 'sound/machines/buzz-two.ogg', 50, FALSE)
+					return TRUE
 
 		if("toggleSensors")
 			borgo.toggle_sensors()
+			return TRUE
 
 		if("viewImage")
 			if(borgo.connected_ai)
 				borgo.connected_ai.aicamera?.viewpictures(usr)
 			else
 				borgo.aicamera?.viewpictures(usr)
+			return TRUE
 
 		if("printImage")
 			var/obj/item/camera/siliconcam/robot_camera/borgcam = borgo.aicamera
 			borgcam?.borgprint(usr)
+			return TRUE
 
 		if("toggleThrusters")
 			borgo.toggle_ionpulse()
+			return TRUE
 
 		if("lampIntensity")
-			borgo.lamp_intensity = params["ref"]
+			var/new_intensity = text2num(params["ref"])
+			if(isnull(new_intensity))
+				return
+			borgo.lamp_intensity = clamp(round(new_intensity), 1, 5)
 			borgo.toggle_headlamp(FALSE, TRUE)
+			return TRUE
 
 /**
  * Forces a full update of the UI, if currently open.

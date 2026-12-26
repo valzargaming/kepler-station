@@ -361,7 +361,8 @@
 		ui.open()
 
 /obj/item/dest_tagger/ui_act(action,list/params)
-	if(..())
+	. = ..()
+	if(.)
 		return
 
 	switch(action)
@@ -369,7 +370,7 @@
 			var/selectedTag = GLOB.TAGGERLOCATIONS.Find(params["tag"])
 			if(selectedTag != 0)
 				currTag = selectedTag
-			world.log << params["tag"]
+				return TRUE
 
 /obj/item/dest_tagger/ui_data(mob/user)
 	var/list/data = list()

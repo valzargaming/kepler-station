@@ -97,7 +97,11 @@ GLOBAL_LIST_EMPTY(cryopod_computers)
 			if(!params["item"])
 				return
 
-			var/obj/item/item = frozen_items[text2num(params["item"])]
+			var/item_index = text2num(params["item"])
+			if(isnull(item_index) || item_index != round(item_index) || item_index < 1 || item_index > length(frozen_items))
+				return
+
+			var/obj/item/item = frozen_items[item_index]
 			if(!item)
 				to_chat(user, "<span class='notice'>[item] is no longer in storage.</span>")
 				return

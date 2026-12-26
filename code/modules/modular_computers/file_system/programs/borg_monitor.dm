@@ -29,9 +29,9 @@
 		if(!evaluate_borg(R))
 			continue
 
-		var/list/upgrade
+		var/list/upgrade_names = list()
 		for(var/obj/item/borg/upgrade/I in R.upgrades)
-			upgrade += "\[[I.name]\] "
+			upgrade_names += "\[[I.name]\]"
 
 		var/shell = FALSE
 		if(R.shell && !R.ckey)
@@ -44,7 +44,7 @@
 			shell_discon = shell,
 			charge = R.cell ? round(R.cell.percent()) : null,
 			module = R.model ? "[R.model.name] Model" : "No Model Detected",
-			upgrades = upgrade,
+			upgrades = length(upgrade_names) ? upgrade_names.Join(" ") : null,
 			ref = REF(R)
 		)
 		data["cyborgs"] += list(cyborg_data)
@@ -64,7 +64,8 @@
 			if(!ID)
 				return
 			if(R.stat == DEAD) //Dead borgs will listen to you no longer
-				to_chat(usr, "<span class='warn'>Error -- Could not open a connection to unit:[R]</span>")
+				to_chat(usr, "<span class='warning'>Error -- Could not open a connection to unit:[R]</span>")
+				return
 			var/message = stripped_input(usr, message = "Enter message to be sent to remote cyborg.", title = "Send Message")
 			if(!message)
 				return
@@ -76,10 +77,13 @@
 				to_chat(R.connected_ai, "<br><br><span class='notice'>Message from [ID] to [R] -- \"[message]\"</span><br>")
 				SEND_SOUND(R.connected_ai, 'sound/machines/twobeep_high.ogg')
 			usr.log_talk(message, LOG_PDA, tag="Cyborg Monitor Program: ID name \"[ID]\" to [R]")
+			return TRUE
 
 ///This proc is used to determin if a borg should be shown in the list (based on the borg's scrambledcodes var). Syndicate version overrides this to show only syndicate borgs.
 /datum/computer_file/program/borg_monitor/proc/evaluate_borg(mob/living/silicon/robot/R)
-	if((get_turf(computer)).z != (get_turf(R)).z)
+	var/turf/computer_turf = get_turf(computer)
+	var/turf/borg_turf = get_turf(R)
+	if(!computer_turf || !borg_turf || computer_turf.z != borg_turf.z)
 		return FALSE
 	if(R.scrambledcodes)
 		return FALSE
@@ -87,6 +91,8 @@
 
 ///Gets the ID's name, if one is inserted into the device. This is a seperate proc solely to be overridden by the syndicate version of the app.
 /datum/computer_file/program/borg_monitor/proc/checkID()
+	if(!computer)
+		return FALSE
 	var/obj/item/card/id/ID = computer.GetID()
 	if(!ID)
 		if(emagged)
@@ -110,7 +116,9 @@
 	return FALSE
 
 /datum/computer_file/program/borg_monitor/syndicate/evaluate_borg(mob/living/silicon/robot/R)
-	if((get_turf(computer)).z != (get_turf(R)).z)
+	var/turf/computer_turf = get_turf(computer)
+	var/turf/borg_turf = get_turf(R)
+	if(!computer_turf || !borg_turf || computer_turf.z != borg_turf.z)
 		return FALSE
 	if(!R.scrambledcodes)
 		return FALSE

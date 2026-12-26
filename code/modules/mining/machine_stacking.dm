@@ -57,10 +57,14 @@
 
 	switch(action)
 		if("release")
+			if(!machine)
+				return
 			var/obj/item/stack/sheet/released_type = text2path(params["type"])
 			if(!released_type || !(initial(released_type.merge_type) in machine.stack_list))
 				return //someone tried to spawn materials by spoofing hrefs
 			var/obj/item/stack/sheet/inp = machine.stack_list[initial(released_type.merge_type)]
+			if(!inp || inp.amount <= 0)
+				return
 			var/obj/item/stack/sheet/out = new inp.type(null, inp.amount)
 			inp.amount = 0
 			machine.unload_mineral(out)

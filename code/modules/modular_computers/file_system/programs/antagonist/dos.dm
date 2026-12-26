@@ -45,8 +45,10 @@
 		return
 	switch(action)
 		if("PRG_target_relay")
+			if(isnull(params["targid"]))
+				return
 			for(var/obj/machinery/ntnet_relay/R in SSnetworks.relays)
-				if("[R.uid]" == params["targid"])
+				if("[R.uid]" == "[params["targid"]]")
 					target = R
 					break
 			return TRUE
@@ -61,9 +63,9 @@
 			if(target)
 				executed = TRUE
 				target.dos_sources.Add(src)
-				if(SSnetworks.station_network.intrusion_detection_enabled)
-					var/obj/item/computer_hardware/network_card/network_card = computer.all_components[MC_NET]
-					SSnetworks.add_log("IDS WARNING - Excess traffic flood targeting relay [target.uid] detected from device: [network_card.get_network_tag()]")
+				if(SSnetworks.station_network?.intrusion_detection_enabled)
+					var/obj/item/computer_hardware/network_card/network_card = computer?.all_components[MC_NET]
+					SSnetworks.add_log("IDS WARNING - Excess traffic flood targeting relay [target.uid] detected from device: [network_card ? network_card.get_network_tag() : "UNKNOWN"]")
 					SSnetworks.station_network.intrusion_detection_alarm = TRUE
 			return TRUE
 

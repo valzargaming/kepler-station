@@ -19,10 +19,6 @@
 	var/obj/item/card/id/inserted_scan_id
 	circuit = /obj/item/circuitboard/computer/bountypad
 
-/obj/machinery/computer/piratepad_control/civilian/Initialize()
-	. = ..()
-	pad = /obj/machinery/piratepad/civilian
-
 /obj/machinery/computer/piratepad_control/civilian/attackby(obj/item/I, mob/living/user, params)
 	if(isidcard(I))
 		if(id_insert(user, I, inserted_scan_id))
@@ -30,21 +26,21 @@
 			return TRUE
 	return ..()
 
-/obj/machinery/computer/piratepad_control/multitool_act(mob/living/user, obj/item/multitool/I)
+/obj/machinery/computer/piratepad_control/civilian/multitool_act(mob/living/user, obj/item/multitool/I)
 	if(istype(I) && istype(I.buffer,/obj/machinery/piratepad/civilian))
 		to_chat(user, "<span class='notice'>You link [src] with [I.buffer] in [I] buffer.</span>")
 		pad = I.buffer
 		return TRUE
 
 /obj/machinery/computer/piratepad_control/civilian/LateInitialize()
-	. = ..()
+	pad = null
 	if(cargo_hold_id)
 		for(var/obj/machinery/piratepad/civilian/C in GLOB.machines)
 			if(C.cargo_hold_id == cargo_hold_id)
 				pad = C
 				return
 	else
-		pad = locate() in range(4,src)
+		pad = locate(/obj/machinery/piratepad/civilian) in range(4, src)
 
 /obj/machinery/computer/piratepad_control/civilian/recalc()
 	if(sending)
@@ -53,7 +49,7 @@
 		status_report = "Please insert your ID first."
 		playsound(loc, 'sound/machines/synth_no.ogg', 30 , TRUE)
 		return FALSE
-	if(!inserted_scan_id.registered_account.civilian_bounty)
+	if(!inserted_scan_id.registered_account?.civilian_bounty)
 		status_report = "Please accept a new civilian bounty first."
 		playsound(loc, 'sound/machines/synth_no.ogg', 30 , TRUE)
 		return FALSE
@@ -78,7 +74,7 @@
 	if(!inserted_scan_id)
 		stop_sending()
 		return FALSE
-	if(!inserted_scan_id.registered_account.civilian_bounty)
+	if(!inserted_scan_id.registered_account?.civilian_bounty)
 		stop_sending()
 		return FALSE
 	var/datum/bounty/curr_bounty = inserted_scan_id.registered_account.civilian_bounty
@@ -135,7 +131,12 @@
 	if(!inserted_scan_id?.registered_account)
 		playsound(loc, 'sound/machines/synth_no.ogg', 40 , TRUE)
 		return
-	inserted_scan_id.registered_account.civilian_bounty = inserted_scan_id.registered_account.bounties[choice]
+	var/list/bounties = inserted_scan_id.registered_account.bounties
+	var/choice_num = isnum(choice) ? choice : text2num(choice)
+	if(!islist(bounties) || isnull(choice_num) || choice_num != round(choice_num) || choice_num < 1 || choice_num > length(bounties))
+		playsound(loc, 'sound/machines/synth_no.ogg', 40, TRUE)
+		return
+	inserted_scan_id.registered_account.civilian_bounty = bounties[choice_num]
 	inserted_scan_id.registered_account.bounties = null
 	return inserted_scan_id.registered_account.civilian_bounty
 
@@ -179,16 +180,20 @@
 	. = ..()
 	if(.)
 		return
-	if(!pad)
-		return
 	if(!usr.canUseTopic(src, BE_CLOSE) || (machine_stat & (NOPOWER|BROKEN)))
 		return
 	switch(action)
 		if("recalc")
+			if(!pad)
+				return
 			recalc()
 		if("send")
+			if(!pad)
+				return
 			start_sending()
 		if("stop")
+			if(!pad)
+				return
 			stop_sending()
 		if("pick")
 			pick_bounty(params["value"])
@@ -197,6 +202,8 @@
 		if("eject")
 			id_eject(usr, inserted_scan_id)
 			inserted_scan_id = null
+		else
+			return
 	. = TRUE
 
 ///Self explanitory, holds the ID card inthe console for bounty payout and manipulation.

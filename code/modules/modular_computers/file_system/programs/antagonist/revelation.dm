@@ -35,14 +35,22 @@
 		if(battery_module && prob(25))
 			qdel(battery_module)
 			computer.visible_message("<span class='notice'>\The [computer]'s battery explodes in rain of sparks.</span>")
-			var/datum/effect_system/spark_spread/spark_system = new /datum/effect_system/spark_spread
-			spark_system.start()
+			var/turf/T = get_turf(computer)
+			if(T)
+				var/datum/effect_system/spark_spread/spark_system = new /datum/effect_system/spark_spread
+				spark_system.set_up(5, TRUE, T)
+				spark_system.autocleanup = TRUE
+				spark_system.start()
 
 		if(recharger && prob(50))
 			qdel(recharger)
 			computer.visible_message("<span class='notice'>\The [computer]'s recharger explodes in rain of sparks.</span>")
-			var/datum/effect_system/spark_spread/spark_system = new /datum/effect_system/spark_spread
-			spark_system.start()
+			var/turf/T = get_turf(computer)
+			if(T)
+				var/datum/effect_system/spark_spread/spark_system = new /datum/effect_system/spark_spread
+				spark_system.set_up(5, TRUE, T)
+				spark_system.autocleanup = TRUE
+				spark_system.start()
 
 
 /datum/computer_file/program/revelation/ui_act(action, params)
@@ -54,10 +62,12 @@
 			armed = !armed
 			return TRUE
 		if("PRG_activate")
+			if(!armed)
+				return
 			activate()
 			return TRUE
 		if("PRG_obfuscate")
-			var/newname = params["new_name"]
+			var/newname = reject_bad_text(params["new_name"], MAX_NAME_LEN)
 			if(!newname)
 				return
 			filedesc = newname

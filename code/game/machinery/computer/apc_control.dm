@@ -37,7 +37,7 @@
 	..()
 
 /obj/machinery/computer/apc_control/proc/check_apc(obj/machinery/power/apc/APC)
-	return APC.z == z && !APC.malfhack && !APC.aidisabled && !(APC.obj_flags & EMAGGED) && !APC.machine_stat && !istype(APC.area, /area/ai_monitored) && !(APC.area.area_flags & NO_ALERTS)
+	return APC.z == z && APC.area && !APC.malfhack && !APC.aidisabled && !(APC.obj_flags & EMAGGED) && !APC.machine_stat && !istype(APC.area, /area/ai_monitored) && !(APC.area.area_flags & NO_ALERTS)
 
 /obj/machinery/computer/apc_control/ui_interact(mob/user, datum/tgui/ui)
 	operator = user
@@ -90,6 +90,8 @@
 				authenticated = TRUE
 				auth_id = "Unknown (Unknown):"
 				log_activity("[auth_id] logged in to the terminal")
+				return TRUE
+			if(!operator)
 				return
 			var/obj/item/card/id/ID = operator.get_idcard(TRUE)
 			if(ID && istype(ID))
@@ -101,28 +103,40 @@
 				else
 					auth_id = "[ID.registered_name] ([ID.assignment]):"
 					log_activity("[auth_id] attempted to log into the terminal")
-				return
+				return TRUE
 			auth_id = "Unknown (Unknown):"
 			log_activity("[auth_id] attempted to log into the terminal")
+			return TRUE
 		if("log-out")
+			if(!authenticated)
+				return
 			log_activity("[auth_id] logged out of the terminal")
 			playsound(src, 'sound/machines/terminal_off.ogg', 50, FALSE)
 			authenticated = FALSE
 			auth_id = "\[NULL\]"
+			return TRUE
 		if("toggle-logs")
+			if(!authenticated || !operator || !(obj_flags & EMAGGED))
+				return
 			should_log = !should_log
 			log_game("[key_name(operator)] set the logs of [src] in [AREACOORD(src)] [should_log ? "On" : "Off"]")
+			return TRUE
 		if("restore-console")
+			if(!authenticated || !operator || !(obj_flags & EMAGGED))
+				return
 			restoring = TRUE
 			addtimer(CALLBACK(src, .proc/restore_comp), rand(3,5) * 9)
+			return TRUE
 		if("access-apc")
+			if(!authenticated || !operator)
+				return
 			var/ref = params["ref"]
 			playsound(src, "terminal_type", 50, FALSE)
 			var/obj/machinery/power/apc/APC = locate(ref) in GLOB.apcs_list
-			if(!APC)
+			if(!APC || !check_apc(APC))
 				return
 			if(active_apc)
-				to_chat(operator, "<span class='robot danger'>[icon2html(src, auth_id)] Disconnected from [active_apc].</span>")
+				to_chat(operator, "<span class='robot danger'>[icon2html(src, operator)] Disconnected from [active_apc].</span>")
 				active_apc.say("Remote access canceled. Interface locked.")
 				playsound(active_apc, 'sound/machines/boltsdown.ogg', 25, FALSE)
 				playsound(active_apc, 'sound/machines/terminal_alert.ogg', 50, FALSE)
@@ -142,18 +156,32 @@
 			APC.locked = FALSE
 			APC.update_icon()
 			active_apc = APC
+			return TRUE
 		if("check-logs")
+			if(!authenticated)
+				return
 			log_activity("Checked Logs")
+			return TRUE
 		if("check-apcs")
+			if(!authenticated)
+				return
 			log_activity("Checked APCs")
+			return TRUE
 		if("toggle-minor")
+			if(!authenticated || !operator)
+				return
 			var/ref = params["ref"]
 			var/type = params["type"]
-			var/value = params["value"]
-			var/obj/machinery/power/apc/target = locate(ref) in GLOB.apcs_list
-			if(!target)
+			var/static/list/allowed_channels = list("equipment", "lighting", "environ")
+			if(!(type in allowed_channels))
 				return
-			target.vars[type] = target.setsubsystem(text2num(value))
+			var/val = text2num(params["value"])
+			if(isnull(val))
+				return
+			var/obj/machinery/power/apc/target = locate(ref) in GLOB.apcs_list
+			if(!target || !check_apc(target))
+				return
+			target.vars[type] = target.setsubsystem(val)
 			target.update_icon()
 			target.update()
 			var/setTo = ""
@@ -168,12 +196,18 @@
 					setTo = "Auto On"
 			log_activity("Set APC [target.area.name] [type] to [setTo]")
 			log_game("[key_name(operator)] Set APC [target.area.name] [type] to [setTo]]")
+			return TRUE
 		if("breaker")
+			if(!authenticated || !operator)
+				return
 			var/ref = params["ref"]
 			var/obj/machinery/power/apc/target = locate(ref) in GLOB.apcs_list
+			if(!target || !check_apc(target))
+				return
 			target.toggle_breaker()
 			var/setTo = target.operating ? "On" : "Off"
 			log_activity("Turned APC [target.area.name]'s breaker [setTo]")
+			return TRUE
 
 /obj/machinery/computer/apc_control/emag_act(mob/user)
 	if(obj_flags & EMAGGED)
