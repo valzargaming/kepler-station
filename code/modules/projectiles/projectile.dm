@@ -855,7 +855,7 @@
 	trajectory_ignore_forcemove = FALSE
 	starting = get_turf(source)
 	original = target
-	if(targloc || !params)
+	if(targloc && curloc)
 		yo = targloc.y - curloc.y
 		xo = targloc.x - curloc.x
 		set_angle(Get_Angle(src, targloc) + spread)
@@ -866,10 +866,12 @@
 		p_y = calculated[3]
 
 		set_angle(calculated[1] + spread)
-	else if(targloc)
+	else if(targloc && curloc)
 		yo = targloc.y - curloc.y
 		xo = targloc.x - curloc.x
 		set_angle(Get_Angle(src, targloc) + spread)
+	else if(target && !targloc && !params)
+		qdel(src)
 	else
 		stack_trace("WARNING: Projectile [type] fired without either mouse parameters, or a target atom to aim at!")
 		qdel(src)

@@ -7137,7 +7137,7 @@
 /obj/machinery/door/airlock/vault,
 /obj/structure/cable,
 /obj/machinery/atmospherics/pipe/simple/supply/hidden/layer4,
-/turf/open/genturf,
+/turf/open/floor/mineral/plastitanium/red,
 /area/awaymission/snowdin/post/secpost)
 "hAO" = (
 /obj/structure/water_source/puddle,
@@ -21454,7 +21454,7 @@
 	},
 /obj/structure/fans/tiny,
 /obj/structure/cable,
-/turf/open/genturf,
+/turf/open/floor/mineral/plastitanium/red,
 /area/awaymission/snowdin/post/secpost)
 "wgx" = (
 /obj/effect/spawner/structure/window,
@@ -22976,7 +22976,6 @@
 /turf/open/floor/engine/air,
 /area/ruin/powered)
 "xJM" = (
-/turf/open/space/basic,
 /turf/open/genturf,
 /area/icemoon/underground/unexplored/rivers)
 "xKo" = (
