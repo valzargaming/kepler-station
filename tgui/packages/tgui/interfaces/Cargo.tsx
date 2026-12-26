@@ -1,0 +1,480 @@
+import {
+  AnimatedNumber,
+  Box,
+  Button,
+  Flex,
+  LabeledList,
+  NoticeBox,
+  Section,
+  Table,
+  Tabs,
+} from 'tgui-core/components';
+import { formatMoney } from 'tgui-core/format';
+import { BooleanLike } from 'tgui-core/react';
+
+import { useBackend, useSharedState } from '../backend';
+import { Window } from '../layouts';
+
+type SupplyPack = {
+  name: string;
+  cost: number;
+  id: string;
+  desc: string;
+  goody?: BooleanLike;
+  small_item?: BooleanLike;
+  access?: BooleanLike | number | null;
+};
+
+type SupplyGroup = {
+  name: string;
+  packs: SupplyPack[];
+};
+
+type CartEntry = {
+  object: string;
+  cost: number;
+  id: number;
+  orderer?: string;
+  paid?: BooleanLike;
+};
+
+type RequestEntry = {
+  object: string;
+  cost: number;
+  orderer: string;
+  reason: string;
+  id: number;
+};
+
+type CargoData = {
+  location: string;
+  points?: number;
+  away: BooleanLike;
+  self_paid: BooleanLike;
+  docked: BooleanLike;
+  loan: BooleanLike;
+  loan_dispatched: BooleanLike;
+  can_send: BooleanLike;
+  can_approve_requests: BooleanLike;
+  app_cost?: BooleanLike;
+  message: string;
+  requestonly: BooleanLike;
+  supplies?: Record<string, SupplyGroup> | SupplyGroup[];
+  cart?: CartEntry[];
+  requests?: RequestEntry[];
+};
+
+type CargoTab = 'catalog' | 'requests' | 'cart' | 'help';
+
+export const Cargo = () => {
+  return (
+    <Window width={780} height={750}>
+      <Window.Content scrollable>
+        <CargoContent />
+      </Window.Content>
+    </Window>
+  );
+};
+
+export const CargoContent = () => {
+  const { data } = useBackend<CargoData>();
+  const [tab, setTab] = useSharedState<CargoTab>('tab', 'catalog');
+  const { requestonly } = data;
+  const cart = data.cart || [];
+  const requests = data.requests || [];
+
+  return (
+    <Box>
+      <CargoStatus />
+      <Section fitted>
+        <Tabs>
+          <Tabs.Tab
+            icon="list"
+            selected={tab === 'catalog'}
+            onClick={() => setTab('catalog')}
+          >
+            Catalog
+          </Tabs.Tab>
+          <Tabs.Tab
+            icon="envelope"
+            textColor={
+              tab !== 'requests' && requests.length > 0 ? 'yellow' : undefined
+            }
+            selected={tab === 'requests'}
+            onClick={() => setTab('requests')}
+          >
+            Requests ({requests.length})
+          </Tabs.Tab>
+          {!requestonly && (
+            <>
+              <Tabs.Tab
+                icon="shopping-cart"
+                textColor={
+                  tab !== 'cart' && cart.length > 0 ? 'yellow' : undefined
+                }
+                selected={tab === 'cart'}
+                onClick={() => setTab('cart')}
+              >
+                Checkout ({cart.length})
+              </Tabs.Tab>
+              <Tabs.Tab
+                icon="question"
+                selected={tab === 'help'}
+                onClick={() => setTab('help')}
+              >
+                Help
+              </Tabs.Tab>
+            </>
+          )}
+        </Tabs>
+      </Section>
+      {tab === 'catalog' && <CargoCatalog />}
+      {tab === 'requests' && <CargoRequests />}
+      {tab === 'cart' && <CargoCart />}
+      {tab === 'help' && <CargoHelp />}
+    </Box>
+  );
+};
+
+const CargoStatus = () => {
+  const { act, data } = useBackend<CargoData>();
+  const {
+    away,
+    docked,
+    loan,
+    loan_dispatched,
+    location,
+    message,
+    points = 0,
+    requestonly,
+    can_send,
+  } = data;
+
+  return (
+    <Section
+      title="Cargo"
+      buttons={
+        <Box inline bold>
+          <AnimatedNumber
+            value={points}
+            format={(value) => formatMoney(value)}
+          />
+          {' credits'}
+        </Box>
+      }
+    >
+      <LabeledList>
+        <LabeledList.Item label="Shuttle">
+          {(docked && !requestonly && can_send && (
+            <Button onClick={() => act('send')}>{location}</Button>
+          )) ||
+            location}
+        </LabeledList.Item>
+        <LabeledList.Item label="CentCom Message">{message}</LabeledList.Item>
+        {!!loan && !requestonly && (
+          <LabeledList.Item label="Loan">
+            {(!loan_dispatched && (
+              <Button disabled={!(away && docked)} onClick={() => act('loan')}>
+                Loan Shuttle
+              </Button>
+            )) || <Box color="bad">Loaned to Centcom</Box>}
+          </LabeledList.Item>
+        )}
+      </LabeledList>
+    </Section>
+  );
+};
+
+export const CargoCatalog = ({ express }: { express?: BooleanLike }) => {
+  const { act, data } = useBackend<CargoData>();
+  const { self_paid, app_cost } = data;
+  const supplies: SupplyGroup[] = Array.isArray(data.supplies)
+    ? data.supplies
+    : Object.values(data.supplies || {});
+  const [activeSupplyName, setActiveSupplyName] = useSharedState<
+    string | undefined
+  >('supply', supplies[0]?.name);
+  const activeSupply =
+    supplies.find((supply) => supply.name === activeSupplyName) || supplies[0];
+
+  return (
+    <Section
+      title="Catalog"
+      buttons={
+        !express && (
+          <>
+            <CargoCartButtons />
+            <Button.Checkbox
+              ml={2}
+              checked={self_paid}
+              onClick={() => act('toggleprivate')}
+            >
+              Buy Privately
+            </Button.Checkbox>
+          </>
+        )
+      }
+    >
+      <Flex>
+        <Flex.Item ml={-1} mr={1}>
+          <Tabs vertical>
+            {supplies.map((supply) => (
+              <Tabs.Tab
+                key={supply.name}
+                selected={supply.name === activeSupply?.name}
+                onClick={() => setActiveSupplyName(supply.name)}
+              >
+                {supply.name} ({(supply.packs || []).length})
+              </Tabs.Tab>
+            ))}
+          </Tabs>
+        </Flex.Item>
+        <Flex.Item grow={1} basis={0}>
+          <Table>
+            {(activeSupply?.packs || []).map((pack) => {
+              const tags: string[] = [];
+              if (pack.goody || pack.small_item) {
+                tags.push('Small');
+              }
+              if (pack.access) {
+                tags.push('Restricted');
+              }
+              return (
+                <Table.Row key={pack.id || pack.name} className="candystripe">
+                  <Table.Cell>{pack.name}</Table.Cell>
+                  <Table.Cell collapsing color="label" textAlign="right">
+                    {tags.join(', ')}
+                  </Table.Cell>
+                  <Table.Cell collapsing textAlign="right">
+                    <Button
+                      fluid
+                      tooltip={pack.desc}
+                      tooltipPosition="left"
+                      onClick={() =>
+                        act('add', {
+                          id: pack.id,
+                        })
+                      }
+                    >
+                      {formatMoney(
+                        (self_paid && !pack.goody) || app_cost
+                          ? Math.round(pack.cost * 1.1)
+                          : pack.cost,
+                      )}
+                      {' cr'}
+                    </Button>
+                  </Table.Cell>
+                </Table.Row>
+              );
+            })}
+          </Table>
+        </Flex.Item>
+      </Flex>
+    </Section>
+  );
+};
+
+const CargoRequests = () => {
+  const { act, data } = useBackend<CargoData>();
+  const { requestonly, can_send, can_approve_requests } = data;
+  const requests = data.requests || [];
+
+  return (
+    <Section
+      title="Active Requests"
+      buttons={
+        !requestonly && (
+          <Button
+            icon="times"
+            color="transparent"
+            onClick={() => act('denyall')}
+          >
+            Clear
+          </Button>
+        )
+      }
+    >
+      {requests.length === 0 && <Box color="good">No Requests</Box>}
+      {requests.length > 0 && (
+        <Table>
+          {requests.map((request) => (
+            <Table.Row key={request.id} className="candystripe">
+              <Table.Cell collapsing color="label">
+                #{request.id}
+              </Table.Cell>
+              <Table.Cell>{request.object}</Table.Cell>
+              <Table.Cell>
+                <b>{request.orderer}</b>
+              </Table.Cell>
+              <Table.Cell width="25%">
+                <i>{request.reason}</i>
+              </Table.Cell>
+              <Table.Cell collapsing textAlign="right">
+                {formatMoney(request.cost)} cr
+              </Table.Cell>
+              {(!requestonly || !!can_send) && !!can_approve_requests && (
+                <Table.Cell collapsing>
+                  <Button
+                    icon="check"
+                    color="good"
+                    onClick={() =>
+                      act('approve', {
+                        id: request.id,
+                      })
+                    }
+                  />
+                  <Button
+                    icon="times"
+                    color="bad"
+                    onClick={() =>
+                      act('deny', {
+                        id: request.id,
+                      })
+                    }
+                  />
+                </Table.Cell>
+              )}
+            </Table.Row>
+          ))}
+        </Table>
+      )}
+    </Section>
+  );
+};
+
+const CargoCartButtons = () => {
+  const { act, data } = useBackend<CargoData>();
+  const { requestonly, can_send, can_approve_requests } = data;
+  const cart = data.cart || [];
+  const total = cart.reduce((sum, entry) => sum + entry.cost, 0);
+
+  if (requestonly || !can_send || !can_approve_requests) {
+    return null;
+  }
+
+  return (
+    <>
+      <Box inline mx={1}>
+        {cart.length === 0 && 'Cart is empty'}
+        {cart.length === 1 && '1 item'}
+        {cart.length >= 2 && `${cart.length} items`}{' '}
+        {total > 0 && `(${formatMoney(total)} cr)`}
+      </Box>
+      <Button icon="times" color="transparent" onClick={() => act('clear')}>
+        Clear
+      </Button>
+    </>
+  );
+};
+
+const CargoCart = () => {
+  const { act, data } = useBackend<CargoData>();
+  const { requestonly, away, docked, location, can_send } = data;
+  const cart = data.cart || [];
+
+  return (
+    <Section title="Current Cart" buttons={<CargoCartButtons />}>
+      {cart.length === 0 && <Box color="label">Nothing in cart</Box>}
+      {cart.length > 0 && (
+        <Table>
+          {cart.map((entry) => (
+            <Table.Row key={entry.id} className="candystripe">
+              <Table.Cell collapsing color="label">
+                #{entry.id}
+              </Table.Cell>
+              <Table.Cell>{entry.object}</Table.Cell>
+              <Table.Cell collapsing>
+                {!!entry.paid && <b>[Paid Privately]</b>}
+              </Table.Cell>
+              <Table.Cell collapsing textAlign="right">
+                {formatMoney(entry.cost)} cr
+              </Table.Cell>
+              <Table.Cell collapsing>
+                {!!can_send && (
+                  <Button
+                    icon="minus"
+                    onClick={() =>
+                      act('remove', {
+                        id: entry.id,
+                      })
+                    }
+                  />
+                )}
+              </Table.Cell>
+            </Table.Row>
+          ))}
+        </Table>
+      )}
+      {cart.length > 0 && !requestonly && (
+        <Box mt={2}>
+          {(away && docked && (
+            <Button
+              color="green"
+              style={{
+                lineHeight: '28px',
+                padding: '0 12px',
+              }}
+              onClick={() => act('send')}
+            >
+              Confirm the order
+            </Button>
+          )) || <Box opacity={0.5}>Shuttle in {location}.</Box>}
+        </Box>
+      )}
+    </Section>
+  );
+};
+
+const CargoHelp = () => {
+  return (
+    <>
+      <Section title="MULEbots">
+        MULEbots are slow but loyal delivery bots that will get crates delivered
+        with minimal technician effort required. It is slow, though, and can be
+        tampered with while en route.
+        <br />
+        <b>Setting up a MULEbot is easy:</b>
+        <br />
+        <b>1.</b> Drag the crate you want to deliver next to the MULEbot.
+        <br />
+        <b>2.</b> Drag the crate on top of MULEbot. It should load on.
+        <br />
+        <b>3.</b> Open your PDA.
+        <br />
+        <b>4.</b> Click <i>Delivery Bot Control</i>.
+        <br />
+        <b>5.</b> Click <i>Scan for Active Bots</i>.
+        <br />
+        <b>6.</b> Choose your MULE.
+        <br />
+        <b>7.</b> Click on <i>Destination: (set)</i>.
+        <br />
+        <b>8.</b> Choose a destination and click OK.
+        <br />
+        <b>9.</b> Click <i>Proceed</i>.
+      </Section>
+      <Section title="Disposals Delivery System">
+        In addition to MULEs and hand-deliveries, you can also make use of the
+        disposals mailing system. Note that a break in the disposal piping could
+        cause your package to be lost (this hardly ever happens), so this is not
+        always the most secure ways to deliver something. You can wrap up a
+        piece of paper and mail it the same way if you (or someone at the desk)
+        wants to mail a letter.
+        <br />
+        <b>Using the Disposals Delivery System is even easier:</b>
+        <br />
+        <b>1.</b> Wrap your item/crate in packaging paper.
+        <br />
+        <b>2.</b> Use the destinations tagger to choose where to send it.
+        <br />
+        <b>3.</b> Tag the package.
+        <br />
+        <b>4.</b> Stick it on the conveyor and let the system handle it.
+        <br />
+      </Section>
+      <NoticeBox textAlign="center" info mb={0}>
+        Pondering something not included here? When in doubt, ask the QM!
+      </NoticeBox>
+    </>
+  );
+};
