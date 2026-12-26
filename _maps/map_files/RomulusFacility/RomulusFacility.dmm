@@ -16915,11 +16915,6 @@
 /obj/effect/decal/cleanable/blood/innards,
 /turf/open/floor/mineral/plastitanium,
 /area/ruin/powered)
-"rGo" = (
-/obj/structure/lattice/catwalk,
-/obj/structure/lattice/catwalk,
-/turf/open/floor/plating/asteroid/snow/icemoon,
-/area/icemoon/surface/outdoors)
 "rGp" = (
 /obj/structure/alien/weeds,
 /mob/living/simple_animal/hostile/alien/drone,
@@ -66714,7 +66709,7 @@ vzW
 avQ
 avQ
 aXF
-rGo
+aXF
 aXF
 vzW
 vzW

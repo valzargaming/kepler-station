@@ -403,7 +403,10 @@
 		if (SSstickyban.dbcacheexpire)
 			return SSstickyban.dbcache.Copy()
 
-	return sortList(world.GetConfig("ban"))
+	var/list/bans = world.GetConfig("ban")
+	if(!islist(bans) || !length(bans))
+		return list()
+	return sortList(bans)
 
 
 /proc/get_stickyban_from_ckey(ckey)

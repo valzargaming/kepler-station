@@ -71,7 +71,7 @@ GLOBAL_LIST_EMPTY(explorer_drone_adventures)
 	loaded_adventure.starting_qualities = json_data[ADVENTURE_STARTING_QUALITIES_FIELD]
 	loaded_adventure.deep_scan_description = json_data[ADVENTURE_DEEP_SCAN_DESCRIPTION]
 
-	for(var/list/node_data in json_data[ADVENTURE_TRIGGERS_FIELD])
+	for(var/list/node_data in json_data[ADVENTURE_NODES_FIELD])
 		var/datum/adventure_node/node = try_loading_node(node_data,filename)
 		if(node)
 			if(loaded_adventure.nodes[node.id])
