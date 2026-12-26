@@ -4,6 +4,7 @@
  * @license MIT
  */
 
+import { Component, type ReactNode } from 'react';
 import { Box, NoticeBox, Section } from 'tgui-core/components';
 
 import { useBackend } from './backend';
@@ -12,8 +13,17 @@ import { LoadingScreen } from './interfaces/common/LoadingScreen';
 import { Window } from './layouts';
 
 const requireInterface = require.context('./interfaces');
+const requireLegacyInterface = require.context(
+  './interfaces_legacy',
+  false,
+  /\.(js|jsx|tsx)$/,
+);
 
-const LegacyFallback = () => {
+type LegacyFallbackProps = {
+  error?: Error | null;
+};
+
+const LegacyFallback = ({ error }: LegacyFallbackProps = {}) => {
   const { config, data } = useBackend();
   const rawInterface = config?.interface;
   const name =
@@ -21,10 +31,16 @@ const LegacyFallback = () => {
   return (
     <Window title={name || 'Legacy Interface'} width={560} height={420}>
       <Window.Content scrollable>
-        <NoticeBox info>
-          Interface <b>{name || '(unknown)'}</b> is archived in{' '}
-          <code>interfaces_legacy/</code> and queued for TGUI 5 porting.
-        </NoticeBox>
+        {error ? (
+          <NoticeBox danger>
+            Interface <b>{name || '(unknown)'}</b> encountered a compatibility
+            error: {error.message}
+          </NoticeBox>
+        ) : (
+          <NoticeBox info>
+            Interface <b>{name || '(unknown)'}</b> is not yet available.
+          </NoticeBox>
+        )}
         <Section title="Current Data Payload">
           <Box
             as="pre"
@@ -39,6 +55,30 @@ const LegacyFallback = () => {
     </Window>
   );
 };
+
+class LegacyErrorBoundary extends Component<
+  { name: string; children: ReactNode },
+  { error: Error | null }
+> {
+  state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  componentDidUpdate(prevProps: { name: string }) {
+    if (prevProps.name !== this.props.name && this.state.error) {
+      this.setState({ error: null });
+    }
+  }
+
+  render() {
+    if (this.state.error) {
+      return <LegacyFallback error={this.state.error} />;
+    }
+    return this.props.children;
+  }
+}
 
 const RoutingError = () => {
   const { config } = useBackend();
@@ -112,6 +152,30 @@ export const getRoutedComponent = () => {
     } catch (err) {
       if (err.code !== 'MODULE_NOT_FOUND') {
         throw err;
+      }
+    }
+  }
+  if (!esModule && name) {
+    const legacyPaths = [`./${name}.js`, `./${name}.jsx`, `./${name}.tsx`];
+    for (const legacyPath of legacyPaths) {
+      try {
+        esModule = requireLegacyInterface(legacyPath);
+        if (esModule) {
+          const LegacyComponent = esModule[name];
+          if (!LegacyComponent) {
+            return RoutingError;
+          }
+          const WrappedLegacy = (props: any) => (
+            <LegacyErrorBoundary name={name}>
+              <LegacyComponent {...props} />
+            </LegacyErrorBoundary>
+          );
+          return WrappedLegacy;
+        }
+      } catch (err) {
+        if (err.code !== 'MODULE_NOT_FOUND') {
+          throw err;
+        }
       }
     }
   }
