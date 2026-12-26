@@ -148,6 +148,9 @@
 /obj/item/canvas/proc/generate_proper_overlay()
 	if(icon_generated)
 		return
+	if(!kepler_rust_g_available())
+		log_world("Canvas [src] could not generate PNG overlay: rust_g unavailable.")
+		return
 	var/png_filename = "data/paintings/temp_painting.png"
 	var/result = rustg_dmi_create_png(png_filename,"[width]","[height]",get_data_string())
 	if(result)
@@ -367,6 +370,9 @@
 
 /obj/structure/sign/painting/proc/save_persistent()
 	if(!persistence_id || !current_canvas)
+		return
+	if(!kepler_rust_g_available())
+		log_world("Persistent painting [persistence_id] could not be saved: rust_g unavailable.")
 		return
 	if(sanitize_filename(persistence_id) != persistence_id)
 		stack_trace("Invalid persistence_id - [persistence_id]")
