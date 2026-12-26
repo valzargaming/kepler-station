@@ -35,6 +35,8 @@ jobs:
         run: |
           python3 -m unittest tools/build/test_rigmesh_build_sync.py -v
           python3 tools/build/rigmesh_build_sync.py --dry-run status > /dev/null
+      - name: Run unloaded store gateway offline unit tests
+        run: python3 -m unittest tools/storage/test_unloaded_store_gateway.py -v
 
   compile_linux:
     name: Compile (Linux)
