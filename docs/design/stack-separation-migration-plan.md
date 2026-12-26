@@ -22,7 +22,7 @@ Every path, package, extension, and symbol below was verified against the local 
   - `rigmesh-byond` (`valgorithms/rigmesh-byond`): hermetic DreamMaker build cache, supervised `DreamDaemon` + multi-`DreamSeeker` filming sessions, disconnect auto-retry, and storyboard scheduling.
   - `valzargaming/byond` (`D:\GitHub\byond`): PHP client helper for BYOND server queries.
   - `discord-php/http` (`D:\GitHub\DiscordPHP-Http`): `react/http` + `react/promise` async HTTP client patterns.
-  - `tools/sidecars/reactphp` *(scaffolded in Phase 1A)*: `valzargaming/kepler-sidecars` implementing `proc-db` (`SqliteObjectStore` + `ProcDbHandler`) and `proc-http` (`ProcHttpHandler` with `sink` / `live` modes) on `react/http` + `react/socket` + `PDO` SQLite WAL.
+  - `tools/sidecars/reactphp` *(scaffolded in Phase 1A)*: `valzargaming/kepler-sidecars` implementing `proc-db` (`SqliteObjectStore` + `ProcDbHandler`), `proc-http` (`ProcHttpHandler` with `sink` / `live` modes), `proc-rustg`, and `game-server` on `react/http` + `react/socket` + `PDO` SQLite WAL, orchestrated via `config/sidecars.example.json`, `Kepler\Sidecars\SidecarSupervisor`, and `bin/sidecars.php`.
 
 ### 1.2 Monolithic VM / World / Network Coupling
 - **Runtime:** Single-threaded 32-bit BYOND `516.1694` `DreamDaemon` (`kepler-station/dependencies.sh`, `kepler-station/tgstation.dme`, `Civ13/civ13.dme`) executes DM bytecode, cooperative `sleep`/`spawn` fibers, world turf/atom memory, `/savefile` serialization, client view/HUD rendering, and `world/Topic` (`0x0083`) socket I/O inside one address space.
