@@ -1,0 +1,72 @@
+import { Section } from 'tgui-core/components';
+
+import { useBackend } from '../backend';
+import { Window } from '../layouts';
+
+type StationAlarms = {
+  Fire?: string[];
+  Atmosphere?: string[];
+  Power?: string[];
+};
+
+type StationAlertConsoleData = {
+  alarms?: StationAlarms | never[];
+};
+
+export const StationAlertConsole = () => {
+  return (
+    <Window width={325} height={500}>
+      <Window.Content scrollable>
+        <StationAlertConsoleContent />
+      </Window.Content>
+    </Window>
+  );
+};
+
+export const StationAlertConsoleContent = () => {
+  const { data } = useBackend<StationAlertConsoleData>();
+  const categories: StationAlarms =
+    data.alarms && !Array.isArray(data.alarms) ? data.alarms : {};
+  const fire = categories.Fire || [];
+  const atmos = categories.Atmosphere || [];
+  const power = categories.Power || [];
+
+  return (
+    <>
+      <Section title="Fire Alarms">
+        <ul>
+          {fire.length === 0 && <li className="color-good">Systems Nominal</li>}
+          {fire.map((alert) => (
+            <li key={alert} className="color-average">
+              {alert}
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title="Atmospherics Alarms">
+        <ul>
+          {atmos.length === 0 && (
+            <li className="color-good">Systems Nominal</li>
+          )}
+          {atmos.map((alert) => (
+            <li key={alert} className="color-average">
+              {alert}
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title="Power Alarms">
+        <ul>
+          {power.length === 0 && (
+            <li className="color-good">Systems Nominal</li>
+          )}
+          {power.map((alert) => (
+            <li key={alert} className="color-average">
+              {alert}
+            </li>
+          ))}
+        </ul>
+      </Section>
+    </>
+  );
+};
