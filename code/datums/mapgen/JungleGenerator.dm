@@ -40,7 +40,7 @@
 	var/humidity_seed = rand(0, 50000)
 	var/heat_seed = rand(0, 50000)
 
-	if(!kepler_rust_g_available())
+	if(!core_rust_g_available())
 		return
 	for(var/t in turfs) //Go through all the turfs and generate them
 		var/turf/gen_turf = t

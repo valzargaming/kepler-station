@@ -5,7 +5,7 @@
 	var/list/testmerge = list()
 
 /datum/getrev/New()
-	if(!kepler_rust_g_available())
+	if(!core_rust_g_available())
 		return
 	commit = rustg_git_revparse("HEAD")
 	if(commit)
@@ -18,7 +18,7 @@
 	if(revinfo)
 		commit = revinfo.commit
 		originmastercommit = revinfo.origin_commit
-		date = revinfo.timestamp || (kepler_rust_g_available() ? rustg_git_commit_date(commit) : null)
+		date = revinfo.timestamp || (core_rust_g_available() ? rustg_git_commit_date(commit) : null)
 
 	// goes to DD log and config_error.txt
 	log_world(get_log_message())

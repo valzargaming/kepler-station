@@ -21,7 +21,7 @@
 
 	var/datum/repository/R = repository("kepler_test_repo")
 	TEST_ASSERT(istype(R, /datum/repository), "repository() lazily constructs instance")
-	TEST_ASSERT(!atom_repository().exists("missing_id"), "atom_repository exists() fails closed without lazy_ref")
+	TEST_ASSERT(!atom_repository().exists("missing_id"), "atom_repository exists() fails closed for missing id")
 
 	// 3. chat_translate (core/core/modules/chat/chat_translate.dm)
 	var/marked = chat_translate_mark("hi", TRUE)
@@ -49,7 +49,7 @@
 	req_block.prepare("get", "http://127.0.0.1:1/health")
 	req_block.execute_blocking()
 	var/datum/http_response/resp_block = req_block.into_response()
-	if(!kepler_rust_g_available())
+	if(!core_rust_g_available())
 		TEST_ASSERT(resp_block.errored == TRUE, "http_request execute_blocking fails closed when rust_g unavailable")
 		TEST_ASSERT_EQUAL(resp_block.error, "rust_g unavailable", "http_request records rust_g unavailable")
 		var/datum/http_request/req_async = new
@@ -89,8 +89,8 @@
 	qdel(RS)
 	qdel(T)
 
-	// 7. /datum/kepler_sidecar_http routing, loopback recursion guard, and /datum/http_request integration
-	var/datum/kepler_sidecar_http/SH = kepler_sidecar_http()
+	// 7. /datum/sidecar_http routing, loopback recursion guard, and /datum/http_request integration
+	var/datum/sidecar_http/SH = core_sidecar_http()
 	var/datum/kepler_ut_sidecar_http_transport/HT = new
 	HT.expected_token = "fedcba9876543210fedcba9876543210"
 	SH.disable()

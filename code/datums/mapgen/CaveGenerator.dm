@@ -44,7 +44,7 @@
 
 /datum/map_generator/cave_generator/generate_terrain(list/turfs)
 	. = ..()
-	if(!kepler_rust_g_available())
+	if(!core_rust_g_available())
 		return
 	var/start_time = REALTIMEOFDAY
 	string_gen = rustg_cnoise_generate("[initial_closed_chance]", "[smoothing_iterations]", "[birth_limit]", "[death_limit]", "[world.maxx]", "[world.maxy]") //Generate the raw CA data

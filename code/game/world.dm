@@ -52,7 +52,7 @@ GLOBAL_VAR(restart_counter)
 	load_minors() // Load the list of smol beans. We can't allow kids to play that horrifying mess of a Space Station!
 	var/datum/agent_api/kepler/KAPI = agent_api()
 	if(istype(KAPI))
-		KAPI.load_config_file()
+		KAPI.load_config_file((config && config.directory) ? "[config.directory]/agent-control.txt" : KAPI.config_path)
 
 	//SetupLogs depends on the RoundID, so lets check
 	//DB schema and set RoundID if we can
