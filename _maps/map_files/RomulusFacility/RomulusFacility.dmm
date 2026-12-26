@@ -23561,6 +23561,82 @@
 /obj/structure/cable,
 /turf/open/floor/plasteel/grimy,
 /area/ruin/space/has_grav/hellfactoryoffice)
+"ymh" = (
+/obj/machinery/kepler/reality_anchor,
+/obj/effect/decal/cleanable/dirt,
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layer4{
+	dir = 9
+	},
+/turf/open/floor/plasteel,
+/area/engine/engineering)
+"ymi" = (
+/obj/machinery/kepler/drill_site,
+/turf/open/floor/plating/snowed/icemoon,
+/area/storage/mining)
+"ymj" = (
+/obj/machinery/kepler/dealernet_terminal,
+/obj/effect/turf_decal/tile/purple{
+	dir = 8
+	},
+/turf/open/floor/plasteel,
+/area/storage/mining)
+"ymk" = (
+/obj/machinery/kepler/dealernet_terminal{
+	zone_id = "surface"
+	},
+/turf/open/floor/plasteel,
+/area/ruin/powered)
+"yml" = (
+/obj/machinery/kepler/ferry_console,
+/obj/effect/decal/cleanable/dirt,
+/turf/open/floor/plasteel/dark,
+/area/commons/cryopods)
+"ymm" = (
+/obj/machinery/kepler/nuclear_silo,
+/obj/structure/cable,
+/turf/open/floor/plasteel/dark,
+/area/ai_monitored/security/armory)
+"ymn" = (
+/obj/machinery/kepler/anti_air,
+/turf/open/floor/mineral/plastitanium,
+/area/awaymission/snowdin/post/minipost)
+"ymo" = (
+/obj/machinery/status_display/kepler_stability{
+	pixel_y = 32
+	},
+/obj/structure/cable,
+/turf/open/floor/plasteel,
+/area/hallway/primary/central)
+"ymp" = (
+/obj/machinery/status_display/kepler_stability{
+	dir = 1;
+	pixel_y = -32
+	},
+/obj/structure/cable,
+/turf/open/floor/wood,
+/area/crew_quarters/heads/hop)
+"ymq" = (
+/obj/machinery/status_display/kepler_stability{
+	pixel_y = 32
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layer4{
+	dir = 4
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layer2{
+	dir = 8
+	},
+/turf/open/floor/wood,
+/area/crew_quarters/dorms/barracks)
+"ymr" = (
+/obj/machinery/status_display/kepler_stability{
+	dir = 4;
+	pixel_x = -32
+	},
+/obj/effect/decal/cleanable/dirt,
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layer4,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layer2,
+/turf/open/floor/plasteel/dark,
+/area/security/brig)
 
 (1,1,1) = {"
 bHh
@@ -27719,7 +27795,7 @@ eim
 thh
 swj
 gnj
-pjv
+ymn
 wtj
 bWO
 pXl
@@ -54181,7 +54257,7 @@ kHX
 aeR
 aeR
 aeR
-wZF
+ymq
 qWy
 uXZ
 xzB
@@ -59917,7 +59993,7 @@ vzW
 xUZ
 siZ
 uWC
-rgq
+yml
 bRy
 gIN
 qdE
@@ -63850,7 +63926,7 @@ bhm
 xTE
 rOR
 bhm
-kND
+ymo
 uaC
 qvh
 qxG
@@ -64171,7 +64247,7 @@ vrz
 vrz
 vrz
 vrz
-vrz
+ymi
 vrz
 vrz
 vrz
@@ -64764,7 +64840,7 @@ hJt
 yhK
 bfZ
 fxd
-jGy
+ymh
 bPR
 eoI
 eoI
@@ -65055,7 +65131,7 @@ caD
 nDE
 qDA
 kui
-qDA
+ymr
 uZN
 ouC
 uki
@@ -66260,7 +66336,7 @@ nGJ
 nGJ
 adG
 cUw
-qnn
+ymm
 tSb
 sSG
 uAZ
@@ -66274,7 +66350,7 @@ wJV
 eQX
 kbR
 dtm
-fiI
+ymj
 vbE
 eoI
 eoI
@@ -68051,7 +68127,7 @@ vzW
 vzW
 vzW
 fmR
-jtG
+ymk
 jtG
 jtG
 jtG
@@ -69291,7 +69367,7 @@ cje
 xUX
 ibp
 qaZ
-cwo
+ymp
 pbs
 chU
 bhV
