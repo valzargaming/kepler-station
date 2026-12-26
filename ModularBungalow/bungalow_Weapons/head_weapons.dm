@@ -13,7 +13,7 @@
 	icon_state = "shortie"
 	icon = 'ModularBungalow/zbungalowicons/weapons/shotguns.dmi'
 	fire_delay = 8
-	mag_type = /obj/item/ammo_box/magazine/internal/shot/four
+	mag_type = /obj/item/ammo_box/magazine/internal/shot/shortie
 	can_be_sawn_off = FALSE
 	w_class = WEIGHT_CLASS_NORMAL
 
@@ -31,7 +31,7 @@
 	ammo_type = list(/obj/item/ammo_casing/energy/disabler/hitscan, /obj/item/ammo_casing/energy/laser/scatter/disabler, /obj/item/ammo_casing/energy/laser/scatter/close)
 	ammo_x_offset = 2
 
-/obj/item/ammo_box/magazine/internal/shot/four
+/obj/item/ammo_box/magazine/internal/shot/shortie
 	name = "shotgun internal magazine"
 	ammo_type = /obj/item/ammo_casing/shotgun/beanbag
 	caliber = CALIBER_SHOTGUN

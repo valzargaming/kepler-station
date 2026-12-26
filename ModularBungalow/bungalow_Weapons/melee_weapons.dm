@@ -72,10 +72,10 @@
 	block_chance = 10
 	weight_class_on = WEIGHT_CLASS_NORMAL
 
-/obj/item/melee/classic_baton/telescopic/contractor_baton/get_wait_description()
+/obj/item/melee/classic_baton/telescopic/svet_baton/get_wait_description()
 	return "<span class='danger'>The baton is still charging!</span>"
 
-/obj/item/melee/classic_baton/telescopic/contractor_baton/additional_effects_carbon(mob/living/target, mob/living/user)
+/obj/item/melee/classic_baton/telescopic/svet_baton/additional_effects_carbon(mob/living/target, mob/living/user)
 	target.Jitter(20)
 	target.stuttering += 20
 
@@ -493,13 +493,13 @@
 	desc = "Teleport to the targeted location."
 	icon_icon = 'icons/mob/actions/actions_items.dmi'
 	button_icon_state = "jetboot"
-	var/current_charges = 1
-	var/max_charges = 1
-	var/charge_rate = 250
+	var/current_charges = 3
+	var/max_charges = 3
+	var/charge_rate = 200
 	var/mob/living/carbon/human/holder
 	var/obj/item/dashing_item
 	var/dash_sound = 'sound/magic/blink.ogg'
-	var/recharge_sound = 'sound/magic/charge.ogg'
+	var/recharge_sound = null
 	var/beam_effect = "xbeam"
 	var/phasein = /obj/effect/temp_visual/dir_setting/xdash/phase
 	var/phaseout = /obj/effect/temp_visual/dir_setting/xdash/phase/out
@@ -548,12 +548,6 @@
 		playsound(dashing_item, recharge_sound, 50, TRUE)
 	to_chat(holder, "<span class='notice'>[src] now has [current_charges]/[max_charges] charges.</span>")
 
-/datum/action/innate/xdash
-	current_charges = 3
-	max_charges = 3
-	charge_rate = 200
-	recharge_sound = null
-
 //Captain knife
 /obj/item/kitchen/knife/meteorknife
 	name = "Himmelsuralteisenmesser"
@@ -567,12 +561,6 @@
 	w_class = WEIGHT_CLASS_NORMAL
 	sharpness = SHARP_EDGED
 	block_chance = 20
-
-/obj/item/melee/rapier/hit_reaction(mob/living/carbon/human/owner, atom/movable/hitby, attack_text = "the attack", final_block_chance = 0, damage = 0, attack_type = MELEE_ATTACK)
-	if(attack_type == PROJECTILE_ATTACK)
-		final_block_chance = 0 //Don't bring a sword to a gunfight
-	return ..()
-
 
 //Captain Spear 2
 /obj/item/melee/halberd
