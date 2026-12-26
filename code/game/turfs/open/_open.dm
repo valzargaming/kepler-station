@@ -264,6 +264,8 @@
 
 /turf/open/rad_act(strength)
 	. = ..()
+	if(!air?.gases)
+		return .
 	var/gas_change = FALSE
 	var/list/cached_gases = air.gases
 	if(cached_gases[/datum/gas/oxygen] && cached_gases[/datum/gas/carbon_dioxide])

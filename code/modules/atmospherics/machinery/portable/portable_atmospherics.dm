@@ -164,6 +164,8 @@
 
 /obj/machinery/portable_atmospherics/rad_act(strength)
 	. = ..()
+	if(!air_contents?.gases)
+		return .
 	var/gas_change = FALSE
 	var/list/cached_gases = air_contents.gases
 	if(cached_gases[/datum/gas/oxygen] && cached_gases[/datum/gas/carbon_dioxide])
