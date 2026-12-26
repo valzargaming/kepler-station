@@ -4,8 +4,7 @@
  * @license MIT
  */
 
-import { Component, type ReactNode } from 'react';
-import { Box, NoticeBox, Section } from 'tgui-core/components';
+import { NoticeBox } from 'tgui-core/components';
 
 import { useBackend } from './backend';
 import { useDebug } from './debug';
@@ -13,74 +12,12 @@ import { LoadingScreen } from './interfaces/common/LoadingScreen';
 import { Window } from './layouts';
 
 const requireInterface = require.context('./interfaces');
-const requireLegacyInterface = require.context(
-  './interfaces_legacy',
-  false,
-  /\.(js|jsx|tsx)$/,
-);
 
-type LegacyFallbackProps = {
-  error?: Error | null;
+type RoutingErrorProps = {
+  type: 'notFound' | 'missingExport';
 };
 
-const LegacyFallback = ({ error }: LegacyFallbackProps = {}) => {
-  const { config, data } = useBackend();
-  const rawInterface = config?.interface;
-  const name =
-    typeof rawInterface === 'string' ? rawInterface : rawInterface?.name;
-  return (
-    <Window title={name || 'Legacy Interface'} width={560} height={420}>
-      <Window.Content scrollable>
-        {error ? (
-          <NoticeBox danger>
-            Interface <b>{name || '(unknown)'}</b> encountered a compatibility
-            error: {error.message}
-          </NoticeBox>
-        ) : (
-          <NoticeBox info>
-            Interface <b>{name || '(unknown)'}</b> is not yet available.
-          </NoticeBox>
-        )}
-        <Section title="Current Data Payload">
-          <Box
-            as="pre"
-            fontFamily="monospace"
-            fontSize={0.9}
-            style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
-          >
-            {JSON.stringify(data ?? {}, null, 2)}
-          </Box>
-        </Section>
-      </Window.Content>
-    </Window>
-  );
-};
-
-class LegacyErrorBoundary extends Component<
-  { name: string; children: ReactNode },
-  { error: Error | null }
-> {
-  state: { error: Error | null } = { error: null };
-
-  static getDerivedStateFromError(error: Error) {
-    return { error };
-  }
-
-  componentDidUpdate(prevProps: { name: string }) {
-    if (prevProps.name !== this.props.name && this.state.error) {
-      this.setState({ error: null });
-    }
-  }
-
-  render() {
-    if (this.state.error) {
-      return <LegacyFallback error={this.state.error} />;
-    }
-    return this.props.children;
-  }
-}
-
-const RoutingError = () => {
+const RoutingError = (props: RoutingErrorProps) => {
   const { config } = useBackend();
   const rawInterface = config?.interface;
   const name =
@@ -88,13 +25,24 @@ const RoutingError = () => {
   return (
     <Window title={name || 'Interface'}>
       <Window.Content scrollable>
-        <div>
-          Interface <b>{name}</b> is missing an export.
-        </div>
+        <NoticeBox danger>
+          {props.type === 'notFound' ? (
+            <>
+              Interface <b>{name || '(unknown)'}</b> was not found.
+            </>
+          ) : (
+            <>
+              Interface <b>{name || '(unknown)'}</b> is missing an export.
+            </>
+          )}
+        </NoticeBox>
       </Window.Content>
     </Window>
   );
 };
+
+const RoutingErrorNotFound = () => <RoutingError type="notFound" />;
+const RoutingErrorMissingExport = () => <RoutingError type="missingExport" />;
 
 // Displays an empty Window with scrollable content
 const SuspendedWindow = () => {
@@ -134,7 +82,7 @@ export const getRoutedComponent = () => {
     }
   }
 
-  const rawInterface = (config as any)?.interface;
+  const rawInterface = config?.interface;
   const name =
     typeof rawInterface === 'string' ? rawInterface : rawInterface?.name;
   const interfacePathBuilders = [
@@ -155,36 +103,12 @@ export const getRoutedComponent = () => {
       }
     }
   }
-  if (!esModule && name) {
-    const legacyPaths = [`./${name}.js`, `./${name}.jsx`, `./${name}.tsx`];
-    for (const legacyPath of legacyPaths) {
-      try {
-        esModule = requireLegacyInterface(legacyPath);
-        if (esModule) {
-          const LegacyComponent = esModule[name];
-          if (!LegacyComponent) {
-            return RoutingError;
-          }
-          const WrappedLegacy = (props: any) => (
-            <LegacyErrorBoundary name={name}>
-              <LegacyComponent {...props} />
-            </LegacyErrorBoundary>
-          );
-          return WrappedLegacy;
-        }
-      } catch (err) {
-        if (err.code !== 'MODULE_NOT_FOUND') {
-          throw err;
-        }
-      }
-    }
-  }
-  if (!esModule) {
-    return LegacyFallback;
+  if (!name || !esModule) {
+    return RoutingErrorNotFound;
   }
   const Component = esModule[name];
   if (!Component) {
-    return RoutingError;
+    return RoutingErrorMissingExport;
   }
   return Component;
 };

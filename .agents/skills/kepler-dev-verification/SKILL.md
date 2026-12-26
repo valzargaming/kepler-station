@@ -19,8 +19,8 @@ node .yarn/releases/yarn-4.5.1.cjs tgui:build
 
 - Bundles emit to `tgui/public/` (`tgui.bundle.{js,css}`, `tgui-panel.bundle.{js,css}`, `tgui-say.bundle.{js,css}`). No `NODE_OPTIONS`, `--openssl-legacy-provider`, `node-compat.cjs`, or `tgui_common` bundle is used.
 - `tgui/public/tgui.html` must stay Blink/WebView2-compatible (BYOND 516 aborts `Byond.call()` on legacy Trident-only checks); `window.update` feeds `Byond.subscribe` to match `code/modules/tgui/tgui_window.dm`.
-- `tgui/packages/tgui/routes.tsx` accepts both string `config.interface` (Kepler DM) and object `config.interface.name` (TGUI 5), rendering `LegacyFallback` for unported UIs.
-- Legacy interfaces (213 `.js` + 2 `.tsx`) are archived under `tgui/packages/tgui/interfaces_legacy/` and excluded from `tgui/tsconfig.json`.
+- `tgui/packages/tgui/routes.tsx` accepts both string `config.interface` (Kepler DM) and object `config.interface.name` (TGUI 5), rendering `RoutingError` if an interface or its named export is missing.
+- All 219 interfaces are natively ported to TGUI 5 under `tgui/packages/tgui/interfaces/`; the legacy TGUI 3/4 bridge (`interfaces_legacy/` and `legacyCompat/`) has been retired.
 - `tgui-core` 6.1.5 `Input` uses `onChange={(value) => ...}` (single argument, not `(_e, value)`).
 - `tgfont` assets live under `tgui/packages/tgfont/static/` (not `dist/`).
 

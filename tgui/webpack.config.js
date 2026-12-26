@@ -47,24 +47,6 @@ module.exports = (env = {}, argv) => {
     },
     resolve: {
       extensions: ['.tsx', '.ts', '.js', '.jsx'],
-      alias: {
-        inferno: path.resolve(
-          __dirname,
-          './packages/tgui/legacyCompat/inferno.ts',
-        ),
-        'common/math': 'tgui-core/math',
-        'common/fp': 'tgui-core/fp',
-        'common/uuid': 'tgui-core/uuid',
-        'common/vector': 'tgui-core/vector',
-        'common/string': path.resolve(
-          __dirname,
-          './packages/tgui/legacyCompat/string.ts',
-        ),
-        'common/react': path.resolve(
-          __dirname,
-          './packages/tgui/legacyCompat/react.ts',
-        ),
-      },
     },
     module: {
       rules: [
@@ -134,41 +116,6 @@ module.exports = (env = {}, argv) => {
       new ExtractCssPlugin({
         filename: '[name].bundle.css',
         chunkFilename: '[name].bundle.css',
-      }),
-      new webpack.NormalModuleReplacementPlugin(/.*/, (resource) => {
-        const ctx = (resource.context || '').replace(/\\/g, '/');
-        if (!ctx.includes('/packages/tgui/interfaces_legacy')) {
-          return;
-        }
-        const req = resource.request;
-        if (/^\.\.\/(\.\.\/)?components(\/Grid)?$/.test(req)) {
-          resource.request = path.resolve(
-            __dirname,
-            './packages/tgui/legacyCompat/components.tsx',
-          );
-        } else if (/^\.\.\/(\.\.\/)?backend$/.test(req)) {
-          resource.request = path.resolve(
-            __dirname,
-            './packages/tgui/legacyCompat/backend.ts',
-          );
-        } else if (/^\.\.\/format$/.test(req)) {
-          resource.request = path.resolve(
-            __dirname,
-            './packages/tgui/legacyCompat/format.ts',
-          );
-        } else if (/^\.\.\/\.\.\/common\/math$/.test(req)) {
-          resource.request = 'tgui-core/math';
-        } else if (/^common\/collections$/.test(req)) {
-          resource.request = path.resolve(
-            __dirname,
-            './packages/tgui/legacyCompat/collections.ts',
-          );
-        } else if (req === 'marked') {
-          resource.request = path.resolve(
-            __dirname,
-            './packages/tgui/legacyCompat/marked.ts',
-          );
-        }
       }),
     ],
   };
