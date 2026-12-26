@@ -124,6 +124,8 @@
 			if(isnull(params["item"]))
 				return
 			var/item = text2path(params["item"])
+			if(!ispath(item))
+				return
 			selected_item = item
 			buying = TRUE
 			. = TRUE
@@ -137,11 +139,16 @@
 			if(isnull(selected_item))
 				buying = FALSE
 				return
-			var/datum/market/market = SSblackmarket.markets[viewing_market]
+			var/datum/market/market = viewing_market ? SSblackmarket.markets[viewing_market] : null
+			if(!market)
+				buying = FALSE
+				selected_item = null
+				return
 			market.purchase(selected_item, viewing_category, params["method"], src, usr)
 
 			buying = FALSE
 			selected_item = null
+			. = TRUE
 
 /obj/item/market_uplink/blackmarket
 	name = "\improper Black Market Uplink"

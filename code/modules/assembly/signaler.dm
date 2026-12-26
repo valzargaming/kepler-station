@@ -95,17 +95,21 @@
 			INVOKE_ASYNC(src, .proc/signal)
 			. = TRUE
 		if("freq")
-			frequency = unformat_frequency(params["freq"])
-			frequency = sanitize_frequency(frequency, TRUE)
-			set_frequency(frequency)
+			var/new_frequency = text2num(params["freq"])
+			if(isnull(new_frequency))
+				return
+			new_frequency = sanitize_frequency(unformat_frequency(new_frequency), TRUE)
+			set_frequency(new_frequency)
 			. = TRUE
 		if("code")
-			code = text2num(params["code"])
-			code = round(code)
+			var/new_code = text2num(params["code"])
+			if(isnull(new_code))
+				return
+			code = clamp(round(new_code), 1, 100)
 			. = TRUE
 		if("reset")
 			if(params["reset"] == "freq")
-				frequency = initial(frequency)
+				set_frequency(initial(frequency))
 			else
 				code = initial(code)
 			. = TRUE

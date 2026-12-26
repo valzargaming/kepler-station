@@ -482,6 +482,7 @@
 				return
 			toggle_lock()
 			SStgui.update_uis(src)
+			return TRUE
 		if("Register")
 			if(payments_acc)
 				return
@@ -492,13 +493,15 @@
 				return
 			payments_acc = potential_acc.registered_account
 			playsound(src, 'sound/machines/click.ogg', 20, TRUE)
+			SStgui.update_uis(src)
+			return TRUE
 		if("Adjust")
-			if(!check_access(potential_acc) || potential_acc.registered_account != payments_acc)
+			if(!payments_acc || !potential_acc || !check_access(potential_acc) || potential_acc.registered_account != payments_acc)
 				playsound(src, 'sound/machines/buzz-sigh.ogg', 50, TRUE)
 				return
 
 			var/new_price_input = input(usr,"Set the sale price for this vend-a-tray.","new price",0) as num|null
-			if(isnull(new_price_input) || (payments_acc != potential_acc.registered_account))
+			if(isnull(new_price_input) || QDELETED(potential_acc) || (payments_acc != potential_acc.registered_account))
 				to_chat(usr, "<span class='warning'>[src] rejects your new price.</span>")
 				return
 			if(!usr.canUseTopic(src, BE_CLOSE, FALSE, NO_TK) )
@@ -509,7 +512,6 @@
 			to_chat(usr, "<span class='notice'>The cost is now set to [sale_price].</span>")
 			SStgui.update_uis(src)
 			return TRUE
-	. = TRUE
 /obj/structure/displaycase/forsale/attackby(obj/item/I, mob/living/user, params)
 	if(isidcard(I))
 		//Card Registration

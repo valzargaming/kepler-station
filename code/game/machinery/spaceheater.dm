@@ -207,6 +207,8 @@
 
 	switch(action)
 		if("power")
+			if(!on && !cell)
+				return
 			on = !on
 			mode = HEATER_MODE_STANDBY
 			usr.visible_message("<span class='notice'>[usr] switches [on ? "on" : "off"] \the [src].</span>", "<span class='notice'>You switch [on ? "on" : "off"] \the [src].</span>")
@@ -215,7 +217,12 @@
 				START_PROCESSING(SSmachines, src)
 			. = TRUE
 		if("mode")
-			setMode = params["mode"]
+			if(!panel_open)
+				return
+			var/new_mode = params["mode"]
+			if(!(new_mode in list("auto", HEATER_MODE_HEAT, HEATER_MODE_COOL)))
+				return
+			setMode = new_mode
 			. = TRUE
 		if("target")
 			if(!panel_open)

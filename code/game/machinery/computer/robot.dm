@@ -112,7 +112,9 @@
 					R.logevent("WARN: root privleges granted to PID [num2hex(rand(1,65535), -1)][num2hex(rand(1,65535), -1)].") //random eight digit hex value. Two are used because rand(1,4294967295) throws an error
 		if("killdrone")
 			if(allowed(usr))
-				var/mob/living/simple_animal/drone/D = locate(params["ref"]) in GLOB.mob_list
+				var/mob/living/simple_animal/drone/D = locate(params["ref"]) in GLOB.drones_list
+				if(!istype(D))
+					return
 				if(D.hacked)
 					to_chat(usr, "<span class='danger'>ERROR: [D] is not responding to external commands.</span>")
 				else
@@ -124,3 +126,6 @@
 					s.start()
 					D.visible_message("<span class='danger'>\the [D] self-destructs!</span>")
 					D.gib()
+					. = TRUE
+			else
+				to_chat(usr, "<span class='danger'>Access Denied.</span>")

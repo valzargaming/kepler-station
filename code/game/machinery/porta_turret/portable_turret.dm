@@ -971,6 +971,11 @@ DEFINE_BITFIELD(turret_flags, list(
 	if(.)
 		return
 
+	if(locked && !usr.has_unlimited_silicon_privilege)
+		return
+	if(ailock && issilicon(usr))
+		return
+
 	switch(action)
 		if("lock")
 			if(!usr.has_unlimited_silicon_privilege)

@@ -87,6 +87,8 @@
 		if(!istype(usr.get_active_held_item(), /obj/item/multitool))
 			return
 
+	if(usr)
+		operator = usr
 	var/obj/item/multitool/heldmultitool = get_multitool(operator)
 
 	switch(action)
@@ -121,19 +123,21 @@
 					. = TRUE
 		if("tempfreq")
 			if(params["value"])
-				tempfreq = text2num(params["value"]) * 10
+				var/newfreq = text2num(params["value"])
+				if(newfreq)
+					tempfreq = sanitize_frequency(newfreq * 10, TRUE)
 		if("freq")
-			var/newfreq = tempfreq * 10
+			var/newfreq = round(tempfreq)
 			if(newfreq == FREQ_SYNDICATE)
 				to_chat(operator, "<span class='warning'>Error: Interference preventing filtering frequency: \"[newfreq / 10] GHz\"</span>")
 				playsound(src, 'sound/machines/buzz-sigh.ogg', 50, TRUE)
-			else
-				if(!(newfreq in freq_listening) && newfreq < 10000)
-					freq_listening.Add(newfreq)
-					log_game("[key_name(operator)] added frequency [newfreq] for [src] at [AREACOORD(src)].")
-					. = TRUE
+			else if(!(newfreq in freq_listening) && newfreq >= MIN_FREE_FREQ && newfreq <= MAX_FREE_FREQ)
+				freq_listening.Add(newfreq)
+				log_game("[key_name(operator)] added frequency [newfreq] for [src] at [AREACOORD(src)].")
+				. = TRUE
 		if("delete")
-			freq_listening.Remove(params["value"])
+			var/del_freq = text2num(params["value"])
+			freq_listening.Remove(del_freq)
 			log_game("[key_name(operator)] added removed frequency [params["value"]] for [src] at [AREACOORD(src)].")
 			. = TRUE
 		if("unlink")
@@ -156,11 +160,13 @@
 						log_game("[key_name(operator)] linked [src] for [T] at [AREACOORD(src)].")
 						. = TRUE
 		if("buffer")
-			heldmultitool.buffer = src
-			. = TRUE
+			if(heldmultitool)
+				heldmultitool.buffer = src
+				. = TRUE
 		if("flush")
-			heldmultitool.buffer = null
-			. = TRUE
+			if(heldmultitool)
+				heldmultitool.buffer = null
+				. = TRUE
 
 	add_act(action, params)
 	. = TRUE
@@ -207,6 +213,8 @@
 
 /obj/machinery/telecomms/proc/get_multitool(mob/user)
 	var/obj/item/multitool/P = null
+	if(!user)
+		return null
 	// Let's double check
 	if(!issilicon(user) && istype(user.get_active_held_item(), /obj/item/multitool))
 		P = user.get_active_held_item()

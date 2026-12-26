@@ -110,12 +110,13 @@ GLOBAL_LIST_EMPTY(request_list)
 	var/current_ref_num = params["request"]
 	var/current_app_num = params["applicant"]
 	var/datum/bank_account/request_target
+	active_request = null
 	if(current_ref_num)
 		for(var/datum/station_request/i in GLOB.request_list)
 			if("[i.req_number]" == "[current_ref_num]")
 				active_request = i
 				break
-	if(active_request)
+	if(active_request && current_app_num)
 		for(var/datum/bank_account/j in active_request.applicants)
 			if("[j.account_id]" == "[current_app_num]")
 				request_target = j
@@ -138,16 +139,22 @@ GLOBAL_LIST_EMPTY(request_list)
 			if(!current_user)
 				say("Please swipe a valid ID first.")
 				return TRUE
+			if(!active_request)
+				playsound(src, 'sound/machines/buzz-sigh.ogg', 20, TRUE)
+				return FALSE
 			if(current_user.account_holder == active_request.owner)
 				playsound(src, 'sound/machines/buzz-sigh.ogg', 20, TRUE)
 				return TRUE
+			if(current_user in active_request.applicants)
+				playsound(src, 'sound/machines/buzz-sigh.ogg', 20, TRUE)
+				return FALSE
 			active_request.applicants += list(current_user)
 		if("payApplicant")
-			if(!current_user)
-				return
+			if(!current_user || !active_request || !request_target)
+				return FALSE
 			if(!current_user.has_money(active_request.value) || (current_user.account_holder != active_request.owner))
 				playsound(src, 'sound/machines/buzz-sigh.ogg', 30, TRUE)
-				return
+				return FALSE
 			request_target.transfer_money(current_user, active_request.value)
 			say("Paid out [active_request.value] credits.")
 			return TRUE
@@ -160,11 +167,12 @@ GLOBAL_LIST_EMPTY(request_list)
 			if(!active_request || !current_user)
 				playsound(src, 'sound/machines/buzz-sigh.ogg', 20, TRUE)
 				return FALSE
-			if(active_request?.owner != current_user?.account_holder)
+			if(active_request.owner != current_user.account_holder)
 				playsound(src, 'sound/machines/buzz-sigh.ogg', 20, TRUE)
 				return TRUE
 			say("Deleted current request.")
 			GLOB.request_list.Remove(active_request)
+			active_request = null
 			return TRUE
 		if("bountyVal")
 			bounty_value = text2num(params["bountyval"])
