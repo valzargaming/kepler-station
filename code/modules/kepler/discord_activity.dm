@@ -21,6 +21,7 @@
 #define KEPLER_PLAY_SOUND_AGE 15
 #define KEPLER_PLAY_MENU 40
 #define KEPLER_PLAY_ANSWER 1200
+#define KEPLER_DISCORD_SETUP_WINDOW "kepler_discord_setup"
 
 GLOBAL_LIST_INIT(kepler_discord_blocked_planes, list(
 	BLACKNESS_PLANE,
@@ -91,6 +92,7 @@ GLOBAL_LIST_INIT(kepler_discord_blocked_planes, list(
 	var/list/answers = null // "serial" -> list(value)
 	var/list/open_uis = null // window_id -> /datum/tgui
 	var/list/pages = null // window_id -> list(serial, title, width, height, html, data, data_serial, owner_ref)
+	var/datum/kepler_discord_setup_window/setup_window = null
 
 	// Continuous smooth walk & cooldowns
 	var/walk_dir = 0
@@ -402,11 +404,54 @@ GLOBAL_LIST_INIT(kepler_discord_blocked_planes, list(
 			W.last_screen = null
 			W.busy = TRUE
 			return list("ok" = TRUE, "playing" = 0)
-		if("join", "setup")
+		if("setup")
+			if(("origin" in req) || ("background" in req) || ("faction" in req))
+				var/list/upd = KAPI.update_discord_profile(discord_id, W.ckey, req)
+				if(!upd["ok"])
+					var/err_kind = (upd["error"] == "not_whitelisted") ? "refused" : "bad_args"
+					agent_fail(err_kind, upd["message"] || "Invalid character selection.")
+			KAPI.open_setup_window(W)
 			W.playing = TRUE
 			W.busy = TRUE
 			KAPI.ensure_discord_hud(M)
-			return list("ok" = TRUE, "playing" = 1)
+			return list(
+				"ok" = TRUE,
+				"playing" = 1,
+				"window" = KEPLER_DISCORD_SETUP_WINDOW,
+				"profile" = KAPI.get_discord_profile(discord_id).Copy(),
+			)
+		if("join")
+			if(!isliving(M))
+				agent_fail("refused", "Only living characters can join Airstrip 13.")
+			var/mob/living/LM = M
+			if(("origin" in req) || ("background" in req) || ("faction" in req))
+				var/list/upd = KAPI.update_discord_profile(discord_id, W.ckey, req)
+				if(!upd["ok"])
+					var/err_kind = (upd["error"] == "not_whitelisted") ? "refused" : "bad_args"
+					agent_fail(err_kind, upd["message"] || "Invalid character selection.")
+			var/list/profile = KAPI.get_discord_profile(discord_id)
+			var/list/joined = KAPI.apply_discord_profile_to_mob(LM, profile, W.ckey)
+			if(!joined["ok"])
+				var/jerr = (joined["error"] == "not_whitelisted") ? "refused" : "bad_args"
+				agent_fail(jerr, joined["message"] || "Could not join with that character profile.")
+			KAPI.close_setup_window(W)
+			W.playing = TRUE
+			W.busy = TRUE
+			KAPI.ensure_discord_hud(LM)
+			var/datum/kepler_faction/JF = kepler_factions()[LM.kepler_faction_id]
+			var/datum/kepler_origin/JO = kepler_origins()[LM.kepler_origin_id]
+			var/datum/kepler_background/JB = LM.kepler_background_id ? kepler_backgrounds()[LM.kepler_background_id] : null
+			var/bg_text = JB ? " | Background: [JB.name]" : ""
+			W.push_line("<span class='notice'><b>Deployed to Airstrip 13:</b> [JF ? JF.name : LM.kepler_faction_id] | Origin: [JO ? JO.name : LM.kepler_origin_id][bg_text].</span>")
+			return list(
+				"ok" = TRUE,
+				"playing" = 1,
+				"profile" = profile.Copy(),
+				"faction" = LM.kepler_faction_id,
+				"origin" = LM.kepler_origin_id,
+				"background" = LM.kepler_background_id,
+				"role" = LM.kepler_role_id,
+			)
 		if("commands")
 			return KAPI.build_commands(W, M)
 		if("menu")
@@ -533,13 +578,306 @@ GLOBAL_LIST_INIT(kepler_discord_blocked_planes, list(
 		H.mind.assigned_role = "Soldier"
 	if(!H.getorganslot(ORGAN_SLOT_LUNGS) && H.dna?.species)
 		H.set_species(H.dna.species.type)
-	kepler_assign_character(H, "soldier", KEPLER_ORIGIN_SETTLER, null, FALSE)
+	var/list/profile = get_discord_profile(discord_id)
+	var/list/check = validate_discord_profile(profile, spawn_ckey)
+	if(check["ok"])
+		apply_discord_profile_to_mob(H, profile, spawn_ckey)
+	else
+		kepler_assign_character(H, "soldier", KEPLER_ORIGIN_SETTLER, null, FALSE)
 	H.equipOutfit(/datum/outfit/kepler_trooper)
 	H.update_body()
 	H.regenerate_icons()
 	COMPILE_OVERLAYS(H)
 	H.update_icons()
 	return H
+
+// --- Character Setup Profile & Window -----------------------------------------
+
+/datum/kepler_discord_setup_window
+	var/datum/weakref/watch_ref = null
+
+/datum/kepler_discord_setup_window/New(datum/kepler_discord_watch/W)
+	..()
+	watch_ref = WEAKREF(W)
+
+/datum/kepler_discord_setup_window/Topic(href, list/href_list)
+	var/datum/kepler_discord_watch/W = watch_ref?.resolve()
+	var/datum/agent_api/kepler/KAPI = agent_api()
+	if(!W || !istype(KAPI))
+		return FALSE
+	var/mob/M = W.target_mob()
+	if(!M || QDELETED(M) || usr != M || M.client)
+		return FALSE
+	return KAPI.handle_setup_topic(W, href_list)
+
+/datum/agent_api/kepler/proc/get_discord_profile(discord_id)
+	if(!istext(discord_id) || !length(discord_id))
+		return list(
+			"origin" = KEPLER_ORIGIN_SETTLER,
+			"background" = null,
+			"faction" = KEPLER_FACTION_MAINFRAME_MIL,
+		)
+	LAZYINITLIST(discord_profiles)
+	var/list/profile = discord_profiles[discord_id]
+	if(!islist(profile))
+		profile = list(
+			"origin" = KEPLER_ORIGIN_SETTLER,
+			"background" = null,
+			"faction" = KEPLER_FACTION_MAINFRAME_MIL,
+		)
+		discord_profiles[discord_id] = profile
+	return profile
+
+/datum/agent_api/kepler/proc/validate_discord_profile(list/profile, target_ckey)
+	if(!islist(profile))
+		return list("ok" = FALSE, "error" = "bad_profile", "message" = "Invalid character profile.")
+	var/origin_id = profile["origin"]
+	if(!(origin_id in kepler_origins()))
+		return list("ok" = FALSE, "error" = "unknown_origin", "message" = "Unknown origin selected.")
+	var/background_id = profile["background"]
+	if(background_id && !(background_id in kepler_backgrounds()))
+		return list("ok" = FALSE, "error" = "unknown_background", "message" = "Unknown background selected.")
+	var/faction_id = profile["faction"]
+	var/datum/kepler_faction/F = kepler_factions()[faction_id]
+	if(!F)
+		return list("ok" = FALSE, "error" = "unknown_faction", "message" = "Unknown faction selected.")
+	if(F.whitelisted)
+		var/wl_tag = kepler_faction_whitelist_tag(faction_id)
+		if(!kepler_role_whitelisted(target_ckey, wl_tag))
+			return list(
+				"ok" = FALSE,
+				"error" = "not_whitelisted",
+				"message" = "[F.name] requires a [wl_tag] whitelist.",
+			)
+	return list("ok" = TRUE)
+
+/datum/agent_api/kepler/proc/update_discord_profile(discord_id, target_ckey, list/req)
+	var/list/current = get_discord_profile(discord_id)
+	var/list/candidate = current.Copy()
+	if("origin" in req)
+		var/new_origin = req["origin"]
+		if(!istext(new_origin) || !(new_origin in kepler_origins()))
+			return list("ok" = FALSE, "error" = "unknown_origin", "message" = "Unknown origin selected.")
+		candidate["origin"] = new_origin
+	if("background" in req)
+		var/new_bg = req["background"]
+		if(isnull(new_bg) || new_bg == "" || new_bg == "none")
+			candidate["background"] = null
+		else if(!istext(new_bg) || !(new_bg in kepler_backgrounds()))
+			return list("ok" = FALSE, "error" = "unknown_background", "message" = "Unknown background selected.")
+		else
+			candidate["background"] = new_bg
+	if("faction" in req)
+		var/new_faction = req["faction"]
+		if(!istext(new_faction) || !(new_faction in kepler_factions()))
+			return list("ok" = FALSE, "error" = "unknown_faction", "message" = "Unknown faction selected.")
+		candidate["faction"] = new_faction
+	var/list/check = validate_discord_profile(candidate, target_ckey)
+	if(!check["ok"])
+		return check
+	current["origin"] = candidate["origin"]
+	current["background"] = candidate["background"]
+	current["faction"] = candidate["faction"]
+	return list("ok" = TRUE, "profile" = current.Copy())
+
+/datum/agent_api/kepler/proc/apply_discord_profile_to_mob(mob/living/M, list/profile, target_ckey)
+	var/list/check = validate_discord_profile(profile, target_ckey)
+	if(!check["ok"])
+		return check
+	var/list/applied = kepler_apply_profile(M, profile["faction"], profile["origin"], profile["background"], TRUE, target_ckey)
+	if(!applied["ok"])
+		return list(
+			"ok" = FALSE,
+			"error" = applied["error"],
+			"message" = (applied["error"] == "not_whitelisted") ? "Faction requires whitelist authorization." : "Could not apply character profile.",
+		)
+	M.kepler_role_id = kepler_default_role_for_faction(profile["faction"])
+	return list(
+		"ok" = TRUE,
+		"faction_id" = M.kepler_faction_id,
+		"origin_id" = M.kepler_origin_id,
+		"background_id" = M.kepler_background_id,
+		"role_id" = M.kepler_role_id,
+	)
+
+/proc/_kepler_format_skill_mods(list/mods)
+	if(!islist(mods) || !mods.len)
+		return "None"
+	var/list/parts = list()
+	for(var/skill_id in mods)
+		var/delta = mods[skill_id]
+		var/sign = (delta > 0) ? "+" : ""
+		parts += "[html_encode(skill_id)] [sign][delta]"
+	return jointext(parts, ", ")
+
+/datum/agent_api/kepler/proc/build_setup_window_html(datum/kepler_discord_watch/W)
+	if(!W.setup_window)
+		W.setup_window = new(W)
+	var/src_ref = REF(W.setup_window)
+	var/list/profile = get_discord_profile(W.discord_id)
+	var/cur_origin = profile["origin"]
+	var/cur_bg = profile["background"]
+	var/cur_faction = profile["faction"]
+	var/list/html = list()
+	html += "<!DOCTYPE html><html><head><meta charset='utf-8'><title>KSCC13 Character Setup</title>"
+	html += "<style>"
+	html += "body{background:#12161c;color:#e6edf3;font-family:sans-serif;font-size:13px;margin:12px;}"
+	html += "h2{font-size:15px;margin:0 0 8px 0;color:#7cc4fa;}"
+	html += "h3{font-size:13px;margin:12px 0 6px 0;color:#cbd5e1;border-bottom:1px solid #2b3440;padding-bottom:3px;}"
+	html += ".item{background:#1b222c;border:1px solid #2b3440;border-radius:4px;padding:6px 8px;margin-bottom:5px;}"
+	html += ".item.sel{border-color:#58a6ff;background:#1f2d3d;}"
+	html += ".item.locked{opacity:0.75;border-color:#6b4423;}"
+	html += ".meta{color:#9aa7b8;font-size:11px;margin-top:2px;}"
+	html += ".badge{display:inline-block;padding:1px 5px;border-radius:3px;font-size:10px;margin-left:6px;}"
+	html += ".b-sel{background:#1f6feb;color:#fff;}"
+	html += ".b-wl{background:#9e6a03;color:#fff;}"
+	html += "a.btn{display:inline-block;background:#2d3748;color:#e6edf3;text-decoration:none;padding:3px 8px;border-radius:3px;font-size:12px;margin-top:4px;border:1px solid #4a5568;}"
+	html += "a.btn-join{display:block;text-align:center;background:#238636;border-color:#2ea043;color:#fff;font-weight:bold;padding:8px;margin-top:12px;font-size:14px;}"
+	html += "</style></head><body>"
+	html += "<h2>KSCC13 Character Setup</h2>"
+
+	html += "<h3>Origin</h3>"
+	var/list/origins = kepler_origins()
+	for(var/oid in origins)
+		var/datum/kepler_origin/O = origins[oid]
+		var/sel = (cur_origin == oid)
+		html += "<div class='item[sel ? " sel" : ""]'>"
+		html += "<b>[html_encode(O.name)]</b>"
+		if(sel)
+			html += "<span class='badge b-sel'>Selected</span>"
+		html += "<div class='meta'>[html_encode(O.desc)]</div>"
+		html += "<div class='meta'>Skills: [_kepler_format_skill_mods(O.skill_mods)]</div>"
+		html += "<a class='btn' href='byond://?src=[src_ref]&amp;set_origin=[url_encode(oid)]'>[sel ? "Selected" : "Select [html_encode(O.name)]"]</a>"
+		html += "</div>"
+
+	html += "<h3>Background (Optional)</h3>"
+	var/no_bg_sel = !cur_bg
+	html += "<div class='item[no_bg_sel ? " sel" : ""]'>"
+	html += "<b>None</b>"
+	if(no_bg_sel)
+		html += "<span class='badge b-sel'>Selected</span>"
+	html += "<div class='meta'>Standard service record with no caste modifiers.</div>"
+	html += "<a class='btn' href='byond://?src=[src_ref]&amp;set_background=none'>[no_bg_sel ? "Selected" : "Select None"]</a>"
+	html += "</div>"
+	var/list/backgrounds = kepler_backgrounds()
+	for(var/bid in backgrounds)
+		var/datum/kepler_background/B = backgrounds[bid]
+		var/sel = (cur_bg == bid)
+		var/list/mults = list()
+		if(B.melee_mult != 1.0)
+			mults += "Melee x[B.melee_mult]"
+		if(B.flammable_mult != 1.0)
+			mults += "Flammable x[B.flammable_mult]"
+		var/mult_text = mults.len ? " | [jointext(mults, ", ")]" : ""
+		html += "<div class='item[sel ? " sel" : ""]'>"
+		html += "<b>[html_encode(B.name)]</b> <span class='meta'>([html_encode(bid)])</span>"
+		if(sel)
+			html += "<span class='badge b-sel'>Selected</span>"
+		html += "<div class='meta'>[html_encode(B.desc)]</div>"
+		html += "<div class='meta'>Skills: [_kepler_format_skill_mods(B.skill_mods)][mult_text]</div>"
+		html += "<a class='btn' href='byond://?src=[src_ref]&amp;set_background=[url_encode(bid)]'>[sel ? "Selected" : "Select [html_encode(bid)]"]</a>"
+		html += "</div>"
+
+	html += "<h3>Faction</h3>"
+	var/list/factions = kepler_factions()
+	for(var/fid in factions)
+		var/datum/kepler_faction/F = factions[fid]
+		var/sel = (cur_faction == fid)
+		var/wl_tag = kepler_faction_whitelist_tag(fid)
+		var/authorized = !F.whitelisted || kepler_role_whitelisted(W.ckey, wl_tag)
+		html += "<div class='item[sel ? " sel" : ""][!authorized ? " locked" : ""]'>"
+		html += "<b>[html_encode(F.name)]</b> <span class='meta'>([html_encode(F.short_name)])</span>"
+		if(sel)
+			html += "<span class='badge b-sel'>Selected</span>"
+		if(F.whitelisted)
+			html += "<span class='badge b-wl'>Whitelisted</span>"
+		html += "<div class='meta'>[html_encode(F.desc)]</div>"
+		if(!authorized)
+			html += "<div class='meta'>Locked: requires [html_encode(wl_tag)] whitelist.</div>"
+		html += "<a class='btn' href='byond://?src=[src_ref]&amp;set_faction=[url_encode(fid)]'>[sel ? "Selected" : (authorized ? "Select [html_encode(F.short_name)]" : "Whitelist Required")]</a>"
+		html += "</div>"
+
+	html += "<a class='btn btn-join' href='byond://?src=[src_ref]&amp;action=join'>Join Airstrip 13</a>"
+	html += "</body></html>"
+	return jointext(html, "\n")
+
+/datum/agent_api/kepler/proc/open_setup_window(datum/kepler_discord_watch/W)
+	if(!W)
+		return FALSE
+	var/html = build_setup_window_html(W)
+	LAZYINITLIST(W.pages)
+	W.pages[KEPLER_DISCORD_SETUP_WINDOW] = list(
+		++W.serial,
+		"KSCC13 Character Setup",
+		560,
+		520,
+		html,
+		null,
+		0,
+		REF(W.setup_window),
+	)
+	W.busy = TRUE
+	return TRUE
+
+/datum/agent_api/kepler/proc/close_setup_window(datum/kepler_discord_watch/W)
+	if(!W || !W.pages || !(KEPLER_DISCORD_SETUP_WINDOW in W.pages))
+		return FALSE
+	W.pages -= KEPLER_DISCORD_SETUP_WINDOW
+	W.serial++
+	W.busy = TRUE
+	return TRUE
+
+/datum/agent_api/kepler/proc/handle_setup_topic(datum/kepler_discord_watch/W, list/params)
+	if(!W || !islist(params))
+		return FALSE
+	var/mob/M = W.target_mob()
+	if(!M || QDELETED(M))
+		return FALSE
+	if("set_origin" in params)
+		var/list/res = update_discord_profile(W.discord_id, W.ckey, list("origin" = params["set_origin"]))
+		if(!res["ok"])
+			W.push_line("<span class='warning'>[html_encode(res["message"] || "Invalid origin.")]</span>")
+			open_setup_window(W)
+			return FALSE
+		open_setup_window(W)
+		return TRUE
+	if("set_background" in params)
+		var/list/res = update_discord_profile(W.discord_id, W.ckey, list("background" = params["set_background"]))
+		if(!res["ok"])
+			W.push_line("<span class='warning'>[html_encode(res["message"] || "Invalid background.")]</span>")
+			open_setup_window(W)
+			return FALSE
+		open_setup_window(W)
+		return TRUE
+	if("set_faction" in params)
+		var/list/res = update_discord_profile(W.discord_id, W.ckey, list("faction" = params["set_faction"]))
+		if(!res["ok"])
+			W.push_line("<span class='warning'>[html_encode(res["message"] || "Faction selection rejected.")]</span>")
+			open_setup_window(W)
+			return FALSE
+		open_setup_window(W)
+		return TRUE
+	if(params["action"] == "join")
+		var/mob/living/LM = M
+		if(!istype(LM))
+			return FALSE
+		var/list/profile = get_discord_profile(W.discord_id)
+		var/list/joined = apply_discord_profile_to_mob(LM, profile, W.ckey)
+		if(!joined["ok"])
+			W.push_line("<span class='warning'>[html_encode(joined["message"] || "Could not join with that profile.")]</span>")
+			open_setup_window(W)
+			return FALSE
+		close_setup_window(W)
+		W.playing = TRUE
+		W.busy = TRUE
+		ensure_discord_hud(LM)
+		var/datum/kepler_faction/JF = kepler_factions()[LM.kepler_faction_id]
+		var/datum/kepler_origin/JO = kepler_origins()[LM.kepler_origin_id]
+		var/datum/kepler_background/JB = LM.kepler_background_id ? kepler_backgrounds()[LM.kepler_background_id] : null
+		var/bg_text = JB ? " | Background: [JB.name]" : ""
+		W.push_line("<span class='notice'><b>Deployed to Airstrip 13:</b> [JF ? JF.name : LM.kepler_faction_id] | Origin: [JO ? JO.name : LM.kepler_origin_id][bg_text].</span>")
+		return TRUE
+	return FALSE
 
 /datum/agent_api/kepler/proc/get_or_create_watch(discord_id, linked_ckey, mob/M, requested_id, start_playing = FALSE)
 	LAZYINITLIST(watches)
@@ -1168,6 +1506,7 @@ GLOBAL_LIST_INIT(kepler_discord_blocked_planes, list(
 	var/list/tabs = list(
 		"Kepler" = list(
 			"status" = "Sociostatic Status",
+			"setup" = "Character Setup",
 			"look" = "Look Around",
 			"respawn" = "Redeploy at Outpost",
 		),
@@ -1507,6 +1846,9 @@ GLOBAL_LIST_INIT(kepler_discord_blocked_planes, list(
 			if(SSsociostatic)
 				W.push_line("<span class='notice'><b>Sociostatic Stability:</b> [SSsociostatic.stat_summary()]</span>")
 			return TRUE
+		if("setup")
+			open_setup_window(W)
+			return TRUE
 		if("look")
 			W.push_line("<span class='notice'>Location: [get_area(M) || "Unknown"] ([M.x],[M.y],[M.z])</span>")
 			return TRUE
@@ -1637,8 +1979,10 @@ GLOBAL_LIST_INIT(kepler_discord_blocked_planes, list(
 		return FALSE
 	var/old_usr = usr
 	usr = M
-	D.Topic(qs, params)
+	var/topic_res = D.Topic(qs, params)
 	usr = old_usr
+	if(istype(D, /datum/kepler_discord_setup_window))
+		return topic_res ? TRUE : FALSE
 	return TRUE
 
 // --- Global Hooks (Chat, Sound, TGUI) -----------------------------------------
@@ -1857,3 +2201,4 @@ GLOBAL_LIST_INIT(kepler_discord_blocked_planes, list(
 #undef KEPLER_PLAY_SOUND_AGE
 #undef KEPLER_PLAY_MENU
 #undef KEPLER_PLAY_ANSWER
+#undef KEPLER_DISCORD_SETUP_WINDOW

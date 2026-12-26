@@ -9,6 +9,7 @@
 	var/config_path = "config/agent-control.txt"
 	var/tmp/list/watches = null
 	var/tmp/watch_seq = 0
+	var/tmp/list/discord_profiles = null
 	var/tmp/list/kepler_rate_window = null
 	var/tmp/list/kepler_rate_count = null
 
