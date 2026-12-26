@@ -97,10 +97,12 @@
 	. = ..()
 	if(.)
 		return
+	if(action == "eject")
+		eject(usr)
+		return TRUE
+	if(!program)
+		return FALSE
 	switch(action)
-		if("eject")
-			eject(usr)
-			. = TRUE
 		if("toggle_active")
 			playsound(src, "terminal_type", 25, FALSE)
 			program.activated = !program.activated //we don't use the activation procs since we aren't in a mob
@@ -108,6 +110,8 @@
 			. = TRUE
 		if("set_code")
 			var/new_code = text2num(params["code"])
+			if(isnull(new_code))
+				return FALSE
 			playsound(src, "terminal_type", 25, FALSE)
 			var/target_code = params["target_code"]
 			switch(target_code)

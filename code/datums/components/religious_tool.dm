@@ -74,9 +74,9 @@
 	return COMPONENT_NO_AFTERATTACK
 
 /datum/component/religious_tool/ui_state(mob/user)
-	if(!iscarbon(usr))
+	if(!iscarbon(user))
 		return GLOB.never_state
-	var/mob/living/carbon/carbon = usr
+	var/mob/living/carbon/carbon = user
 	if(!carbon.is_holding_item_of_type(catalyst_type))
 		return GLOB.never_state
 	return GLOB.default_state
@@ -109,27 +109,40 @@
 
 /datum/component/religious_tool/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
+	if(.)
+		return
 	switch(action)
 		if("sect_select")
-			select_sect(usr, params["path"])
+			if(!(operation_flags & RELIGION_TOOL_SECTSELECT))
+				return FALSE
+			return select_sect(usr, params["path"])
 		if("perform_rite")
-			perform_rite(usr, params["path"])
-		else
-			to_chat(world, action)
+			if(!(operation_flags & RELIGION_TOOL_INVOKE))
+				return FALSE
+			return perform_rite(usr, params["path"])
 
 
 /// Select the sect, called from [/datum/component/religious_tool/proc/AttemptActions]
 /datum/component/religious_tool/proc/select_sect(mob/living/user, path)
-	if(user.mind.holy_role != HOLY_ROLE_HIGHPRIEST)
-		to_chat(user, "<span class='warning'>You are not the high priest, and therefore cannot select a religious sect.")
-		return
+	if(!user?.mind || user.mind.holy_role != HOLY_ROLE_HIGHPRIEST)
+		to_chat(user, "<span class='warning'>You are not the high priest, and therefore cannot select a religious sect.</span>")
+		return FALSE
 	if(!user.canUseTopic(parent, BE_CLOSE, FALSE, NO_TK))
 		to_chat(user,"<span class='warning'>You cannot select a sect at this time.</span>")
-		return
+		return FALSE
 
 	if(GLOB.religious_sect)
-		return
-	GLOB.religious_sect = new path()
+		return FALSE
+	var/datum/religion_sect/sect_path = ispath(path) ? path : text2path(path)
+	if(!ispath(sect_path, /datum/religion_sect) || sect_path == /datum/religion_sect)
+		return FALSE
+	var/list/available_paths = list()
+	for(var/list/sect_data in generate_available_sects(user))
+		available_paths += sect_data["path"]
+	if(!(sect_path in available_paths))
+		return FALSE
+
+	GLOB.religious_sect = new sect_path()
 	for(var/i in GLOB.player_list)
 		if(!isliving(i))
 			continue
@@ -138,26 +151,33 @@
 			continue
 		GLOB.religious_sect.on_conversion(am_i_holy_living)
 	easy_access_sect = GLOB.religious_sect
-	after_sect_select_cb.Invoke()
+	after_sect_select_cb?.Invoke()
+	return TRUE
 
 /// Perform the rite, called from [/datum/component/religious_tool/proc/AttemptActions]
 /datum/component/religious_tool/proc/perform_rite(mob/living/user, path)
-	if(user.mind.holy_role == HOLY_ROLE_DEACON)
-		to_chat(user, "<span class='warning'>You are merely a deacon of [GLOB.deity], and therefore cannot perform rites.")
-		return
+	if(!easy_access_sect && !SetGlobalToLocal())
+		return FALSE
+	if(!user?.mind || user.mind.holy_role == HOLY_ROLE_DEACON)
+		to_chat(user, "<span class='warning'>You are merely a deacon of [GLOB.deity], and therefore cannot perform rites.</span>")
+		return FALSE
 	if(performing_rite)
-		to_chat(user, "<span class='notice'>There is a rite currently being performed here already.")
-		return
+		to_chat(user, "<span class='notice'>There is a rite currently being performed here already.</span>")
+		return FALSE
 	if(!user.canUseTopic(parent, BE_CLOSE, FALSE, NO_TK))
 		to_chat(user,"<span class='warning'>You are not close enough to perform the rite.</span>")
-		return
-	performing_rite = new path(parent)
+		return FALSE
+	var/datum/religion_rites/rite_path = ispath(path) ? path : text2path(path)
+	if(!ispath(rite_path, /datum/religion_rites) || !(rite_path in easy_access_sect.rites_list))
+		return FALSE
+	performing_rite = new rite_path(parent)
 	if(!performing_rite.perform_rite(user, parent))
 		QDEL_NULL(performing_rite)
 	else
 		performing_rite.invoke_effect(user, parent)
 		easy_access_sect.adjust_favor(-performing_rite.favor_cost)
 		QDEL_NULL(performing_rite)
+	return TRUE
 
 /**
  * Generates a list of available sects to the user. Intended to support custom-availability sects.
@@ -167,12 +187,12 @@
 	var/human_highpriest = ishuman(user)
 	var/mob/living/carbon/human/highpriest = user
 	for(var/path in subtypesof(/datum/religion_sect))
-		if(human_highpriest && initial(easy_access_sect.invalidating_qualities))
+		var/datum/religion_sect/not_a_real_instance_rs = path
+		if(human_highpriest && initial(not_a_real_instance_rs.invalidating_qualities))
 			var/datum/species/highpriest_species = highpriest.dna.species
-			if(initial(easy_access_sect.invalidating_qualities) in highpriest_species.inherent_traits)
+			if(initial(not_a_real_instance_rs.invalidating_qualities) in highpriest_species.inherent_traits)
 				continue
 		var/list/sect = list()
-		var/datum/religion_sect/not_a_real_instance_rs = path
 		sect["name"] = initial(not_a_real_instance_rs.name)
 		sect["desc"] = initial(not_a_real_instance_rs.desc)
 		sect["alignment"] = initial(not_a_real_instance_rs.alignment)
@@ -195,7 +215,7 @@
 		rite["desc"] = initial(rite_type.desc)
 		var/cost = initial(rite_type.favor_cost)
 		rite["favor"] = cost
-		rite["can_cast"] = cost > easy_access_sect.favor
+		rite["can_cast"] = easy_access_sect.favor >= cost
 		rite["path"] = path
 		rites_to_pick += list(rite)
 	return rites_to_pick
@@ -237,5 +257,5 @@
 
 	if(operation_flags & RELIGION_TOOL_SACRIFICE)//this can be moved around if things change but usually no rites == no sacrifice
 		examine_list += "<span class='notice'>Desired items can be used on this to increase favor.</span>"
-	if(easy_access_sect.rites_list && operation_flags & RELIGION_TOOL_INVOKE)
+	if(easy_access_sect?.rites_list && (operation_flags & RELIGION_TOOL_INVOKE))
 		examine_list += "<span class='notice'>You can invoke rites from this.</span>"

@@ -172,11 +172,17 @@
 			eject(usr)
 			. = TRUE
 		if("set_view")
-			current_view = text2num(params["view"])
+			var/new_view = text2num(params["view"])
+			if(!isnum(new_view))
+				return FALSE
+			current_view = round(new_view)
 			. = TRUE
 		if("update_new_backup_value")
 			var/backup_value = text2num(params["value"])
-			new_backup_id = backup_value
+			if(isnull(backup_value))
+				return FALSE
+			new_backup_id = clamp(round(backup_value, 1), 1, 100)
+			. = TRUE
 		if("create_backup")
 			var/cloud_id = new_backup_id
 			if(!isnull(cloud_id))
@@ -188,13 +194,14 @@
 			var/datum/nanite_cloud_backup/backup = get_backup(current_view)
 			if(backup)
 				playsound(src, 'sound/machines/terminal_prompt.ogg', 50, FALSE)
-				qdel(backup)
 				investigate_log("[key_name(usr)] deleted the nanite cloud backup #[current_view]", INVESTIGATE_NANITES)
+				qdel(backup)
+				current_view = 0
 			. = TRUE
 		if("upload_program")
 			if(disk?.program)
 				var/datum/nanite_cloud_backup/backup = get_backup(current_view)
-				if(backup)
+				if(backup?.nanites)
 					playsound(src, 'sound/machines/terminal_prompt.ogg', 50, FALSE)
 					var/datum/component/nanites/nanites = backup.nanites
 					nanites.add_program(null, disk.program.copy())
@@ -202,47 +209,67 @@
 			. = TRUE
 		if("remove_program")
 			var/datum/nanite_cloud_backup/backup = get_backup(current_view)
-			if(backup)
-				playsound(src, 'sound/machines/terminal_prompt.ogg', 50, FALSE)
-				var/datum/component/nanites/nanites = backup.nanites
-				var/datum/nanite_program/P = nanites.programs[text2num(params["program_id"])]
-				investigate_log("[key_name(usr)] deleted program [P.name] from cloud #[current_view]", INVESTIGATE_NANITES)
-				qdel(P)
+			var/datum/component/nanites/nanites = backup?.nanites
+			var/program_id = text2num(params["program_id"])
+			if(!nanites || !isnum(program_id) || !ISINTEGER(program_id) || program_id < 1 || program_id > length(nanites.programs))
+				return FALSE
+			var/datum/nanite_program/P = nanites.programs[program_id]
+			if(!P)
+				return FALSE
+			playsound(src, 'sound/machines/terminal_prompt.ogg', 50, FALSE)
+			investigate_log("[key_name(usr)] deleted program [P.name] from cloud #[current_view]", INVESTIGATE_NANITES)
+			qdel(P)
 			. = TRUE
 		if("add_rule")
-			if(disk && disk.program && istype(disk.program, /datum/nanite_program/sensor))
-				var/datum/nanite_program/sensor/rule_template = disk.program
-				if(!rule_template.can_rule)
-					return
-				var/datum/nanite_cloud_backup/backup = get_backup(current_view)
-				if(backup)
-					playsound(src, 'sound/machines/terminal_prompt.ogg', 50, 0)
-					var/datum/component/nanites/nanites = backup.nanites
-					var/datum/nanite_program/P = nanites.programs[text2num(params["program_id"])]
-					var/datum/nanite_rule/rule = rule_template.make_rule(P)
-
-					investigate_log("[key_name(usr)] added rule [rule.display()] to program [P.name] in cloud #[current_view]", INVESTIGATE_NANITES)
+			if(!disk || !disk.program || !istype(disk.program, /datum/nanite_program/sensor))
+				return FALSE
+			var/datum/nanite_program/sensor/rule_template = disk.program
+			if(!rule_template.can_rule)
+				return FALSE
+			var/datum/nanite_cloud_backup/backup = get_backup(current_view)
+			var/datum/component/nanites/nanites = backup?.nanites
+			var/program_id = text2num(params["program_id"])
+			if(!nanites || !isnum(program_id) || !ISINTEGER(program_id) || program_id < 1 || program_id > length(nanites.programs))
+				return FALSE
+			var/datum/nanite_program/P = nanites.programs[program_id]
+			if(!P)
+				return FALSE
+			playsound(src, 'sound/machines/terminal_prompt.ogg', 50, 0)
+			var/datum/nanite_rule/rule = rule_template.make_rule(P)
+			if(!rule)
+				return FALSE
+			investigate_log("[key_name(usr)] added rule [rule.display()] to program [P.name] in cloud #[current_view]", INVESTIGATE_NANITES)
 			. = TRUE
 		if("remove_rule")
 			var/datum/nanite_cloud_backup/backup = get_backup(current_view)
-			if(backup)
-				playsound(src, 'sound/machines/terminal_prompt.ogg', 50, 0)
-				var/datum/component/nanites/nanites = backup.nanites
-				var/datum/nanite_program/P = nanites.programs[text2num(params["program_id"])]
-				var/datum/nanite_rule/rule = P.rules[text2num(params["rule_id"])]
-				rule.remove()
-
-				investigate_log("[key_name(usr)] removed rule [rule.display()] from program [P.name] in cloud #[current_view]", INVESTIGATE_NANITES)
+			var/datum/component/nanites/nanites = backup?.nanites
+			var/program_id = text2num(params["program_id"])
+			var/rule_id = text2num(params["rule_id"])
+			if(!nanites || !isnum(program_id) || !ISINTEGER(program_id) || program_id < 1 || program_id > length(nanites.programs))
+				return FALSE
+			var/datum/nanite_program/P = nanites.programs[program_id]
+			if(!P || !isnum(rule_id) || !ISINTEGER(rule_id) || rule_id < 1 || rule_id > length(P.rules))
+				return FALSE
+			var/datum/nanite_rule/rule = P.rules[rule_id]
+			if(!rule)
+				return FALSE
+			playsound(src, 'sound/machines/terminal_prompt.ogg', 50, 0)
+			rule.remove()
+			investigate_log("[key_name(usr)] removed rule [rule.display()] from program [P.name] in cloud #[current_view]", INVESTIGATE_NANITES)
 			. = TRUE
 		if("toggle_rule_logic")
 			var/datum/nanite_cloud_backup/backup = get_backup(current_view)
-			if(backup)
-				playsound(src, 'sound/machines/terminal_prompt.ogg', 50, FALSE)
-				var/datum/component/nanites/nanites = backup.nanites
-				var/datum/nanite_program/P = nanites.programs[text2num(params["program_id"])]
-				P.all_rules_required = !P.all_rules_required
-				investigate_log("[key_name(usr)] edited rule logic for program [P.name] into [P.all_rules_required ? "All" : "Any"] in cloud #[current_view]", INVESTIGATE_NANITES)
-				. = TRUE
+			var/datum/component/nanites/nanites = backup?.nanites
+			var/program_id = text2num(params["program_id"])
+			if(!nanites || !isnum(program_id) || !ISINTEGER(program_id) || program_id < 1 || program_id > length(nanites.programs))
+				return FALSE
+			var/datum/nanite_program/P = nanites.programs[program_id]
+			if(!P)
+				return FALSE
+			playsound(src, 'sound/machines/terminal_prompt.ogg', 50, FALSE)
+			P.all_rules_required = !P.all_rules_required
+			investigate_log("[key_name(usr)] edited rule logic for program [P.name] into [P.all_rules_required ? "All" : "Any"] in cloud #[current_view]", INVESTIGATE_NANITES)
+			. = TRUE
 
 /datum/nanite_cloud_backup
 	var/cloud_id = 0

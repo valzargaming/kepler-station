@@ -299,6 +299,8 @@
 		data["subjectName"] = scanner_occupant.name
 		if(scanner_occupant.transformation_timer)
 			data["subjectStatus"] = STATUS_TRANSFORMING
+		else if(scanner_occupant.stat == HARD_CRIT)
+			data["subjectStatus"] = SOFT_CRIT
 		else
 			data["subjectStatus"] = scanner_occupant.stat
 		data["subjectHealth"] = scanner_occupant.health
@@ -616,12 +618,14 @@
 			// GUARD CHECK - Only search occupant for this specific ref, since you
 			//  can only CRISPR existing mutations in a target
 			var/datum/mutation/human/target_mutation = get_mut_by_ref(bref, search_flags)
+			if(!target_mutation)
+				return FALSE
 
 			// Prompt for modifier string
 			var/new_sequence_input = input(usr, "Enter replacement sequence (or nothing to cancel)", "Replace inherent gene","")
-			// Drop out if the string is the wrong length
-			if(length(new_sequence_input) != 32)
-				return
+			// Drop out if the string is the wrong length or state changed while awaiting input
+			if(length(new_sequence_input) != 32 || QDELETED(target_mutation) || !can_modify_occupant())
+				return FALSE
 
 			//Generate the original and new gene sequences from the CRISPR string
 			//vars to hold the 2 sequences
@@ -1198,6 +1202,9 @@
 		//	 "ui" - Unique Identity, changes looks
 		//	 "mixed" - Combination of both ue and ui
 		if("makeup_injector")
+			if(world.time < injectorready)
+				return FALSE
+
 			// Convert the index to a number and clamp within the array range, then
 			//  copy the data from the disk to that buffer
 			var/buffer_index = text2num(params["index"])
@@ -1393,8 +1400,9 @@
 			//  want to reject this as it shouldn't be possible ever do this.
 			//	Unexpected result
 			if(!inj_name || !(inj_name in injector_selection))
-				return
+				return FALSE
 
+			QDEL_LIST(injector_selection[inj_name])
 			injector_selection.Remove(inj_name)
 			return
 
@@ -1447,24 +1455,17 @@
 		// params["mutref"] - ATOM Ref of specific mutation to add to the injector
 		// params["advinj"] - Name of the advanced injector to add the mutation to
 		if("add_advinj_mut")
-			// GUARD CHECK - Can we genetically modify the occupant? Includes scanner
-			//  operational guard checks.
-			// 	This is needed because this operation can only be completed from the
-			//  genetic sequencer.
-			if(!can_modify_occupant())
-				return
-
 			var/adv_inj = params["advinj"]
 
 			// GUARD CHECK - Make sure our advanced injector actually exists. This
 			//  should not be possible. Unexpected result
 			if(!(adv_inj in injector_selection))
-				return
+				return FALSE
 
 			// GUARD CHECK - Make sure we limit the number of mutations appropriately
 			if(LAZYLEN(injector_selection[adv_inj]) >= max_injector_mutations)
 				to_chat(usr,"<span class='warning'>Advanced injector mutation storage is full.</span>")
-				return
+				return FALSE
 
 			var/mut_source = params["source"]
 			var/search_flag = 0
@@ -1473,16 +1474,16 @@
 				if("disk")
 					search_flag = SEARCH_DISKETTE
 				if("occupant")
+					if(!can_modify_occupant())
+						return FALSE
 					search_flag = SEARCH_OCCUPANT
 				if("console")
 					search_flag = SEARCH_STORED
 
 			if(!search_flag)
-				return
+				return FALSE
 
 			var/bref = params["mutref"]
-			// We've already made sure we can modify the occupant, so this is safe to
-			//  call
 			var/datum/mutation/human/HM = get_mut_by_ref(bref, search_flag)
 
 			// GUARD CHECK - This should not be possible. Unexpected result
@@ -1864,6 +1865,7 @@
 
 		mutation_data["Alias"] = A.alias
 		mutation_data["Name"] = HM.name
+		mutation_data["Quality"] = HM.quality
 		mutation_data["Source"] = "console"
 		mutation_data["Active"] = TRUE
 		mutation_data["Description"] = HM.desc
@@ -1902,6 +1904,7 @@
 
 			mutation_data["Alias"] = A.alias
 			mutation_data["Name"] = HM.name
+			mutation_data["Quality"] = HM.quality
 			mutation_data["Active"] = TRUE
 			//mutation_data["Sequence"] = GET_SEQUENCE(HM.type)
 			mutation_data["Source"] = "disk"
@@ -1930,6 +1933,7 @@
 
 				mutation_data["Alias"] = A.alias
 				mutation_data["Name"] = HM.name
+				mutation_data["Quality"] = HM.quality
 				mutation_data["Active"] = TRUE
 				//mutation_data["Sequence"] = GET_SEQUENCE(HM.type)
 				mutation_data["Source"] = "injector"

@@ -137,24 +137,25 @@
 				controlled_drone.explore_site()
 			return TRUE
 		if("explore_event")
-			if(controlled_drone && controlled_drone.drone_status == EXODRONE_EXPLORATION)
+			if(controlled_drone && controlled_drone.drone_status == EXODRONE_EXPLORATION && controlled_drone.location)
 				var/datum/exploration_event/chosen_event = locate(params["target_event"]) in controlled_drone.location.events
 				if(chosen_event)
 					controlled_drone.explore_site(chosen_event)
+			return TRUE
 		if("adventure_choice")
 			if(controlled_drone && controlled_drone.drone_status == EXODRONE_ADVENTURE)
 				controlled_drone.current_adventure?.select_choice(params["choice"])
 			return TRUE
 		if("start_event")
-			if(controlled_drone && controlled_drone.current_event_ui_data)
+			if(controlled_drone && controlled_drone.current_event_ui_data && controlled_drone.location)
 				var/datum/exploration_event/simple/chosen_event = locate(controlled_drone.current_event_ui_data["ref"]) in controlled_drone.location.events
 				if(chosen_event)
 					chosen_event.fire(controlled_drone)
 			return TRUE
 		if("skip_event")
-			if(controlled_drone && controlled_drone.current_event_ui_data)
+			if(controlled_drone && controlled_drone.current_event_ui_data && controlled_drone.location)
 				var/datum/exploration_event/simple/chosen_event = locate(controlled_drone.current_event_ui_data["ref"]) in controlled_drone.location.events
-				if(chosen_event.skippable)
+				if(chosen_event?.skippable)
 					chosen_event.end(controlled_drone)
 			return TRUE
 		if("jettison")

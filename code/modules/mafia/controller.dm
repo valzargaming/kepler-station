@@ -636,12 +636,14 @@
 			if("new_game")
 				end_game()
 				basic_setup()
+				return TRUE
 			if("nuke")
 				end_game()
 				qdel(src)
+				return TRUE
 			if("next_phase")
 				var/datum/timedevent/timer = SStimer.timer_id_dict[next_phase_timer]
-				if(!timer.spent)
+				if(timer && !timer.spent)
 					var/datum/callback/tc = timer.callBack
 					deltimer(next_phase_timer)
 					tc.InvokeAsync()
@@ -658,6 +660,7 @@
 					for(var/i in failed)
 						var/datum/mafia_role/fail = i
 						to_chat(usr, fail.player_key)
+				return TRUE
 			if("debug_setup")
 				var/list/debug_setup = list()
 				var/list/rolelist_dict = list()
@@ -669,8 +672,8 @@
 				while(!done)
 					to_chat(usr, "You have a total player count of [assoc_value_sum(debug_setup)] in this setup.")
 					var/chosen_role_name = input(usr,"Select a role!","Custom Setup Creation",rolelist_dict[1]) as null|anything in rolelist_dict
-					if(chosen_role_name == "CANCEL")
-						return
+					if(!chosen_role_name || chosen_role_name == "CANCEL")
+						return TRUE
 					if(chosen_role_name == "FINISH")
 						break
 					var/found_path = rolelist_dict[chosen_role_name]
@@ -678,8 +681,10 @@
 					if(role_count > 0)
 						debug_setup[found_path] = role_count
 				custom_setup = debug_setup
+				return TRUE
 			if("cancel_setup")
 				custom_setup = list()
+				return TRUE
 	switch(action) //both living and dead
 		if("mf_lookup")
 			var/role_lookup = params["atype"]
@@ -688,9 +693,14 @@
 				if(role_lookup == role.name)
 					helper = role
 					break
-			helper.show_help(usr)
+			if(helper)
+				helper.show_help(usr)
+				return TRUE
+			return FALSE
 	if(!user_role)//just the dead
 		var/client/C = ui.user.client
+		if(!C)
+			return FALSE
 		switch(action)
 			if("mf_signup")
 				if(!SSticker.HasRoundStarted())
@@ -715,6 +725,7 @@
 					to_chat(usr, "<span class='notice'>You will now get messages from the game.</span>")
 					spectators += C.ckey
 				return TRUE
+		return FALSE
 	if(user_role.game_status == MAFIA_DEAD)
 		return
 	//User actions (just living)
@@ -754,6 +765,7 @@
 				judgement_innocent_votes -= user_role
 				judgement_guilty_votes -= user_role
 				judgement_abstain_votes += user_role
+				return TRUE
 			if("vote_innocent")
 				if(phase != MAFIA_PHASE_JUDGEMENT || (user_role in judgement_innocent_votes))
 					return
@@ -761,6 +773,7 @@
 				judgement_abstain_votes -= user_role//no fakers, and...
 				judgement_guilty_votes -= user_role//no radical centrism
 				judgement_innocent_votes += user_role
+				return TRUE
 			if("vote_guilty")
 				if(phase != MAFIA_PHASE_JUDGEMENT || (user_role in judgement_guilty_votes))
 					return
@@ -768,6 +781,7 @@
 				judgement_abstain_votes -= user_role//no fakers, and...
 				judgement_innocent_votes -= user_role//no radical centrism
 				judgement_guilty_votes += user_role
+				return TRUE
 
 /datum/mafia_controller/ui_state(mob/user)
 	return GLOB.always_state

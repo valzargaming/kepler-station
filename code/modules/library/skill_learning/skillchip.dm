@@ -325,7 +325,7 @@
 		"active" = is_active(),
 		"active_error" = has_activate_incompatibility(holding_brain),
 		"cooldown" = COOLDOWN_TIMELEFT(src, chip_cooldown),
-		"actionable" = is_on_cooldown())
+		"actionable" = !is_on_cooldown())
 
 /**
  * Gets key metadata from this skillchip in an assoc list.
@@ -430,6 +430,6 @@
 	auto_traits = list(TRAIT_ENTRAILS_READER)
 	skill_name = "Entrails Reader"
 	skill_description = "Be able to learn about a person's life, by looking at their internal organs. Not to be confused with looking into the future."
-	skill_icon = "lungs"
+	skill_icon = "heartbeat"
 	activate_message = "<span class='notice'>You feel that you know a lot about interpreting organs.</span>"
 	deactivate_message = "<span class='notice'>Knowledge of liver damage, heart strain and lung scars fades from your mind.</span>"

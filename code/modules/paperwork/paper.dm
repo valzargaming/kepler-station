@@ -71,9 +71,9 @@
 	N.info = info
 	N.color = color
 	N.update_icon_state()
-	N.stamps = stamps
-	N.stamped = stamped.Copy()
-	N.form_fields = form_fields.Copy()
+	N.stamps = stamps?.Copy()
+	N.stamped = stamped?.Copy()
+	N.form_fields = form_fields?.Copy()
 	N.field_counter = field_counter
 	copy_overlays(N, TRUE)
 	return N
@@ -296,13 +296,29 @@
 	. = ..()
 	if(.)
 		return
+	var/mob/user = ui ? ui.user : usr
+	if(!user)
+		return FALSE
 	switch(action)
 		if("stamp")
+			var/obj/item/stamp/O = user.get_active_held_item()
+			if(!istype(O))
+				return FALSE
+			if(istype(loc, /obj/structure/noticeboard))
+				var/obj/structure/noticeboard/noticeboard = loc
+				if(!noticeboard.allowed(user))
+					return FALSE
 			var/stamp_x = text2num(params["x"])
 			var/stamp_y = text2num(params["y"])
 			var/stamp_r = text2num(params["r"])	// rotation in degrees
-			var/stamp_icon_state = params["stamp_icon_state"]
-			var/stamp_class = params["stamp_class"]
+			if(!isnum(stamp_x) || !isnum(stamp_y) || !isnum(stamp_r))
+				return FALSE
+			stamp_x = clamp(stamp_x, 0, 2000)
+			stamp_y = clamp(stamp_y, 0, 10000)
+			stamp_r = clamp(stamp_r, -360, 360)
+			var/datum/asset/spritesheet/sheet = get_asset_datum(/datum/asset/spritesheet/simple/paper)
+			var/stamp_icon_state = O.icon_state
+			var/stamp_class = sheet.icon_class_name(stamp_icon_state)
 			if (isnull(stamps))
 				stamps = list()
 			if(stamps.len < MAX_PAPER_STAMPS)
@@ -319,33 +335,51 @@
 					add_overlay(stampoverlay)
 					LAZYADD(stamped, stamp_icon_state)
 
-				update_static_data(usr,ui)
-				var/obj/O = ui.user.get_active_held_item()
-				ui.user.visible_message("<span class='notice'>[ui.user] stamps [src] with \the [O.name]!</span>", "<span class='notice'>You stamp [src] with \the [O.name]!</span>")
+				update_static_data(user, ui)
+				user.visible_message("<span class='notice'>[user] stamps [src] with \the [O.name]!</span>", "<span class='notice'>You stamp [src] with \the [O.name]!</span>")
 			else
-				to_chat(usr, pick("You try to stamp but you miss!", "There is no where else you can stamp!"))
+				to_chat(user, pick("You try to stamp but you miss!", "There is no where else you can stamp!"))
 			. = TRUE
 
 		if("save")
+			var/obj/holding = user.get_active_held_item()
+			if(istype(loc, /obj/item/clipboard))
+				var/obj/item/clipboard/clipboard = loc
+				if(clipboard.pen)
+					holding = clipboard.pen
+			if(!istype(holding, /obj/item/pen) && !istype(holding, /obj/item/toy/crayon))
+				return FALSE
+			if(istype(loc, /obj/structure/noticeboard))
+				var/obj/structure/noticeboard/noticeboard = loc
+				if(!noticeboard.allowed(user))
+					return FALSE
 			var/in_paper = params["text"]
+			if(!istext(in_paper))
+				return FALSE
 			var/paper_len = length(in_paper)
-			field_counter = params["field_counter"] ? text2num(params["field_counter"]) : field_counter
-
 			if(paper_len > MAX_PAPER_LENGTH)
-				// Side note, the only way we should get here is if
-				// the javascript was modified, somehow, outside of
-				// byond.  but right now we are logging it as
-				// the generated html might get beyond this limit
-				log_paper("[key_name(ui.user)] writing to paper [name], and overwrote it by [paper_len-MAX_PAPER_LENGTH]")
-			if(paper_len == 0)
-				to_chat(ui.user, pick("Writing block strikes again!", "You forgot to write anthing!"))
-			else
-				log_paper("[key_name(ui.user)] writing to paper [name]")
-				if(info != in_paper)
-					to_chat(ui.user, "You have added to your paper masterpiece!");
-					info = in_paper
-					update_static_data(usr,ui)
+				log_paper("[key_name(user)] writing to paper [name], and exceeded limit by [paper_len - MAX_PAPER_LENGTH]")
+				to_chat(user, "<span class='warning'>This sheet of paper is full!</span>")
+				return FALSE
+			var/new_counter = text2num(params["field_counter"])
+			if(isnum(new_counter) && new_counter >= field_counter)
+				field_counter = round(new_counter)
+			if(islist(params["form_fields"]))
+				if(!islist(form_fields))
+					form_fields = list()
+				var/list/incoming_fields = params["form_fields"]
+				for(var/field_id in incoming_fields)
+					if(istext(field_id) && istext(incoming_fields[field_id]))
+						form_fields[field_id] = copytext(incoming_fields[field_id], 1, MAX_PAPER_LENGTH + 1)
 
+			if(paper_len == 0)
+				to_chat(user, pick("Writing block strikes again!", "You forgot to write anthing!"))
+			else
+				log_paper("[key_name(user)] writing to paper [name]")
+				if(info != in_paper)
+					to_chat(user, "You have added to your paper masterpiece!")
+					info = in_paper
+					update_static_data(user, ui)
 
 			update_icon()
 			. = TRUE
@@ -362,7 +396,7 @@
 
 /obj/item/paper/construction/Initialize()
 	. = ..()
-	color = pick("FF0000", "#33cc33", "#ffb366", "#551A8B", "#ff80d5", "#4d94ff")
+	color = pick("#FF0000", "#33cc33", "#ffb366", "#551A8B", "#ff80d5", "#4d94ff")
 
 /**
  * Natural paper

@@ -40,9 +40,15 @@
 			target.remove_filter(params["name"])
 			. = TRUE
 		if("rename_filter")
-			var/list/filter_data = target.filter_data[params["name"]]
-			target.remove_filter(params["name"])
-			target.add_filter(params["new_name"], filter_data["priority"], filter_data)
+			var/old_name = params["name"]
+			var/new_name = params["new_name"]
+			if(!istext(old_name) || !length(old_name) || !istext(new_name) || !length(new_name))
+				return FALSE
+			var/list/filter_data = target.filter_data?[old_name]
+			if(!islist(filter_data))
+				return FALSE
+			target.remove_filter(old_name)
+			target.add_filter(new_name, filter_data["priority"], filter_data)
 			. = TRUE
 		if("edit_filter")
 			target.remove_filter(params["name"])
@@ -56,13 +62,17 @@
 			target.transition_filter(params["name"], 4, params["new_data"])
 			. = TRUE
 		if("modify_filter_value")
-			var/list/old_filter_data = target.filter_data[params["name"]]
+			var/list/old_filter_data = target.filter_data?[params["name"]]
+			if(!islist(old_filter_data))
+				return FALSE
 			var/list/new_filter_data = old_filter_data.Copy()
 			for(var/entry in params["new_data"])
 				new_filter_data[entry] = params["new_data"][entry]
-			for(var/entry in new_filter_data)
-				if(entry == GLOB.master_filter_info[old_filter_data["type"]]["defaults"][entry])
-					new_filter_data.Remove(entry)
+			var/list/defaults = GLOB.master_filter_info[old_filter_data["type"]]?["defaults"]
+			if(islist(defaults))
+				for(var/entry in new_filter_data)
+					if((entry in defaults) && new_filter_data[entry] == defaults[entry])
+						new_filter_data.Remove(entry)
 			target.remove_filter(params["name"])
 			target.add_filter(params["name"], old_filter_data["priority"], new_filter_data)
 			. = TRUE
@@ -79,21 +89,22 @@
 				. = TRUE
 		if("mass_apply")
 			if(!check_rights_for(usr.client, R_FUN))
-				to_chat(usr, "<span class='userdanger>Stay in your lane, jannie.</span>'")
+				to_chat(usr, "<span class='userdanger'>Stay in your lane, jannie.</span>")
 				return
 			var/target_path = text2path(params["path"])
-			if(!target_path)
+			if(!ispath(target_path, /atom))
 				return
 			var/filters_to_copy = target.filters
-			var/filter_data_to_copy = target.filter_data
+			var/list/filter_data_to_copy = target.filter_data
 			var/count = 0
 			for(var/thing in world.contents)
 				if(istype(thing, target_path))
 					var/atom/thing_at = thing
 					thing_at.filters = filters_to_copy
-					thing_at.filter_data = filter_data_to_copy
+					thing_at.filter_data = islist(filter_data_to_copy) ? deepCopyList(filter_data_to_copy) : null
 					count += 1
 			message_admins("LOCAL CLOWN [usr.ckey] JUST MASS FILTER EDITED [count] WITH PATH OF [params["path"]]!")
 			log_admin("LOCAL CLOWN [usr.ckey] JUST MASS FILTER EDITED [count] WITH PATH OF [params["path"]]!")
+			. = TRUE
 
 

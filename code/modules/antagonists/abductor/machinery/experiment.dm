@@ -97,8 +97,6 @@
 			if(!occupant)
 				return
 			var/mob/living/mob_occupant = occupant
-			if(mob_occupant.stat == DEAD)
-				return
 			flash = experiment(mob_occupant, params["experiment_type"], usr)
 			return TRUE
 
@@ -112,15 +110,15 @@
  */
 /obj/machinery/abductor/experiment/proc/experiment(mob/occupant, type, mob/user)
 	LAZYINITLIST(history)
-	var/mob/living/carbon/human/H = occupant
-
-	var/datum/antagonist/abductor/user_abductor = user.mind.has_antag_datum(/datum/antagonist/abductor)
+	var/datum/antagonist/abductor/user_abductor = user?.mind?.has_antag_datum(/datum/antagonist/abductor)
 	if(!user_abductor)
 		return "Authorization failure. Contact mothership immediately."
 
-	var/point_reward = 0
-	if(!H)
+	if(!ishuman(occupant))
 		return "Invalid or missing specimen."
+	var/mob/living/carbon/human/H = occupant
+
+	var/point_reward = 0
 	if(H in history)
 		return "Specimen already in database."
 	if(H.stat == DEAD)

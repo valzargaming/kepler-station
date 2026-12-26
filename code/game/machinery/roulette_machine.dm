@@ -35,6 +35,21 @@
 	"2" = "black", "4" = "black", "6" = "black", "8" = "black", "10" = "black", "11" = "black", "13" = "black", "15" = "black", "17" = "black", "20" = "black",\
 	"22" = "black", "24" = "black", "26" = "black", "28" = "black", "29" = "black", "31" = "black", "33" = "black", "35" = "black")
 
+	var/static/list/valid_special_bets = list(
+		ROULETTE_BET_ODD,
+		ROULETTE_BET_EVEN,
+		ROULETTE_BET_1TO18,
+		ROULETTE_BET_19TO36,
+		ROULETTE_BET_1TO12,
+		ROULETTE_BET_13TO24,
+		ROULETTE_BET_25TO36,
+		ROULETTE_BET_2TO1_FIRST,
+		ROULETTE_BET_2TO1_SECOND,
+		ROULETTE_BET_2TO1_THIRD,
+		ROULETTE_BET_BLACK,
+		ROULETTE_BET_RED,
+	)
+
 	var/chosen_bet_amount = 10
 	var/chosen_bet_type = "0"
 	var/last_anti_spam = 0
@@ -71,16 +86,18 @@
 	data["IsAnchored"] = anchored
 	data["BetAmount"] = chosen_bet_amount
 	data["BetType"] = chosen_bet_type
-	data["HouseBalance"] = my_card?.registered_account.account_balance
+	data["HouseBalance"] = my_card?.registered_account?.account_balance
 	data["LastSpin"] = last_spin
 	data["Spinning"] = playing
-	var/mob/living/carbon/human/H = user
-	var/obj/item/card/id/C = H.get_idcard(TRUE)
-	if(C)
+	var/obj/item/card/id/C
+	if(isliving(user))
+		var/mob/living/L = user
+		C = L.get_idcard(TRUE)
+	if(C?.registered_account)
 		data["AccountBalance"] = C.registered_account.account_balance
 	else
 		data["AccountBalance"] = 0
-	data["CanUnbolt"] = (C == my_card)
+	data["CanUnbolt"] = (C && C == my_card)
 
 	return data
 
@@ -91,13 +108,25 @@
 
 	switch(action)
 		if("anchor")
+			var/obj/item/card/id/C
+			if(isliving(usr))
+				var/mob/living/L = usr
+				C = L.get_idcard(TRUE)
+			if(!C || C != my_card)
+				return FALSE
 			set_anchored(!anchored)
 			. = TRUE
 		if("ChangeBetAmount")
-			chosen_bet_amount = clamp(text2num(params["amount"]), 10, 500)
+			var/new_amount = text2num(params["amount"])
+			if(!isnum(new_amount))
+				return FALSE
+			chosen_bet_amount = clamp(round(new_amount), 10, 500)
 			. = TRUE
 		if("ChangeBetType")
-			chosen_bet_type = params["type"]
+			var/new_bet = params["type"]
+			if(!istext(new_bet) || (!(new_bet in numbers) && !(new_bet in valid_special_bets)))
+				return FALSE
+			chosen_bet_type = new_bet
 			. = TRUE
 	update_icon() // Not applicable to all objects.
 
@@ -117,6 +146,10 @@
 
 		if(my_card)
 			var/obj/item/card/id/player_card = W
+			if(!player_card.registered_account || !my_card.registered_account)
+				audible_message("<span class='warning'>Account error! Make sure both cards have linked accounts.</span>")
+				playsound(src, 'sound/machines/buzz-two.ogg', 30, TRUE)
+				return FALSE
 			if(player_card.registered_account.account_balance < chosen_bet_amount) //Does the player have enough funds
 				audible_message("<span class='warning'>You do not have the funds to play! Lower your bet or get more money.</span>")
 				playsound(src, 'sound/machines/buzz-two.ogg', 30, TRUE)
@@ -176,6 +209,8 @@
 
 ///Proc called when player is going to try and play
 /obj/machinery/roulette/proc/play(mob/user, obj/item/card/id/player_id, bet_type, bet_amount, potential_payout)
+	if(!my_card?.registered_account || !player_id?.registered_account)
+		return
 
 	var/payout = potential_payout
 
@@ -222,6 +257,8 @@
 
 ///Fills a list of coins that should be dropped.
 /obj/machinery/roulette/proc/dispense_prize(payout)
+	if(!my_card?.registered_account)
+		return
 
 	if(payout >= ROULETTE_JACKPOT_AMOUNT)
 		jackpot_loop.start()
@@ -267,7 +304,7 @@
 
 ///Fills a list of coins that should be dropped.
 /obj/machinery/roulette/proc/prize_theft(percentage)
-	if(locked)
+	if(locked || !my_card?.registered_account)
 		return
 	locked = TRUE
 	var/stolen_cash = my_card.registered_account.account_balance * percentage
@@ -277,14 +314,14 @@
 ///Returns TRUE if the player bet correctly.
 /obj/machinery/roulette/proc/check_win(bet_type, bet_amount, rolled_number)
 	var/actual_bet_number = text2num(bet_type) //Only returns the numeric bet types, AKA singles.
-	if(actual_bet_number) //This means we're playing singles
+	if(!isnull(actual_bet_number)) //This means we're playing singles
 		return rolled_number == actual_bet_number
 
 	switch(bet_type) //Otherwise, we are playing a "special" game, switch on all the cases so we can check.
 		if(ROULETTE_BET_ODD)
 			return ISODD(rolled_number)
 		if(ROULETTE_BET_EVEN)
-			return ISEVEN(rolled_number)
+			return rolled_number != 0 && ISEVEN(rolled_number)
 		if(ROULETTE_BET_1TO18)
 			return (rolled_number >= 1 && rolled_number <= 18) //between 1 to 18
 		if(ROULETTE_BET_19TO36)
@@ -316,7 +353,7 @@
 
 ///Returns TRUE if the owner has enough funds to payout
 /obj/machinery/roulette/proc/check_bartender_funds(payout)
-	if(my_card.registered_account.account_balance >= payout)
+	if(my_card?.registered_account && my_card.registered_account.account_balance >= payout)
 		return TRUE //We got the betting amount
 	audible_message("<span class='warning'>The bank account of [my_card.registered_account.account_holder] does not have enough funds to pay out the potential prize, contact them to fill up their account or lower your bet!</span>")
 	playsound(src, 'sound/machines/buzz-two.ogg', 30, TRUE)

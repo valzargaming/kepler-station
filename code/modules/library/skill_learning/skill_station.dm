@@ -122,6 +122,9 @@
 	working = FALSE
 	work_timer = null
 	var/mob/living/carbon/carbon_occupant = occupant
+	if(!istype(carbon_occupant) || !inserted_skillchip)
+		update_icon()
+		return
 	var/implant_msg = carbon_occupant.implant_skillchip(inserted_skillchip, FALSE)
 	if(implant_msg)
 		to_chat(carbon_occupant,"<span class='notice'>Operation failed! [implant_msg]</span>")

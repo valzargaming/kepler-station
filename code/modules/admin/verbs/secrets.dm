@@ -46,8 +46,8 @@
 	. = ..()
 	if(.)
 		return
-	if((action != "admin_log" || action != "show_admins") && !check_rights(R_ADMIN))
-		return
+	if((action != "admin_log" && action != "show_admins") && !check_rights(R_ADMIN))
+		return FALSE
 	var/datum/round_event/E
 	var/ok = FALSE
 	switch(action)
@@ -59,6 +59,7 @@
 			if(!GLOB.admin_log.len)
 				dat += "No-one has done anything this round!"
 			holder << browse(dat, "window=admin_log")
+			return TRUE
 		if("show_admins")
 			var/dat = "<meta charset='UTF-8'><B>Current admins:</B><HR>"
 			if(GLOB.admin_datums)
@@ -66,6 +67,7 @@
 					var/datum/admins/D = GLOB.admin_datums[ckey]
 					dat += "[ckey] - [D.rank.name]<br>"
 				holder << browse(dat, "window=showadmins;size=600x500")
+			return TRUE
 		//Buttons for debug.
 		if("maint_access_engiebrig")
 			if(!is_debugger)
@@ -233,7 +235,11 @@
 					E = DC.runEvent()
 				if("Choose")
 					var/virus = input("Choose the virus to spread", "BIOHAZARD") as null|anything in sortList(typesof(/datum/disease), /proc/cmp_typepaths_asc)
+					if(!virus)
+						return
 					var/datum/round_event_control/disease_outbreak/DC = locate(/datum/round_event_control/disease_outbreak) in SSevents.control
+					if(!DC)
+						return
 					var/datum/round_event/disease_outbreak/DO = DC.runEvent()
 					DO.virus_type = virus
 					E = DO
@@ -388,7 +394,7 @@
 			message_admins("[key_name(holder)] is creating a custom portal storm...")
 			var/list/prefreturn = presentpreflikepicker(holder,"Customize Portal Storm", "Customize Portal Storm", Button1="Ok", width = 600, StealFocus = 1,Timeout = 0, settings=settings)
 
-			if (prefreturn["button"] == 1)
+			if (prefreturn && prefreturn["button"] == 1)
 				var/list/prefs = settings["mainsettings"]
 
 				if (prefs["amount"]["value"] < 1 || prefs["portalnum"]["value"] < 1)
@@ -488,6 +494,8 @@
 				H.adjustOrganLoss(ORGAN_SLOT_BRAIN, 60, 80)
 			message_admins("[key_name_admin(holder)] made everybody brain damaged")
 		if("floorlava")
+			if(!is_funmin)
+				return FALSE
 			SSweather.run_weather(/datum/weather/floor_is_lava)
 		if("anime")
 			if(!is_funmin)
@@ -574,22 +582,24 @@
 				job.allow_bureaucratic_error = FALSE
 				job.total_positions = 0
 			for(var/mob/living/carbon/human/H in GLOB.player_list)
-				var/obj/item/clothing/mask/newmask = new /obj/item/clothing/mask/bandana/black
+				var/obj/item/clothing/mask/newmask
+				var/obj/item/clothing/under/newuniform
+				if(isplasmaman(H)) // So you don't get killed
+					var/obj/item/clothing/head/newhead = new /obj/item/clothing/head/helmet/space/plasmaman/robotics/anarchy
+					newuniform = new /obj/item/clothing/under/plasmaman/robotics/anarchy
+					newmask = new /obj/item/clothing/mask/breath
+					H.equip_to_slot_or_del(newhead, ITEM_SLOT_HEAD)
+				else
+					newuniform = new /obj/item/clothing/under/color/black
+					newmask = new /obj/item/clothing/mask/bandana/black
 				// Jumpsuit
 				var/olduniform = H.w_uniform
-				var/obj/item/clothing/under/newuniform = new /obj/item/clothing/under/color/black
 				if(olduniform)
 					H.temporarilyRemoveItemFromInventory(H.w_uniform, TRUE, FALSE)
 					H.equip_to_slot_or_del(newuniform, ITEM_SLOT_ICLOTHING)
 					qdel(olduniform)
 				else
 					H.equip_to_slot_or_del(newuniform, ITEM_SLOT_ICLOTHING)
-
-				if(isplasmaman(H)) // So you don't get killed
-					var/obj/item/clothing/mask/newhead = new /obj/item/clothing/head/helmet/space/plasmaman/robotics/anarchy
-					newuniform = new /obj/item/clothing/under/plasmaman/robotics/anarchy
-					newmask = new /obj/item/clothing/mask/breath
-					H.equip_to_slot_or_del(newhead, ITEM_SLOT_HEAD)
 
 				// Mask
 				H.equip_to_slot_or_del(newmask, ITEM_SLOT_MASK)

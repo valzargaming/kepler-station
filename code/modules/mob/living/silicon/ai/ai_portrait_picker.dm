@@ -41,9 +41,9 @@
 
 /datum/portrait_picker/ui_data(mob/user)
 	var/list/data = list()
-	data["library"] = SSpersistence.paintings["library"] ? SSpersistence.paintings["library"] : 0
-	data["library_secure"] = SSpersistence.paintings["library_secure"] ? SSpersistence.paintings["library_secure"] : 0
-	data["library_private"] = SSpersistence.paintings["library_private"] ? SSpersistence.paintings["library_private"] : 0 //i'm gonna regret this, won't i?
+	data["library"] = SSpersistence.paintings["library"] ? SSpersistence.paintings["library"] : list()
+	data["library_secure"] = SSpersistence.paintings["library_secure"] ? SSpersistence.paintings["library_secure"] : list()
+	data["library_private"] = SSpersistence.paintings["library_private"] ? SSpersistence.paintings["library_private"] : list() //i'm gonna regret this, won't i?
 	return data
 
 /datum/portrait_picker/ui_act(action, params)
@@ -53,26 +53,43 @@
 	switch(action)
 		if("select")
 			var/alist/tab2key = alist(TAB_LIBRARY = "library", TAB_SECURE = "library_secure", TAB_PRIVATE = "library_private")
-			var/folder = tab2key[params["tab"]]
+			var/tab = text2num(params["tab"])
+			if(!isnum(tab))
+				return FALSE
+			var/folder = tab2key[tab]
+			if(!folder)
+				return FALSE
 			var/list/current_list = SSpersistence.paintings[folder]
-			var/list/chosen_portrait = current_list[params["selected"]]
+			if(!islist(current_list) || !length(current_list))
+				return FALSE
+			var/selected = text2num(params["selected"])
+			if(!isnum(selected) || !ISINTEGER(selected) || selected < 1 || selected > length(current_list))
+				return FALSE
+			var/list/chosen_portrait = current_list[selected]
+			if(!islist(chosen_portrait) || !chosen_portrait["md5"])
+				return FALSE
 			var/png = "data/paintings/[folder]/[chosen_portrait["md5"]].png"
+			if(!fexists(png))
+				return FALSE
+			var/mob/living/ai = holder?.mob
+			if(!ai)
+				return FALSE
 			var/icon/portrait_icon = new(png)
-			var/mob/living/ai = holder.mob
 			var/w = portrait_icon.Width()
 			var/h = portrait_icon.Height()
 			var/mutable_appearance/MA = mutable_appearance(portrait_icon)
-			if(w == 23 || h == 23)
+			if(w == 23 && h == 23)
 				to_chat(ai, "<span class='notice'>Small note: 23x23 Portraits are accepted, but they do not fit perfectly inside the display frame.</span>")
 				MA.pixel_x = 5
 				MA.pixel_y = 5
-			else if(w == 24 || h == 24)
+			else if(w == 24 && h == 24)
 				to_chat(ai, "<span class='notice'>Portrait Accepted. Enjoy!</span>")
 				MA.pixel_x = 4
 				MA.pixel_y = 4
 			else
 				to_chat(ai, "<span class='warning'>Sorry, only 23x23 and 24x24 Portraits are accepted.</span>")
-				return
+				return FALSE
 			ai.cut_overlays() //so people can't keep repeatedly select portraits to add stacking overlays
 			ai.icon_state = "ai-portrait-active"//background
 			ai.add_overlay(MA)
+			return TRUE

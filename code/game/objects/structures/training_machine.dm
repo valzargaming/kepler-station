@@ -90,12 +90,16 @@
 			toggle()
 			. = TRUE
 		if("range")
-			var/range_input = params["range"]
-			range = clamp(range_input, MIN_RANGE, MAX_RANGE)
+			var/range_input = text2num(params["range"])
+			if(!isnum(range_input))
+				return FALSE
+			range = clamp(round(range_input), MIN_RANGE, MAX_RANGE)
 			. = TRUE
 		if("movespeed")
-			var/range_input = params["movespeed"]
-			move_speed = clamp(range_input, MIN_SPEED, MAX_SPEED)
+			var/speed_input = text2num(params["movespeed"])
+			if(!isnum(speed_input))
+				return FALSE
+			move_speed = clamp(round(speed_input), MIN_SPEED, MAX_SPEED)
 			. = TRUE
 
 /obj/structure/training_machine/attack_hand(mob/user)
@@ -278,6 +282,8 @@
 	for(var/mob/living/carbon/target in oview(1, get_turf(src))) //Find adjacent target
 		if (target.stat == CONSCIOUS && target.Adjacent(src))
 			LAZYADD(targets, target)
+	if (!LAZYLEN(targets))
+		return
 	var/mob/living/carbon/target = pick(targets)
 	if (!target)
 		return
