@@ -11,7 +11,7 @@
 	var/kepler_flammable_mult = 1.0
 	var/kepler_melee_mult = 1.0
 
-/// Maps a standard /tg/ job title to its closest KSCC13 role id when applicable.
+/// Maps a standard /tg/ or kepler-ice job title to its closest KSCC13 role id when applicable.
 /proc/kepler_role_id_for_rank(rank)
 	if(!istext(rank))
 		return null
@@ -22,17 +22,21 @@
 	switch(lower_rank)
 		if("captain", "commanding officer")
 			return "commanding_officer"
-		if("head of personnel", "rear echelon officer")
+		if("site commander")
+			return "platoon_commander"
+		if("head of personnel", "rear echelon officer", "site administrator")
 			return "rear_echelon_officer"
 		if("quartermaster", "cargo technician", "rear echelon technician")
 			return "rear_echelon_tech"
-		if("chief engineer", "research director", "chief medical officer")
+		if("chief engineer", "research director", "chief medical officer", "lab technician")
 			return "staff_officer"
-		if("station engineer", "atmospheric technician", "bunker technician")
+		if("station engineer", "atmospheric technician", "bunker technician", "bunker crew")
 			return "bunker_technician"
-		if("medical doctor", "paramedic", "doctor")
+		if("engineer")
+			return "support_technician"
+		if("medical doctor", "paramedic", "doctor", "medical technician")
 			return "doctor"
-		if("security officer", "warden", "enforcer")
+		if("security officer", "warden", "enforcer", "security")
 			return "enforcer"
 		if("assistant", "soldier")
 			return "soldier"
@@ -40,6 +44,42 @@
 			return "milnet_ai"
 		if("cyborg", "synthetic support unit")
 			return "synthetic_support"
+		if("outpost leader", "syndicate agent", "syndicate explorer", "syndicate medic", "syndicate scientist")
+			return "raider"
+		if("nt remnant commander")
+			return "sol_observer"
+		if("nt remnant corporal")
+			return "sol_investigator"
+		if("nt remnant cadet")
+			return "sol_peacemaker"
+		if("nt remnant auxiliary")
+			return "sol_synthetic"
+		if("nomad")
+			return "refugee"
+	return null
+
+/// Checks whether a ckey is allowed to join a job under KSCC13 whitelist rules.
+/// Unrestricted roles always pass; unconfigured servers without whitelist_path stay open for dev/playtest.
+/proc/kepler_job_whitelist_allowed(ckey_in, rank, whitelist_path = "config/kepler_whitelists.txt")
+	var/role_id = kepler_role_id_for_rank(rank)
+	var/datum/kepler_role/R = role_id ? kepler_roles()[role_id] : null
+	if(!R || !R.restricted)
+		return TRUE
+	var/path = (istext(whitelist_path) && length(whitelist_path)) ? whitelist_path : "config/kepler_whitelists.txt"
+	if(!fexists(path))
+		return TRUE
+	return kepler_role_whitelisted(ckey_in, R.whitelist_tag, path)
+
+/// Returns a mob's pre-selected KSCC13 origin if valid, otherwise falls back to Settler.
+/proc/kepler_preferred_origin(mob/living/M)
+	if(istype(M) && istext(M.kepler_origin_id) && (M.kepler_origin_id in kepler_origins()))
+		return M.kepler_origin_id
+	return KEPLER_ORIGIN_SETTLER
+
+/// Returns a mob's pre-selected KSCC13 background if valid, otherwise null.
+/proc/kepler_preferred_background(mob/living/M)
+	if(istype(M) && istext(M.kepler_background_id) && (M.kepler_background_id in kepler_backgrounds()))
+		return M.kepler_background_id
 	return null
 
 /// Returns the effective spawn zone for a role, redirecting outpost/bunker spawns

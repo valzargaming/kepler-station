@@ -290,6 +290,8 @@
 		return JOB_UNAVAILABLE_GENERIC
 	if(job.trusted_only && !is_trusted_player(client))
 		return JOB_NOT_TRUSTED
+	if(!kepler_job_whitelist_allowed(ckey, rank))
+		return JOB_NOT_TRUSTED
 	return JOB_AVAILABLE
 
 /mob/dead/new_player/proc/AttemptLateSpawn(rank)

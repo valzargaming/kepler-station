@@ -118,6 +118,9 @@ SUBSYSTEM_DEF(job)
 			return FALSE
 		if(job.required_playtime_remaining(player.client))
 			return FALSE
+		if(!kepler_job_whitelist_allowed(player.ckey, rank))
+			JobDebug("AR kepler whitelist failed, Player: [player], Rank: [rank]")
+			return FALSE
 		var/position_limit = job.total_positions
 		if(!latejoin)
 			position_limit = job.spawn_positions
@@ -157,6 +160,9 @@ SUBSYSTEM_DEF(job)
 			continue
 		if(player.mind && (job.title in player.mind.restricted_roles))
 			JobDebug("FOC incompatible with antagonist role, Player: [player]")
+			continue
+		if(!kepler_job_whitelist_allowed(player.ckey, job.title))
+			JobDebug("FOC kepler whitelist failed, Player: [player], Job: [job.title]")
 			continue
 		if(player.client.prefs.job_preferences[job.title] == level)
 			JobDebug("FOC pass, Player: [player], Level:[level]")
@@ -199,6 +205,10 @@ SUBSYSTEM_DEF(job)
 
 		if(player.mind && (job.title in player.mind.restricted_roles))
 			JobDebug("GRJ incompatible with antagonist role, Player: [player], Job: [job.title]")
+			continue
+
+		if(!kepler_job_whitelist_allowed(player.ckey, job.title))
+			JobDebug("GRJ kepler whitelist failed, Player: [player], Job: [job.title]")
 			continue
 
 		if((job.current_positions < job.spawn_positions) || job.spawn_positions == -1)
@@ -386,6 +396,10 @@ SUBSYSTEM_DEF(job)
 					JobDebug("DO incompatible with antagonist role, Player: [player], Job:[job.title]")
 					continue
 
+				if(!kepler_job_whitelist_allowed(player.ckey, job.title))
+					JobDebug("DO kepler whitelist failed, Player: [player], Job:[job.title]")
+					continue
+
 				// If the player wants that job on this level, then try give it to him.
 				if(player.client.prefs.job_preferences[job.title] == level)
 					// If the job isn't filled
@@ -543,7 +557,17 @@ SUBSYSTEM_DEF(job)
 		job.after_spawn(living_mob, M, joined_late) // note: this happens before the mob has a key! M will always have a client, living_mob might not.
 	var/kepler_role = kepler_role_id_for_rank(rank)
 	if(kepler_role && living_mob)
-		kepler_assign_character(living_mob, kepler_role, KEPLER_ORIGIN_SETTLER, null, FALSE)
+		var/list/assigned = kepler_assign_character(
+			living_mob,
+			kepler_role,
+			kepler_preferred_origin(living_mob),
+			kepler_preferred_background(living_mob),
+			FALSE,
+		)
+		var/datum/kepler_role/role_datum = kepler_roles()[kepler_role]
+		if(joined_late && assigned && assigned["ok"] && role_datum && SSsociostatic && !SSsociostatic.outpost_spawns_allowed())
+			if(assigned["spawn_zone"] == KEPLER_ZONE_BATTLECRUISER && (role_datum.spawn_zone == KEPLER_ZONE_BUNKER || role_datum.spawn_zone == KEPLER_ZONE_SURFACE))
+				to_chat(M, "<span class='boldwarning'>MILNET NOTICE: Outpost late-join spawns are currently locked under Critical Instability ([SSsociostatic.stability]/[KEPLER_STABILITY_MAX]). Your assignment ([role_datum.title]) is routing via orbital staging/ferry until stability recovers.</span>")
 
 	return living_mob
 
