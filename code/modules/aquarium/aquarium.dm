@@ -157,7 +157,7 @@
 			if(QDELETED(living_pulled) || user.pulling != living_pulled || living_pulled.buckled  || living_pulled.has_buckled_mobs())
 				return
 			var/datum/component/aquarium_content/content_component = living_pulled.GetComponent(/datum/component/aquarium_content)
-			if(content_component || content_component.is_ready_to_insert(src))
+			if(!content_component || !content_component.is_ready_to_insert(src))
 				return
 			user.visible_message("<span class='danger'>[user] stuffs [living_pulled] into [src]!</span>")
 			living_pulled.forceMove(src)
@@ -216,6 +216,7 @@
 				else
 					inside.forceMove(get_turf(src))
 				to_chat(user,"<span class='notice'>You take out [inside] from [src].</span>")
+				. = TRUE
 
 /obj/structure/aquarium/ui_interact(mob/user, datum/tgui/ui)
 	. = ..()

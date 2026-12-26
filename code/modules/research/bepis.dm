@@ -90,7 +90,7 @@
 /obj/machinery/rnd/bepis/proc/depositcash()
 	var/deposit_value = 0
 	deposit_value = banking_amount
-	if(deposit_value == 0)
+	if(deposit_value <= 0)
 		update_icon()
 		say("Attempting to deposit 0 credits. Aborting.")
 		return
@@ -111,9 +111,10 @@
 	return
 
 /obj/machinery/rnd/bepis/proc/withdrawcash()
-	var/withdraw_value = 0
-	withdraw_value = banking_amount
-	if(withdraw_value > banked_cash)
+	var/withdraw_value = round(banking_amount)
+	if(withdraw_value <= 0)
+		say("Cannot withdraw zero or negative funds. Aborting.")
+	else if(withdraw_value > banked_cash)
 		say("Cannot withdraw more than stored funds. Aborting.")
 	else
 		banked_cash -= withdraw_value
@@ -257,8 +258,9 @@
 			update_icon()
 		if("amount")
 			var/input = text2num(params["amount"])
-			if(input)
-				banking_amount = input
+			if(isnull(input) || input < 0)
+				return
+			banking_amount = max(0, round(input))
 		if("toggle_power")
 			if(use_power == ACTIVE_POWER_USE)
 				use_power = IDLE_POWER_USE

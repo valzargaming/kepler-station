@@ -81,6 +81,8 @@
 					if (M.timeofdeath + W.lifespan_postmortem < world.time)
 						continue
 			var/turf/tr = get_turf(W)
+			if(!tr || tr.z != sr.z)
+				continue
 			var/distance = max(abs(tr.x - sr.x), abs(tr.y - sr.y))
 
 			if(distance > tracking_range)

@@ -91,7 +91,7 @@
 		cycle_close(door1)
 	if(door2 && !door2.density)
 		cycle_close(door2)
-	if(door1.density && door1.locked && door2.density && door2.locked)
+	if(door1 && door2 && door1.density && door1.locked && door2.density && door2.locked)
 		locked = TRUE
 
 ///Attempts to unlock the vault doors
@@ -100,7 +100,7 @@
 		cycle_open(door1)
 	if(door2?.density)
 		cycle_open(door2)
-	if(!door1.density && door1.locked && !door2.density && door2.locked)
+	if(door1 && door2 && !door1.density && door1.locked && !door2.density && door2.locked)
 		locked = FALSE
 
 ///Attempts to lock/unlock vault doors, if machine is charged.
@@ -127,6 +127,7 @@
 	switch(action)
 		if("togglelock")
 			activate_lock()
+			. = TRUE
 
 /obj/machinery/computer/vaultcontroller/ui_data()
 	var/list/data = list()

@@ -432,10 +432,14 @@
 	soundloop.volume = 5
 
 /obj/machinery/atmospherics/components/unary/hypertorus/core/proc/unregister_signals(only_signals = FALSE)
-	UnregisterSignal(linked_interface, COMSIG_PARENT_QDELETING)
-	UnregisterSignal(linked_input, COMSIG_PARENT_QDELETING)
-	UnregisterSignal(linked_output, COMSIG_PARENT_QDELETING)
-	UnregisterSignal(linked_moderator, COMSIG_PARENT_QDELETING)
+	if(linked_interface)
+		UnregisterSignal(linked_interface, COMSIG_PARENT_QDELETING)
+	if(linked_input)
+		UnregisterSignal(linked_input, COMSIG_PARENT_QDELETING)
+	if(linked_output)
+		UnregisterSignal(linked_output, COMSIG_PARENT_QDELETING)
+	if(linked_moderator)
+		UnregisterSignal(linked_moderator, COMSIG_PARENT_QDELETING)
 	for(var/obj/machinery/hypertorus/corner/corner in corners)
 		UnregisterSignal(corner, COMSIG_PARENT_QDELETING)
 	if(!only_signals)
@@ -1260,7 +1264,7 @@
 
 	data["waste_remove"] = connected_core.waste_remove
 	data["filter_types"] = list()
-	data["filter_types"] += list(list("name" = "Nothing", "path" = "", "selected" = !connected_core.filter_type))
+	data["filter_types"] += list(list("name" = "Nothing", "id" = "", "selected" = !connected_core.filter_type))
 	for(var/path in GLOB.meta_gas_info)
 		var/list/gas = GLOB.meta_gas_info[path]
 		data["filter_types"] += list(list("name" = gas[META_GAS_NAME], "id" = gas[META_GAS_ID], "selected" = (path == gas_id2path(connected_core.filter_type))))

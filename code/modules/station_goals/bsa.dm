@@ -270,6 +270,8 @@
 			cannon = deploy()
 			. = TRUE
 		if("fire")
+			if(!cannon || !GLOB.bsa_unlock || !target)
+				return
 			fire(usr)
 			. = TRUE
 		if("recalibrate")
@@ -307,11 +309,19 @@
 		return get_turf(G.parent)
 
 /obj/machinery/computer/bsa_control/proc/fire(mob/user)
+	if(!cannon || !GLOB.bsa_unlock || !target)
+		return
 	if(cannon.machine_stat)
 		notice = "Cannon unpowered!"
 		return
+	if(!cannon.ready)
+		notice = "Cannon is reloading!"
+		return
+	var/turf/impact = get_impact_turf()
+	if(!impact)
+		return
 	notice = null
-	cannon.fire(user, get_impact_turf())
+	cannon.fire(user, impact)
 
 /obj/machinery/computer/bsa_control/proc/deploy(force=FALSE)
 	var/obj/machinery/bsa/full/prebuilt = locate() in range(7) //In case of adminspawn

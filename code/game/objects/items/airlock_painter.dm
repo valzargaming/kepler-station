@@ -230,15 +230,30 @@
 		//Lists of decals and designs
 		if("select decal")
 			var/selected_decal = params["decals"]
+			var/valid_decal = FALSE
+			for(var/list/entry in decal_list)
+				if(entry[2] == selected_decal)
+					valid_decal = TRUE
+					break
+			if(!valid_decal)
+				return FALSE
 			stored_decal = selected_decal
+			update_decal_path()
+			return TRUE
 		if("select color")
 			var/selected_color = params["colors"]
+			if(!istext(selected_color) || !(selected_color in color_list))
+				return FALSE
 			stored_color = selected_color
+			update_decal_path()
+			return TRUE
 		if("selected direction")
 			var/selected_direction = text2num(params["dirs"])
+			if(!isnum(selected_direction) || !(selected_direction in dir_list))
+				return FALSE
 			stored_dir = selected_direction
-	update_decal_path()
-	. = TRUE
+			update_decal_path()
+			return TRUE
 
 /obj/item/airlock_painter/decal/debug
 	name = "extreme decal painter"

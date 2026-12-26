@@ -33,6 +33,7 @@
 /obj/machinery/abductor/console/Initialize(mapload)
 	. = ..()
 	possible_gear = get_abductor_gear()
+	return INITIALIZE_HINT_LATELOAD
 
 /**
  * get_abductor_gear: Returns a list of a filtered abductor gear sorted by categories
@@ -180,10 +181,6 @@
 	if(pad)
 		pad.teleport_target = location
 		to_chat(user, "<span class='notice'>Location marked as test subject release point.</span>")
-
-/obj/machinery/abductor/console/Initialize(mapload)
-	..()
-	return INITIALIZE_HINT_LATELOAD
 
 /obj/machinery/abductor/console/LateInitialize()
 	if(!team_number)

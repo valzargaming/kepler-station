@@ -245,6 +245,23 @@ DEFINE_BITFIELD(turret_flags, list(
 	if(.)
 		return
 
+	var/is_lasertag = istype(src, /obj/machinery/porta_turret/lasertag)
+	if(action == "manual")
+		if(is_lasertag || !issilicon(usr))
+			return
+		var/mob/living/silicon/S = usr
+		if(!S.hack_software)
+			return
+		if(give_control(S))
+			return TRUE
+		return
+
+	if(locked)
+		return
+
+	if(is_lasertag && action != "power")
+		return
+
 	switch(action)
 		if("power")
 			if(anchored)
@@ -272,11 +289,6 @@ DEFINE_BITFIELD(turret_flags, list(
 			return TRUE
 		if("shootheads")
 			turret_flags ^= TURRET_FLAG_SHOOT_HEADS
-			return TRUE
-		if("manual")
-			if(!issilicon(usr))
-				return
-			give_control(usr)
 			return TRUE
 
 /obj/machinery/porta_turret/ui_host(mob/user)

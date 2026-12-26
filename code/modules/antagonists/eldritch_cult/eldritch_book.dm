@@ -78,27 +78,28 @@
 		ui.open()
 
 /obj/item/forbidden_book/ui_data(mob/user)
-	var/datum/antagonist/heretic/cultie = user.mind.has_antag_datum(/datum/antagonist/heretic)
-	var/list/to_know = list()
-	for(var/Y in cultie.get_researchable_knowledge())
-		to_know += new Y
-	var/list/known = cultie.get_all_knowledge()
 	var/list/data = list()
-	var/list/lore = list()
-
 	data["charges"] = charge
+	var/datum/antagonist/heretic/cultie = user?.mind?.has_antag_datum(/datum/antagonist/heretic)
+	if(!cultie)
+		data["to_know"] = null
+		return data
+	var/list/known = cultie.get_all_knowledge()
+	var/list/lore = list()
+	data["to_know"] = list()
 
-	for(var/X in to_know)
+	for(var/X in cultie.get_researchable_knowledge())
 		lore = list()
 		var/datum/eldritch_knowledge/EK = X
-		lore["type"] = EK.type
-		lore["name"] = EK.name
-		lore["cost"] = EK.cost
-		lore["disabled"] = EK.cost <= charge ? FALSE : TRUE
-		lore["path"] = EK.route
+		var/cost = initial(EK.cost)
+		lore["type"] = EK
+		lore["name"] = initial(EK.name)
+		lore["cost"] = cost
+		lore["disabled"] = cost <= charge ? FALSE : TRUE
+		lore["path"] = initial(EK.route)
 		lore["state"] = "Research"
-		lore["flavour"] = EK.gain_text
-		lore["desc"] = EK.desc
+		lore["flavour"] = initial(EK.gain_text)
+		lore["desc"] = initial(EK.desc)
 		data["to_know"] += list(lore)
 
 	for(var/X in known)
@@ -124,15 +125,23 @@
 		return
 	switch(action)
 		if("research")
-			var/datum/antagonist/heretic/cultie = last_user.mind.has_antag_datum(/datum/antagonist/heretic)
+			var/mob/user = usr
+			if(!user || !IS_HERETIC(user))
+				return
+			var/datum/antagonist/heretic/cultie = user.mind?.has_antag_datum(/datum/antagonist/heretic)
+			if(!cultie)
+				return
 			var/ekname = params["name"]
 			for(var/X in cultie.get_researchable_knowledge())
 				var/datum/eldritch_knowledge/EK = X
 				if(initial(EK.name) != ekname)
 					continue
+				var/cost = initial(EK.cost)
+				if(charge < cost)
+					return FALSE
 				if(cultie.gain_knowledge(EK))
-					log_codex_ciatrix("[key_name(last_user)] gained knowledge of [EK]")
-					charge -= initial(EK.cost)
+					log_codex_ciatrix("[key_name(user)] gained knowledge of [EK]")
+					charge -= cost
 					return TRUE
 
 	update_icon() // Not applicable to all objects.

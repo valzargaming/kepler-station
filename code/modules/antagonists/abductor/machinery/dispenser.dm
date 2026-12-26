@@ -56,7 +56,9 @@
 	switch(action)
 		if("dispense")
 			var/gland_id = text2num(params["gland_id"])
-			if(!gland_id)
+			if(!isnum(gland_id) || gland_id != round(gland_id))
+				return
+			if(gland_id < 1 || gland_id > length(gland_types) || gland_id > length(amounts))
 				return
 			Dispense(gland_id)
 			return TRUE
@@ -72,6 +74,8 @@
 		return ..()
 
 /obj/machinery/abductor/gland_dispenser/proc/Dispense(count)
+	if(!isnum(count) || count != round(count) || count < 1 || count > length(amounts) || count > length(gland_types))
+		return
 	if(amounts[count]>0)
 		amounts[count]--
 		var/T = gland_types[count]

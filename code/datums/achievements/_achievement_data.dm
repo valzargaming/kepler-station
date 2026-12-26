@@ -111,7 +111,7 @@
 	var/ret_data = list() // screw standards (qustinnus you must rename src.data ok)
 	ret_data["categories"] = list("Bosses", "Misc", "Mafia", "Scores")
 	ret_data["achievements"] = list()
-	ret_data["user_key"] = user.ckey
+	ret_data["user_ckey"] = user.ckey
 
 	var/datum/asset/spritesheet/simple/assets = get_asset_datum(/datum/asset/spritesheet/simple/achievements)
 	//This should be split into static data later
