@@ -238,7 +238,7 @@
 				I.implant(H, null, TRUE)
 
 		// Insert the skillchips associated with this outfit into the target.
-		if(skillchips)
+		if(skillchips && !(H.stat == DEAD && !H.getorganslot(ORGAN_SLOT_BRAIN)))
 			for(var/skillchip_path in skillchips)
 				var/obj/item/skillchip/skillchip_instance = new skillchip_path()
 				var/implant_msg = H.implant_skillchip(skillchip_instance)

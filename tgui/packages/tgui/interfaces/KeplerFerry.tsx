@@ -11,6 +11,9 @@ import { Window } from '../layouts';
 
 type FerryData = {
   current_zone: string;
+  destination_zone?: string | null;
+  in_transit: boolean;
+  eta_seconds: number;
   immersion: string;
   trip_count: number;
   stability: number;
@@ -18,21 +21,29 @@ type FerryData = {
   outpost_spawns_allowed: boolean;
 };
 
+const formatZoneLabel = (zone: string) =>
+  zone === 'battlecruiser' ? 'Orbital Battlecruiser' : 'Airstrip 13 Surface';
+
 export const KeplerFerry = () => {
   const { act, data } = useBackend<FerryData>();
   const {
     current_zone = 'battlecruiser',
+    destination_zone = null,
+    in_transit = false,
+    eta_seconds = 0,
     immersion = 'relaxed',
     trip_count = 0,
     stability = 0,
     stability_band = 'UNKNOWN',
     outpost_spawns_allowed = true,
   } = data;
-  const destination =
-    current_zone === 'battlecruiser' ? 'Airstrip 13 Surface' : 'Orbital Battlecruiser';
+  const targetZone =
+    destination_zone ||
+    (current_zone === 'battlecruiser' ? 'surface' : 'battlecruiser');
+  const destination = formatZoneLabel(targetZone);
 
   return (
-    <Window title="Battlecruiser Shuttle Ferry Console" width={440} height={300}>
+    <Window title="Battlecruiser Shuttle Ferry Console" width={440} height={330}>
       <Window.Content>
         <Stack vertical fill>
           <Stack.Item>
@@ -46,11 +57,23 @@ export const KeplerFerry = () => {
               </NoticeBox>
             )}
           </Stack.Item>
+          {in_transit && (
+            <Stack.Item>
+              <NoticeBox info>
+                Transit in progress to <b>{destination}</b> (ETA: {eta_seconds}s)
+              </NoticeBox>
+            </Stack.Item>
+          )}
           <Stack.Item grow>
             <Section title="Ferry Telemetry" fill>
               <LabeledList>
                 <LabeledList.Item label="Current Zone">
                   {current_zone.toUpperCase()}
+                </LabeledList.Item>
+                <LabeledList.Item label="Transit Status">
+                  {in_transit
+                    ? `In Transit to ${destination} (${eta_seconds}s)`
+                    : 'Docked'}
                 </LabeledList.Item>
                 <LabeledList.Item label="Immersion Mode">
                   {immersion}
@@ -70,9 +93,12 @@ export const KeplerFerry = () => {
               textAlign="center"
               icon="rocket"
               color="good"
+              disabled={in_transit}
               onClick={() => act('launch')}
             >
-              Launch Ferry to {destination}
+              {in_transit
+                ? `In Transit to ${destination} (${eta_seconds}s)`
+                : `Launch Ferry to ${destination}`}
             </Button>
           </Stack.Item>
         </Stack>

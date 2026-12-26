@@ -53,3 +53,37 @@
 	var/obj/machinery/kepler/nuclear_silo/N = allocate(/obj/machinery/kepler/nuclear_silo)
 	var/list/ndata = N.ui_data(H)
 	TEST_ASSERT(ndata["sazhin_lock"], "Nuclear silo defaults locked under Sazhin directive")
+
+	// 3. Admin verb registration
+	TEST_ASSERT(/client/proc/cmd_admin_adjust_sociostatic in GLOB.admin_verbs_admin, "cmd_admin_adjust_sociostatic is registered in GLOB.admin_verbs_admin")
+
+	// 4. SSsociostatic dynamic director wiring
+	TEST_ASSERT(istype(SSsociostatic.director, /datum/kepler_dynamic_director), "SSsociostatic.director is initialized")
+	TEST_ASSERT(length(SSsociostatic.director.active_modifiers) >= 1, "SSsociostatic.director has at least one active modifier")
+	var/saved_streak = SSsociostatic.director.high_stability_streak
+	var/list/saved_profile = islist(SSsociostatic.last_threat_profile) ? SSsociostatic.last_threat_profile.Copy() : null
+	var/list/profile = SSsociostatic.evaluate_director()
+	TEST_ASSERT(islist(profile), "evaluate_director() returns a threat profile list")
+	TEST_ASSERT("antag_count" in profile, "Threat profile includes antag_count")
+	TEST_ASSERT("antag_budget" in profile, "Threat profile includes antag_budget")
+	var/list/exported = SSsociostatic.export_status()
+	TEST_ASSERT(islist(exported["active_modifiers"]) && length(exported["active_modifiers"]) >= 1, "export_status() includes active_modifiers")
+	TEST_ASSERT(islist(exported["threat_profile"]) && ("antag_count" in exported["threat_profile"]), "export_status() includes threat_profile")
+	SSsociostatic.director.high_stability_streak = saved_streak
+	SSsociostatic.last_threat_profile = saved_profile
+
+	// 5. Timed ferry transit lifecycle
+	var/datum/kepler_ferry/test_ferry = new
+	var/dest = test_ferry.launch(H)
+	TEST_ASSERT_EQUAL(dest, KEPLER_ZONE_SURFACE, "Ferry launch targets surface from battlecruiser")
+	TEST_ASSERT(test_ferry.in_transit, "Ferry enters in_transit state on launch")
+	TEST_ASSERT_EQUAL(test_ferry.destination_zone, KEPLER_ZONE_SURFACE, "Ferry records destination_zone")
+	TEST_ASSERT(!test_ferry.launch(H), "Concurrent ferry launch rejected while in transit")
+	var/arrived = test_ferry.complete_transit()
+	TEST_ASSERT_EQUAL(arrived, KEPLER_ZONE_SURFACE, "complete_transit() returns destination zone")
+	TEST_ASSERT_EQUAL(test_ferry.current_zone, KEPLER_ZONE_SURFACE, "complete_transit() updates current_zone")
+	TEST_ASSERT_EQUAL(test_ferry.trip_count, 1, "complete_transit() increments trip_count")
+	TEST_ASSERT(!test_ferry.in_transit, "complete_transit() clears in_transit")
+	TEST_ASSERT(isnull(test_ferry.destination_zone), "complete_transit() clears destination_zone")
+	TEST_ASSERT_EQUAL(test_ferry.transit_eta, 0, "complete_transit() clears transit_eta")
+	qdel(test_ferry)

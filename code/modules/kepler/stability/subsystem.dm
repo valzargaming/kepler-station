@@ -19,13 +19,24 @@ SUBSYSTEM_DEF(sociostatic)
 	var/reality_anchor_active = TRUE
 	var/reinforcement_wave_called = FALSE
 	var/manual_adjustment = 0
+	var/datum/kepler_dynamic_director/director = null
+	var/list/last_threat_profile = null
+	var/next_director_tick = 0
 	var/list/recent_events = list()
 	var/list/hud_widgets = list()
 	var/list/wall_displays = list()
 	var/max_ledger_entries = 128
 
 /datum/controller/subsystem/sociostatic/Initialize(timeofday)
+	if(!director)
+		director = new
+	if(!length(director.active_modifiers))
+		var/list/available_mods = kepler_outpost_modifiers()
+		if(length(available_mods))
+			var/mod_id = pick(available_mods)
+			director.active_modifiers += available_mods[mod_id]
 	last_band = get_band()
+	evaluate_director()
 	update_all_displays()
 	return ..()
 
@@ -40,9 +51,33 @@ SUBSYSTEM_DEF(sociostatic)
 		bleach_end_time = SSsociostatic.bleach_end_time
 		reality_anchor_active = SSsociostatic.reality_anchor_active
 		reinforcement_wave_called = SSsociostatic.reinforcement_wave_called
+		director = SSsociostatic.director
+		last_threat_profile = islist(SSsociostatic.last_threat_profile) ? SSsociostatic.last_threat_profile.Copy() : null
+		next_director_tick = SSsociostatic.next_director_tick
 		recent_events = SSsociostatic.recent_events.Copy()
 		hud_widgets = SSsociostatic.hud_widgets.Copy()
 		wall_displays = SSsociostatic.wall_displays.Copy()
+
+/datum/controller/subsystem/sociostatic/proc/evaluate_director()
+	if(!director)
+		director = new
+	director.population_count = length(GLOB.player_list)
+	if(stability > KEPLER_STABILITY_CONTESTED_MAX)
+		director.high_stability_streak++
+	else
+		director.high_stability_streak = 0
+	var/anchor_suppression = reality_anchor_active ? 0.75 : 0.0
+	var/found_anchor = FALSE
+	var/max_dampening = 0.0
+	if(SSmachines && islist(SSmachines.processing))
+		for(var/obj/machinery/kepler/reality_anchor/A in SSmachines.processing)
+			if(!QDELETED(A) && A.active && !A.machine_stat && A.powered())
+				found_anchor = TRUE
+				max_dampening = max(max_dampening, A.magic_dampening())
+	if(found_anchor)
+		anchor_suppression = max_dampening
+	last_threat_profile = director.compute_threat_profile(stability, anchor_suppression)
+	return last_threat_profile
 
 /datum/controller/subsystem/sociostatic/fire(resumed = FALSE)
 	// Smuggling instability decays gently back toward baseline over time (paused during Bleach Protocol).
@@ -54,6 +89,11 @@ SUBSYSTEM_DEF(sociostatic)
 	// Periodic pressure from Reality Anchor state.
 	if(!reality_anchor_active)
 		adjust_stability(-2, "Reality Anchor inactive", KEPLER_LEDGER_PUBLIC, FALSE, "Reality Anchor drift")
+
+	// Periodically refresh dynamic director threat profile.
+	if(world.time >= next_director_tick)
+		next_director_tick = world.time + 60 SECONDS
+		evaluate_director()
 
 	// Check Bleach Protocol victory countdown.
 	if(bleach_protocol_active && bleach_end_time && world.time >= bleach_end_time)
@@ -319,6 +359,11 @@ SUBSYSTEM_DEF(sociostatic)
 		D.refresh_display()
 
 /datum/controller/subsystem/sociostatic/proc/export_status()
+	var/list/mod_ids = list()
+	if(director && islist(director.active_modifiers))
+		for(var/datum/kepler_outpost_modifier/M in director.active_modifiers)
+			if(M && M.id)
+				mod_ids += M.id
 	return list(
 		"value" = stability,
 		"max" = KEPLER_STABILITY_MAX,
@@ -330,4 +375,6 @@ SUBSYSTEM_DEF(sociostatic)
 		"outpost_spawns_allowed" = outpost_spawns_allowed() ? 1 : 0,
 		"economy_multiplier" = economy_multiplier(),
 		"equipment_price_multiplier" = equipment_price_multiplier(),
+		"active_modifiers" = mod_ids,
+		"threat_profile" = islist(last_threat_profile) ? last_threat_profile.Copy() : list(),
 	)
