@@ -3815,6 +3815,7 @@
 #include "core\core\__defines\host.dm"
 #include "core\core\modules\host\host_countdown.dm"
 #include "core\core\modules\host\host_lifecycle.dm"
+#include "core\core\modules\host\sidecar_http.dm"
 #include "core\core\modules\chat\chat_translate.dm"
 #include "core\core\modules\discord\discord_bridge.dm"
 #include "core\core\modules\discord\discord_link.dm"
