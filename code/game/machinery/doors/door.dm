@@ -307,6 +307,7 @@
 	sleep(5)
 	layer = initial(layer)
 	update_icon()
+	free_views_door_moved(src)
 	set_opacity(0)
 	operating = FALSE
 	air_update_turf(TRUE, FALSE)
@@ -336,6 +337,7 @@
 	flags_1 |= PREVENT_CLICK_UNDER_1
 	sleep(5)
 	update_icon()
+	free_views_door_moved(src)
 	if(visible && !glass)
 		set_opacity(1)
 	operating = FALSE

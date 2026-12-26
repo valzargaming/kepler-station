@@ -506,6 +506,7 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 		movingmob = null
 	active_mousedown_item = null
 	SSambience.ambience_listening_clients -= src
+	free_view_cleanup()
 	QDEL_NULL(view_size)
 	QDEL_NULL(void)
 	QDEL_NULL(tooltips)
@@ -829,6 +830,12 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 	var/dragged = LAZYACCESS(modifiers, DRAG)
 	if(dragged && !LAZYACCESS(modifiers, dragged)) //I don't know what's going on here, but I don't trust it
 		return
+
+	if(map_turn && istype(object, /atom))
+		var/list/remapped = map_turn.click(object, params)
+		if(remapped)
+			object = remapped[1]
+			params = remapped[2]
 
 	if (object && object == middragatom && LAZYACCESS(modifiers, LEFT_CLICK))
 		ab = max(0, 5 SECONDS-(world.time-middragtime)*0.1)
