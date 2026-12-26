@@ -67,12 +67,18 @@ export function settingsReducer(
         const nextState = {
           ...state,
           ...payload,
+          highlightSettingById: {
+            ...(payload.highlightSettingById ||
+              state.highlightSettingById ||
+              {}),
+          },
         };
         // Lazy init the list for compatibility reasons
         if (!nextState.highlightSettings) {
           nextState.highlightSettings = [defaultHighlightSetting.id];
-          nextState.highlightSettingById[defaultHighlightSetting.id] =
-            defaultHighlightSetting;
+          nextState.highlightSettingById[defaultHighlightSetting.id] = {
+            ...defaultHighlightSetting,
+          };
         }
         // Compensating for mishandling of default highlight settings
         else if (!nextState.highlightSettingById[defaultHighlightSetting.id]) {
@@ -80,16 +86,20 @@ export function settingsReducer(
             defaultHighlightSetting.id,
             ...nextState.highlightSettings,
           ];
-          nextState.highlightSettingById[defaultHighlightSetting.id] =
-            defaultHighlightSetting;
+          nextState.highlightSettingById[defaultHighlightSetting.id] = {
+            ...defaultHighlightSetting,
+          };
         }
 
         // Update the highlight settings for default highlight
         // settings compatibility
-        const highlightSetting =
-          nextState.highlightSettingById[defaultHighlightSetting.id];
-        highlightSetting.highlightColor = nextState.highlightColor;
-        highlightSetting.highlightText = nextState.highlightText;
+        const highlightSetting = {
+          ...nextState.highlightSettingById[defaultHighlightSetting.id],
+          highlightColor: nextState.highlightColor,
+          highlightText: nextState.highlightText,
+        };
+        nextState.highlightSettingById[defaultHighlightSetting.id] =
+          highlightSetting;
 
         return nextState;
       }
