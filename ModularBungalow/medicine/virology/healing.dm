@@ -82,7 +82,7 @@
 		to_chat(M, "<span class='notice'>You feel a little fuller.</span>")
 	return 1
 
-/datum/symptom/heal/light/passive_message_condition(mob/living/M)
+/datum/symptom/heal/food/passive_message_condition(mob/living/M)
 	return TRUE
 
 /datum/symptom/heal/booze

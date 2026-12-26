@@ -4,6 +4,7 @@
  * @license MIT
  */
 
+import { selectSettings } from '../settings/selectors';
 import { AudioPlayer } from './player';
 
 export const audioMiddleware = (store) => {
@@ -30,11 +31,19 @@ export const audioMiddleware = (store) => {
       return next(action);
     }
     if (type === 'settings/update' || type === 'settings/load') {
-      const volume = payload?.adminMusicVolume;
+      const result = next(action);
+      const payloadVolume = payload?.adminMusicVolume;
+      const volume =
+        typeof payloadVolume === 'number'
+          ? payloadVolume
+          : type === 'settings/load'
+            ? selectSettings(store.getState())?.adminMusicVolume
+            : undefined;
       if (typeof volume === 'number') {
         player.setVolume(volume);
+        Byond.sendMessage('audio/setAdminMusicVolume', { volume });
       }
-      return next(action);
+      return result;
     }
     return next(action);
   };

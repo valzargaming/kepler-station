@@ -8,7 +8,7 @@ module.exports = {
   name: 'tgfont',
   inputDir: './icons',
   normalize: true,
-  outputDir: './dist',
+  outputDir: './static',
   fontTypes: ['woff2', 'eot'],
   assetTypes: ['css'],
   prefix: 'tg',

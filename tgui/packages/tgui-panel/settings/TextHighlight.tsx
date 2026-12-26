@@ -50,7 +50,7 @@ export function TextHighlightSettings(props) {
             </Button>
             {highlightSettings.length >= WARN_AFTER_HIGHLIGHT_AMT && (
               <Box inline fontSize="0.9em" ml={1} color="red">
-                <Icon mr={1} name="triangle-exclamation" />
+                <Icon mr={1} name="exclamation-triangle" />
                 Large amounts of highlights can potentially cause performance
                 issues!
               </Box>

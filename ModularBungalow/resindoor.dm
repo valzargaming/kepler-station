@@ -3,8 +3,8 @@
 	icon = 'ModularTegustation/Teguicons/xenodoors.dmi'
 	icon_state = "resin"
 	CanAtmosPass = ATMOS_PASS_NO
-	openSound = 'ModularTegustation/tegusounds/alien_resin_move1.ogg'
-	closeSound = 'ModularTegustation/tegusounds/alien_resin_move1.ogg'
+	openSound = 'ModularTegustation/Tegusounds/alien_resin_move1.ogg'
+	closeSound = 'ModularTegustation/Tegusounds/alien_resin_move1.ogg'
 	close_delay = 5 SECONDS
 
 /obj/structure/mineral_door/resin/TryToSwitchState(atom/user)

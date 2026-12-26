@@ -68,8 +68,9 @@
 }
 
 .Chat__highlight {
-  color: var(--highlight-color);
-  background: oklch(from var(--highlight-color) l c h / 15%);
+  color: #000;
+  background-color: #ffdd44;
+  background-color: var(--highlight-color, #ffdd44);
   border-radius: 2px;
   padding: 0 2px;
 }
@@ -79,7 +80,22 @@
 }
 
 .ChatMessage--highlighted {
-  background: oklch(from var(--highlight-color) l c h / 8%);
-  border-left: 2px solid var(--highlight-color);
+  position: relative;
+  border-left: 2px solid #ffdd44;
+  border-left: 2px solid var(--highlight-color, #ffdd44);
   padding-left: 0.5em;
+
+  &:after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background-color: #ffdd44;
+    background-color: var(--highlight-color, #ffdd44);
+    opacity: 0.1;
+    // Make this click-through since this is an overlay
+    pointer-events: none;
+  }
 }

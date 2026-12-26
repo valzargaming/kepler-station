@@ -167,7 +167,7 @@
 /mob/living/simple_animal/hostile/megafauna/captainarlem/proc/eyebots()
 	visible_message("<span class='danger'>[src] presses a button on their wrist, generating some hivebots!</span>")
 	if(prob(40))
-		new /mob/living/simple_animal/hostile/hivebot/range
+		new /mob/living/simple_animal/hostile/hivebot/range(get_turf(src))
 
 /mob/living/simple_animal/hostile/megafauna/captainarlem/proc/self_destruct()
 	explosion(src,3,5,7,7)

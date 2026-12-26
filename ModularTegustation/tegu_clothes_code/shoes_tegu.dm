@@ -4,7 +4,7 @@
 	desc = "Shoes for only the coldest-blooded of lawyers."
 	flags_inv = FULL_DIGITIGRADE
 	tegu_item = TRUE
-	icon = 'ModularTegustation/teguicons/shoes_tegu.dmi'
+	icon = 'ModularTegustation/Teguicons/shoes_tegu.dmi'
 	icon_state = "digi_laceups"
 	worn_icon = 'ModularTegustation/Teguicons/feet_tegu.dmi'
 	inhand_icon_state = "digi_laceups"
@@ -14,7 +14,7 @@
 	desc = "Nanotrasen-issue Engineering lace-up work boots for the hardworking lizardfolk."
 	flags_inv = FULL_DIGITIGRADE
 	tegu_item = TRUE
-	icon = 'ModularTegustation/teguicons/shoes_tegu.dmi'
+	icon = 'ModularTegustation/Teguicons/shoes_tegu.dmi'
 	icon_state = "digi_workboots"
 	worn_icon = 'ModularTegustation/Teguicons/feet_tegu.dmi'
 	inhand_icon_state = "digi_workboots"
@@ -24,7 +24,7 @@
 	desc = "Robust combat boots especially for lizardmen. Perfect for walking over piled human corpses."
 	flags_inv = FULL_DIGITIGRADE
 	tegu_item = TRUE
-	icon = 'ModularTegustation/teguicons/shoes_tegu.dmi'
+	icon = 'ModularTegustation/Teguicons/shoes_tegu.dmi'
 	icon_state = "digi_combats"
 	worn_icon = 'ModularTegustation/Teguicons/feet_tegu.dmi'
 	inhand_icon_state = "digi_combats"
@@ -38,7 +38,7 @@
 	desc = "Nanotrasen-issue lizard Security combat boots for lizard combat scenarios or lizard combat situations."
 	flags_inv = FULL_DIGITIGRADE
 	tegu_item = TRUE
-	icon = 'ModularTegustation/teguicons/shoes_tegu.dmi'
+	icon = 'ModularTegustation/Teguicons/shoes_tegu.dmi'
 	icon_state = "digi_jackboots"
 	worn_icon = 'ModularTegustation/Teguicons/feet_tegu.dmi'
 	inhand_icon_state = "digi_jackboots"
@@ -48,7 +48,7 @@
 	desc = "Shoes of the sort made famous by acclaimed lizardman clown Pies-The-Janitor. Ctrl-click to toggle waddle dampeners."
 	flags_inv = FULL_DIGITIGRADE
 	tegu_item = TRUE
-	icon = 'ModularTegustation/teguicons/shoes_tegu.dmi'
+	icon = 'ModularTegustation/Teguicons/shoes_tegu.dmi'
 	icon_state = "digi_clown"
 	worn_icon = 'ModularTegustation/Teguicons/feet_tegu.dmi'
 	inhand_icon_state = "digi_clown"
@@ -58,7 +58,7 @@
 	desc = "Snugly fitting sandals for smugly dressed lizardfolk."
 	flags_inv = FULL_DIGITIGRADE
 	tegu_item = TRUE
-	icon = 'ModularTegustation/teguicons/shoes_tegu.dmi'
+	icon = 'ModularTegustation/Teguicons/shoes_tegu.dmi'
 	icon_state = "digi_wizard"
 	worn_icon = 'ModularTegustation/Teguicons/feet_tegu.dmi'
 	inhand_icon_state = "digi_wizard"
@@ -68,7 +68,7 @@
 	desc = "A pair of digitigrade brown shoes. Shame they don't come in more colours."
 	flags_inv = FULL_DIGITIGRADE
 	tegu_item = TRUE
-	icon = 'ModularTegustation/teguicons/shoes_tegu.dmi'
+	icon = 'ModularTegustation/Teguicons/shoes_tegu.dmi'
 	icon_state = "digi_brown"
 	worn_icon = 'ModularTegustation/Teguicons/feet_tegu.dmi'
 	inhand_icon_state = "digi_brown"
@@ -79,7 +79,7 @@
 //	desc = "A custom-made variant set of magnetic boots, intended to ensure lizardfolk can safely perform EVA."
 //	flags_inv = FULL_DIGITIGRADE
 //	tegu_item = TRUE
-//	icon = 'ModularTegustation/teguicons/shoes_tegu.dmi'
+//	icon = 'ModularTegustation/Teguicons/shoes_tegu.dmi'
 //	icon_state = "digi_magboots0"
 //	alternate_worn_icon = 'ModularTegustation/Teguicons/feet_tegu.dmi'
 //	item_state = "digi_magboots0"
@@ -89,7 +89,7 @@
 	desc = "For the quiestest of lizardfolk."
 	flags_inv = FULL_DIGITIGRADE
 	tegu_item = TRUE
-	icon = 'ModularTegustation/teguicons/shoes_tegu.dmi'
+	icon = 'ModularTegustation/Teguicons/shoes_tegu.dmi'
 	icon_state = "digi_mime"
 	worn_icon = 'ModularTegustation/Teguicons/feet_tegu.dmi'
 	inhand_icon_state = "digi_mime"

@@ -72,3 +72,77 @@
 	TEST_ASSERT(!dead_corpse.getorganslot(ORGAN_SLOT_BRAIN), "Corpse has no brain prior to equipOutfit")
 	TEST_ASSERT(dead_corpse.equipOutfit(/datum/outfit/job/engineer/gloved/rig), "Dead brainless corpse equipOutfit succeeds without skillchip failure")
 	qdel(dead_corpse)
+
+	// 6. All active /datum/map_template/ruin templates resolve to existing .dmm files
+	// and bungalow_ruins.dm templates do not collide with core space ruins.
+	var/datum/map_template/ruin/space/oldshuttle/core_oldshuttle = /datum/map_template/ruin/space/oldshuttle
+	var/datum/map_template/ruin/space/oldcodeops/bungalow_oldcodeops = /datum/map_template/ruin/space/oldcodeops
+	TEST_ASSERT_EQUAL(initial(core_oldshuttle.suffix), "shuttlerelic.dmm", "Core oldshuttle ruin keeps shuttlerelic.dmm")
+	TEST_ASSERT_EQUAL(initial(bungalow_oldcodeops.suffix), "oldcodeops.dmm", "Bungalow oldcodeops ruin uses distinct type with oldcodeops.dmm")
+	for(var/typepath in subtypesof(/datum/map_template/ruin))
+		var/datum/map_template/ruin/ruin_type = typepath
+		var/suffix = initial(ruin_type.suffix)
+		if(!suffix)
+			continue
+		var/prefix = initial(ruin_type.prefix) || ""
+		var/resolved_path = "[prefix][suffix]"
+		TEST_ASSERT(fexists(resolved_path), "Ruin template [typepath] must resolve to an existing .dmm file (got '[resolved_path]')")
+
+	// 7. Optional rust_g consumers fail cleanly without call_ext runtimes when rust_g is absent
+	if(!kepler_rust_g_available())
+		TEST_ASSERT(!SSdbcore.IsConnected(), "SSdbcore.IsConnected() is FALSE when rust_g is unavailable")
+		var/datum/db_query/test_query = new(null, "SELECT 1", list())
+		TEST_ASSERT(!test_query.run_query(FALSE), "db_query.run_query() fails cleanly without rust_g")
+		TEST_ASSERT_EQUAL(test_query.last_error, "rust_g unavailable", "db_query reports rust_g unavailable")
+		qdel(test_query)
+
+		var/datum/http_request/blocking_req = new()
+		blocking_req.prepare("GET", "https://example.invalid/kepler-rustg-test")
+		blocking_req.execute_blocking()
+		TEST_ASSERT(blocking_req.is_complete(), "Blocking HTTP request completes immediately without rust_g")
+		var/datum/http_response/blocking_resp = blocking_req.into_response()
+		TEST_ASSERT(blocking_resp.errored, "Blocking HTTP request reports error without rust_g")
+		TEST_ASSERT_EQUAL(blocking_resp.error, "rust_g unavailable", "Blocking HTTP request reports rust_g unavailable")
+		qdel(blocking_resp)
+		qdel(blocking_req)
+
+		var/datum/http_request/async_req = new()
+		async_req.prepare("GET", "https://example.invalid/kepler-rustg-test-async")
+		async_req.begin_async()
+		TEST_ASSERT(async_req.is_complete(), "Async HTTP request completes immediately without rust_g")
+		var/datum/http_response/async_resp = async_req.into_response()
+		TEST_ASSERT(async_resp.errored, "Async HTTP request reports error without rust_g")
+		TEST_ASSERT_EQUAL(async_resp.error, "rust_g unavailable", "Async HTTP request reports rust_g unavailable")
+		qdel(async_resp)
+		qdel(async_req)
+
+		var/obj/item/canvas/test_canvas = allocate(/obj/item/canvas)
+		test_canvas.generate_proper_overlay()
+		TEST_ASSERT(!test_canvas.icon_generated, "Canvas skips PNG overlay generation without rust_g")
+		var/obj/structure/sign/painting/library/test_frame = allocate(/obj/structure/sign/painting/library)
+		test_frame.current_canvas = test_canvas
+		test_frame.save_persistent()
+		test_frame.current_canvas = null
+
+	// 8. ModularBungalow & ModularTegustation P2/P3 regressions
+	var/obj/item/clothing/under/rank/security/officer/kepler/kepler_uniform = /obj/item/clothing/under/rank/security/officer/kepler
+	TEST_ASSERT_EQUAL(initial(kepler_uniform.icon_state), "keplerundersec", "Kepler officer jumpsuit uses keplerundersec item state")
+	TEST_ASSERT_EQUAL(initial(kepler_uniform.worn_icon_state), "keplerrundersec", "Kepler officer jumpsuit uses keplerrundersec worn state")
+
+	var/datum/round_event/halloween_costumes/halloween_event = /datum/round_event/halloween_costumes
+	TEST_ASSERT_EQUAL(initial(halloween_event.fakeable), FALSE, "Halloween costumes round event sets fakeable = FALSE on the real type")
+
+	var/obj/item/reagent_containers/hypospray/medipen/gatorade/gator_pen = allocate(/obj/item/reagent_containers/hypospray/medipen/gatorade)
+	TEST_ASSERT_EQUAL(gator_pen.reagents.total_volume, 370, "Gatorade medipen holds all 370u of its starting reagents")
+	var/obj/item/reagent_containers/hypospray/combat/insulin/insulin_hypo = allocate(/obj/item/reagent_containers/hypospray/combat/insulin)
+	TEST_ASSERT_EQUAL(insulin_hypo.reagents.total_volume, 3600, "Insulin combat hypospray holds all 3600u of its starting reagents")
+	var/obj/item/reagent_containers/pill/revival/revival_pill = allocate(/obj/item/reagent_containers/pill/revival)
+	TEST_ASSERT_EQUAL(revival_pill.reagents.total_volume, 111, "Revival pill holds all 111u of its starting reagents")
+
+	var/obj/item/storage/box/survival/site_command/cmd_box = allocate(/obj/item/storage/box/survival/site_command)
+	TEST_ASSERT(locate(/obj/item/reagent_containers/hypospray/medipen/survival) in cmd_box.contents, "Site command survival box spawns survival medipen inside src, not nullspace")
+
+	var/obj/item/storage/box/captain/gun/shotgun/shotgun_box = allocate(/obj/item/storage/box/captain/gun/shotgun)
+	TEST_ASSERT(locate(/obj/item/gun/energy/laser/scatter) in shotgun_box.contents, "Captain energy shotgun box spawns scatter laser")
+	var/obj/item/storage/box/captain/gun/melter/melter_box = allocate(/obj/item/storage/box/captain/gun/melter)
+	TEST_ASSERT(locate(/obj/item/gun/energy/laser/hellgun) in melter_box.contents, "Captain melter rifle box spawns hellgun")

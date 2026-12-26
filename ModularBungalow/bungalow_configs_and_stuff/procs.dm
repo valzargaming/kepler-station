@@ -1,10 +1,10 @@
 // Called from sound.dm to find a track to play
 /client/proc/returncreditsmusic() // TEGUSTATION
 	if (prob(15))
-		return 'ModularTegustation/tegusounds/Uhoh_Stinky.ogg'
+		return 'ModularTegustation/Tegusounds/Uhoh_Stinky.ogg'
 	if (prob(5))
-		return 'ModularTegustation/tegusounds/Tegu_Piano_Old.ogg'
-	return 'ModularTegustation/tegusounds/Tegu_Piano.ogg'
+		return 'ModularTegustation/Tegusounds/Tegu_Piano_Old.ogg'
+	return 'ModularTegustation/Tegusounds/Tegu_Piano.ogg'
 
 // Can someone see the turf indicated? //
 /proc/check_location_seen(atom/subject, turf/T)
