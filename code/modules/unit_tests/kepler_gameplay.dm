@@ -101,6 +101,8 @@
 	TEST_ASSERT(count_occurrences(dmm_text, "/obj/machinery/kepler/nuclear_silo") >= 1, "RomulusFacility.dmm places at least 1 nuclear_silo")
 	TEST_ASSERT(count_occurrences(dmm_text, "/obj/machinery/kepler/anti_air") >= 1, "RomulusFacility.dmm places at least 1 anti_air")
 	TEST_ASSERT(count_occurrences(dmm_text, "/obj/machinery/status_display/kepler_stability") >= 3, "RomulusFacility.dmm places at least 3 kepler_stability status displays")
+	TEST_ASSERT(!findtextEx(dmm_text, "/turf/open/genturf,\n/area/awaymission/snowdin/post/secpost"), "RomulusFacility.dmm has no ungenerated genturf inside non-generator secpost area")
+	TEST_ASSERT(!findtextEx(dmm_text, "/turf/open/space/basic,\n/turf/open/genturf"), "RomulusFacility.dmm has no duplicate space+genturf tile definitions")
 
 	if(SSmapping?.config?.map_name == "Romulus Facility")
 		var/anchors = 0
@@ -159,6 +161,14 @@
 		TEST_ASSERT(silos >= 1, "Romulus Facility instantiated at least 1 nuclear_silo")
 		TEST_ASSERT(anti_airs >= 1, "Romulus Facility instantiated at least 1 anti_air")
 		TEST_ASSERT(displays >= 3, "Romulus Facility instantiated at least 3 kepler_stability displays")
+
+		var/remaining_genturfs = 0
+		for(var/z_level in SSmapping.levels_by_trait(ZTRAIT_STATION))
+			if(z_level == test_z)
+				continue
+			for(var/turf/open/genturf/G in block(locate(1, 1, z_level), locate(world.maxx, world.maxy, z_level)))
+				remaining_genturfs++
+		TEST_ASSERT_EQUAL(remaining_genturfs, 0, "Romulus Facility has zero ungenerated /turf/open/genturf tiles after roundstart map generation")
 
 	// 7. All 18 kepler-ice jobs resolve to valid KSCC13 roles
 	var/list/all_kepler_roles = kepler_roles()

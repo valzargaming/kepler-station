@@ -42,12 +42,58 @@
 	if(!megafauna_spawn_list)
 		megafauna_spawn_list  = GLOB.megafauna_spawn_list
 
+/datum/map_generator/cave_generator/proc/generate_fallback_cells(width, height)
+	var/gw = max(1, round((width + 1) / 2))
+	var/gh = max(1, round((height + 1) / 2))
+	var/total = gw * gh
+	var/list/cells = new /list(total)
+	var/list/next_cells = new /list(total)
+	for(var/i in 1 to total)
+		cells[i] = prob(initial_closed_chance) ? 1 : 0
+
+	var/passes = clamp(smoothing_iterations, 1, 6)
+	for(var/pass in 1 to passes)
+		for(var/gy in 1 to gh)
+			var/row_offset = (gy - 1) * gw
+			for(var/gx in 1 to gw)
+				var/neighbors = 0
+				for(var/dy in -1 to 1)
+					var/ny = gy + dy
+					for(var/dx in -1 to 1)
+						if(!dx && !dy)
+							continue
+						var/nx = gx + dx
+						if(nx < 1 || nx > gw || ny < 1 || ny > gh)
+							neighbors++
+						else if(cells[(ny - 1) * gw + nx])
+							neighbors++
+				var/idx = row_offset + gx
+				if(cells[idx])
+					next_cells[idx] = (neighbors >= death_limit) ? 1 : 0
+				else
+					next_cells[idx] = (neighbors > birth_limit) ? 1 : 0
+			CHECK_TICK
+		var/list/tmp = cells
+		cells = next_cells
+		next_cells = tmp
+	return list("cells" = cells, "gw" = gw, "gh" = gh)
+
 /datum/map_generator/cave_generator/generate_terrain(list/turfs)
 	. = ..()
-	if(!core_rust_g_available())
-		return
 	var/start_time = REALTIMEOFDAY
-	string_gen = rustg_cnoise_generate("[initial_closed_chance]", "[smoothing_iterations]", "[birth_limit]", "[death_limit]", "[world.maxx]", "[world.maxy]") //Generate the raw CA data
+	var/use_rust_g = core_rust_g_available()
+	var/list/fallback_cells
+	var/fallback_gw = 1
+	var/fallback_gh = 1
+	if(use_rust_g)
+		string_gen = rustg_cnoise_generate("[initial_closed_chance]", "[smoothing_iterations]", "[birth_limit]", "[death_limit]", "[world.maxx]", "[world.maxy]") //Generate the raw CA data
+		if(!istext(string_gen) || length(string_gen) < world.maxx * world.maxy)
+			use_rust_g = FALSE
+	if(!use_rust_g)
+		var/list/fallback = generate_fallback_cells(world.maxx, world.maxy)
+		fallback_cells = fallback["cells"]
+		fallback_gw = fallback["gw"]
+		fallback_gh = fallback["gh"]
 
 	for(var/i in turfs) //Go through all the turfs and generate them
 		var/turf/gen_turf = i
@@ -56,13 +102,24 @@
 		if(!(A.area_flags & CAVES_ALLOWED))
 			continue
 
-		var/closed = text2num(string_gen[world.maxx * (gen_turf.y - 1) + gen_turf.x])
+		var/closed
+		if(use_rust_g)
+			closed = (text2ascii(string_gen, world.maxx * (gen_turf.y - 1) + gen_turf.x) == 49)
+		else
+			var/gx = clamp(round((gen_turf.x + 1) / 2), 1, fallback_gw)
+			var/gy = clamp(round((gen_turf.y + 1) / 2), 1, fallback_gh)
+			closed = fallback_cells[(gy - 1) * fallback_gw + gx]
 
 		var/stored_flags
 		if(gen_turf.turf_flags & NO_RUINS)
 			stored_flags |= NO_RUINS
 
-		var/turf/new_turf = pickweight(closed ? closed_turf_types : open_turf_types)
+		var/list/turf_pool = closed ? closed_turf_types : open_turf_types
+		if(!length(turf_pool))
+			continue
+		var/turf/new_turf = pickweight(turf_pool)
+		if(!new_turf)
+			continue
 
 		new_turf = gen_turf.ChangeTurf(new_turf, initial(new_turf.baseturfs), CHANGETURF_DEFER_CHANGE)
 

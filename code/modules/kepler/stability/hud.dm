@@ -8,10 +8,10 @@
 	screen_loc = "WEST+1,NORTH-1"
 	layer = HUD_LAYER
 	plane = HUD_PLANE
-	maptext_width = 78
-	maptext_height = 28
+	maptext_width = 144
+	maptext_height = 36
 	maptext_x = 0
-	maptext_y = 0
+	maptext_y = -6
 	mouse_opacity = MOUSE_OPACITY_OPAQUE
 
 /atom/movable/screen/kepler_stability/Initialize()

@@ -183,7 +183,7 @@ SUBSYSTEM_DEF(sociostatic)
 	for(var/i in 1 to 10)
 		bar += (i <= filled) ? "|" : "."
 	var/tag = bleach_protocol_active ? "BLEACH" : (total_war_active ? "TOTAL WAR" : (reality_anchor_active ? "ANCHOR ON" : "ANCHOR OFF"))
-	return "<div align='center' style='font-size:6px;background-color:#11161c;border:1px solid [color];color:[color];'><b>STAB [stability]</b><br>\[[bar]\]<br>[tag]</div>"
+	return MAPTEXT("<span style='font-size:7px;line-height:1.15;-dm-text-outline:1px #000000'><font color='[color]'><b>STAB [stability]</b> [tag]<br>\[[bar]\]</font></span>")
 
 /datum/controller/subsystem/sociostatic/proc/adjust_stability(delta, reason, visibility = KEPLER_LEDGER_ADMIN, recoverable = FALSE, public_note = null, bypass_floor = FALSE)
 	if(!isnum(delta) || delta == 0)

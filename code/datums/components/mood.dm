@@ -128,7 +128,7 @@
 
 /datum/component/mood/proc/update_mood_icon()
 	var/mob/living/owner = parent
-	if(!(owner.client || owner.hud_used))
+	if(!screen_obj || !(owner.client || owner.hud_used))
 		return
 	screen_obj.cut_overlays()
 	screen_obj.color = initial(screen_obj.color)

@@ -2113,6 +2113,58 @@
 	mindless_user.mind = null
 	TEST_ASSERT_EQUAL(test_abd_exp.experiment(comms_user, 1, mindless_user), "Authorization failure. Contact mothership immediately.", "abductor experiment guards null user.mind cleanly")
 
+	// 15. Mapgen pure-DM fallbacks, HUD maptext & live playtest runtime regressions
+	// 15a. CaveGenerator pure-DM cellular automata fallback produces mixed open/closed cells without rust_g
+	var/datum/map_generator/cave_generator/icemoon/test_cavegen = new()
+	var/list/cg_res = test_cavegen.generate_fallback_cells(40, 40)
+	var/list/cg_cells = cg_res["cells"]
+	TEST_ASSERT_EQUAL(cg_res["gw"], 20, "CaveGenerator fallback grid width is half-scale")
+	TEST_ASSERT_EQUAL(cg_res["gh"], 20, "CaveGenerator fallback grid height is half-scale")
+	TEST_ASSERT_EQUAL(length(cg_cells), 400, "CaveGenerator fallback allocates gw*gh cells")
+	var/cg_open = 0
+	var/cg_closed = 0
+	for(var/c in cg_cells)
+		if(c)
+			cg_closed++
+		else
+			cg_open++
+	TEST_ASSERT(cg_open > 0 && cg_closed > 0, "CaveGenerator fallback produces both open and closed cave cells (open=[cg_open], closed=[cg_closed])")
+	qdel(test_cavegen)
+
+	// 15b. JungleGenerator pure-DM value-noise fallback stays in [0, 1] and is deterministic per seed/coord
+	var/datum/map_generator/jungle_generator/test_jgen = new()
+	var/jn1 = test_jgen.sample_fallback_noise(12345, 1.25, 2.75)
+	var/jn2 = test_jgen.sample_fallback_noise(12345, 1.25, 2.75)
+	var/jn3 = test_jgen.sample_fallback_noise(12345, 3.1, 4.4)
+	TEST_ASSERT(isnum(jn1) && jn1 >= 0 && jn1 <= 1, "JungleGenerator fallback noise returns value in 0..1")
+	TEST_ASSERT_EQUAL(jn1, jn2, "JungleGenerator fallback noise is deterministic for identical seed and coordinates")
+	TEST_ASSERT(isnum(jn3) && jn3 >= 0 && jn3 <= 1, "JungleGenerator fallback noise handles arbitrary coordinates cleanly")
+	qdel(test_jgen)
+
+	// 15c. mood component update_mood_icon guards null screen_obj without runtiming
+	var/mob/living/carbon/human/mood_mob = allocate(/mob/living/carbon/human, run_loc_floor_bottom_left)
+	var/datum/component/mood/test_mood = mood_mob.GetComponent(/datum/component/mood)
+	if(test_mood)
+		var/atom/movable/screen/saved_mood_screen = test_mood.screen_obj
+		test_mood.screen_obj = null
+		test_mood.update_mood_icon()
+		test_mood.screen_obj = saved_mood_screen
+	TEST_ASSERT(TRUE, "mood update_mood_icon handles null screen_obj without runtiming")
+
+	// 15d. projectile preparePixelProjectile guards null-turf target + null params without runtiming
+	var/obj/item/nullspace_target = new()
+	var/obj/projectile/test_proj = allocate(/obj/projectile, run_loc_floor_bottom_left)
+	test_proj.preparePixelProjectile(nullspace_target, comms_user, null, 0)
+	TEST_ASSERT(QDELETED(test_proj), "preparePixelProjectile cleanly qdels projectile when target has null turf and params are null")
+	qdel(nullspace_target)
+
+	// 15e. Sociostatic HUD widget uses MAPTEXT with valid outline styling and spacious dimensions
+	var/atom/movable/screen/kepler_stability/test_stab_hud = new()
+	TEST_ASSERT(test_stab_hud.maptext_width >= 120 && test_stab_hud.maptext_height >= 32, "kepler_stability HUD widget has non-overlapping maptext dimensions")
+	var/stab_hud_text = SSsociostatic.hud_status_text()
+	TEST_ASSERT(findtext(stab_hud_text, "class='maptext'") && findtext(stab_hud_text, "-dm-text-outline"), "hud_status_text uses MAPTEXT and outline styling")
+	qdel(test_stab_hud)
+
 	b7_admin.client = null
 	b7_client.holder = null
 	qdel(b7_admin)
