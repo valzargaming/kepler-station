@@ -108,7 +108,7 @@
 				temperature = text2num(temperature)
 				. = TRUE
 			if(.)
-				target_temperature = clamp(minimum_temperature, temperature, max_temperature)
+				target_temperature = clamp(temperature, minimum_temperature, max_temperature)
 				investigate_log("was set to [target_temperature] K by [key_name(usr)]", INVESTIGATE_ATMOS)
 	update_icon()
 

@@ -254,6 +254,7 @@
 	TEST_ASSERT(findtext(pod_exam_text, "Predicted amount of cellular damage:"), "Merged clonepod examine includes cellular damage status")
 	TEST_ASSERT(findtext(pod_exam_text, "filled with blood and viscera"), "Merged clonepod examine includes mess status")
 	TEST_ASSERT(findtext(pod_exam_text, "<i>scanned</i>"), "Merged clonepod examine fixes closing </i> tag")
+	test_pod.mess = FALSE
 
 	var/obj/item/melee/classic_baton/telescopic/svet_baton/test_baton = allocate(/obj/item/melee/classic_baton/telescopic/svet_baton)
 	TEST_ASSERT(findtext(test_baton.get_wait_description(), "still charging"), "svet_baton uses retargeted get_wait_description()")
@@ -264,3 +265,199 @@
 	TEST_ASSERT_EQUAL(test_dash.charge_rate, 200, "Consolidated xdash action preserves charge_rate == 200")
 	TEST_ASSERT(isnull(test_dash.recharge_sound), "Consolidated xdash action preserves null recharge_sound")
 	qdel(test_dash)
+
+	// 10. TGUI 5 Batch 4 DM bug regressions
+	// 10a. temperature_gate ui_act("temperature") clamps value between minimum_temperature and max_temperature
+	var/obj/machinery/atmospherics/components/binary/temperature_gate/tgate = allocate(/obj/machinery/atmospherics/components/binary/temperature_gate)
+	tgate.set_machine_stat(NONE)
+	var/datum/tgui/tgate_ui = new(comms_user, tgate, "AtmosTempGate")
+	tgate_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(tgate.ui_act("temperature", list("temperature" = 500), tgate_ui), "temperature_gate accepts in-range temperature")
+	TEST_ASSERT_EQUAL(tgate.target_temperature, 500, "temperature_gate sets in-range target_temperature (not stuck at minimum_temperature)")
+	TEST_ASSERT(tgate.ui_act("temperature", list("temperature" = 0), tgate_ui), "temperature_gate accepts below-min numeric temperature")
+	TEST_ASSERT_EQUAL(tgate.target_temperature, tgate.minimum_temperature, "temperature_gate clamps below-min temperature to minimum_temperature")
+	TEST_ASSERT(tgate.ui_act("temperature", list("temperature" = 9999), tgate_ui), "temperature_gate accepts above-max numeric temperature")
+	TEST_ASSERT_EQUAL(tgate.target_temperature, tgate.max_temperature, "temperature_gate clamps above-max temperature to max_temperature")
+	TEST_ASSERT(tgate.ui_act("temperature", list("temperature" = "max"), tgate_ui), "temperature_gate accepts max sentinel")
+	TEST_ASSERT_EQUAL(tgate.target_temperature, tgate.max_temperature, "temperature_gate sets max_temperature for max sentinel")
+	TEST_ASSERT(!tgate.ui_act("temperature", list("temperature" = "invalid"), tgate_ui), "temperature_gate rejects non-numeric temperature")
+	usr = old_usr
+	qdel(tgate_ui)
+
+	// 10b. datacore get_manifest() on kepler-ice emits no null-valued phantom keys
+	var/saved_maptype = SSmaptype.maptype
+	var/list/saved_general = GLOB.data_core.general.Copy()
+	SSmaptype.maptype = "kepler-ice"
+	GLOB.data_core.general = list()
+	var/list/empty_ice_manifest = GLOB.data_core.get_manifest()
+	TEST_ASSERT_EQUAL(length(empty_ice_manifest), 0, "kepler-ice get_manifest() emits zero keys when general records are empty")
+
+	var/datum/data/record/rec_solgov = new()
+	rec_solgov.fields["name"] = "Cmdr. Sol"
+	rec_solgov.fields["rank"] = "Site Commander"
+	var/datum/data/record/rec_nt = new()
+	rec_nt.fields["name"] = "Cmdr. Remnant"
+	rec_nt.fields["rank"] = "NT Remnant Commander"
+	var/datum/data/record/rec_syn = new()
+	rec_syn.fields["name"] = "Lead Syn"
+	rec_syn.fields["rank"] = "Outpost Leader"
+	GLOB.data_core.general = list(rec_solgov, rec_nt, rec_syn)
+
+	var/list/ice_manifest = GLOB.data_core.get_manifest()
+	GLOB.data_core.general = saved_general
+	SSmaptype.maptype = saved_maptype
+	qdel(rec_solgov)
+	qdel(rec_nt)
+	qdel(rec_syn)
+
+	TEST_ASSERT_EQUAL(length(ice_manifest), 3, "kepler-ice get_manifest() returns exactly 3 populated department buckets")
+	for(var/dept_key in ice_manifest)
+		TEST_ASSERT(islist(ice_manifest[dept_key]) && length(ice_manifest[dept_key]) > 0, "kepler-ice manifest department '[dept_key]' must be a non-empty list, never null")
+	TEST_ASSERT("Solgov Personnel" in ice_manifest, "kepler-ice manifest includes Solgov Personnel")
+	TEST_ASSERT("NT Remnants" in ice_manifest, "kepler-ice manifest includes NT Remnants")
+	TEST_ASSERT("Syndicate Outpost" in ice_manifest, "kepler-ice manifest includes Syndicate Outpost")
+	TEST_ASSERT(!("Solgov" in ice_manifest), "kepler-ice manifest omits phantom Solgov key")
+	TEST_ASSERT(!("NT Marines" in ice_manifest), "kepler-ice manifest omits phantom NT Marines key")
+	TEST_ASSERT(!("Operations" in ice_manifest), "kepler-ice manifest omits phantom Operations key")
+
+	// 10c. SSvote.ui_data() returns flat voter ckey list for admins (not double-nested)
+	var/list/saved_voting = islist(SSvote.voting) ? SSvote.voting.Copy() : list()
+	SSvote.voting = list("voter_alpha", "voter_beta")
+	var/datum/kepler_test_admin_holder/mock_holder = new()
+	var/datum/kepler_test_admin_client/mock_client = new()
+	mock_client.holder = mock_holder
+	var/datum/kepler_test_admin_mob/mock_admin = new()
+	mock_admin.client = mock_client
+
+	var/list/admin_vote_data = SSvote.ui_data(mock_admin)
+	var/list/nonadmin_vote_data = SSvote.ui_data(comms_user)
+	SSvote.voting = saved_voting
+	mock_admin.client = null
+	mock_client.holder = null
+	qdel(mock_admin)
+	qdel(mock_client)
+	qdel(mock_holder)
+
+	TEST_ASSERT(admin_vote_data["lower_admin"], "SSvote.ui_data recognizes admin holder")
+	TEST_ASSERT(islist(admin_vote_data["voting"]), "SSvote.ui_data returns voting list for admin")
+	TEST_ASSERT_EQUAL(length(admin_vote_data["voting"]), 2, "SSvote.ui_data returns flat 2-element voting list")
+	TEST_ASSERT(!islist(admin_vote_data["voting"][1]), "SSvote.ui_data voting entries are flat ckey strings, not nested lists")
+	TEST_ASSERT_EQUAL(admin_vote_data["voting"][1], "voter_alpha", "SSvote.ui_data preserves first voter ckey")
+	TEST_ASSERT_EQUAL(admin_vote_data["voting"][2], "voter_beta", "SSvote.ui_data preserves second voter ckey")
+	TEST_ASSERT(islist(nonadmin_vote_data["voting"]) && length(nonadmin_vote_data["voting"]) == 0, "SSvote.ui_data omits voters for non-admins")
+
+	// 10d. Fixed ui_act handlers return TRUE when actions take effect (and FALSE on rejected/invalid calls)
+	// Ore box removeall
+	var/obj/structure/ore_box/test_ore_box = allocate(/obj/structure/ore_box)
+	test_ore_box.forceMove(run_loc_floor_bottom_left)
+	comms_user.forceMove(run_loc_floor_bottom_left)
+	var/obj/item/stack/ore/iron/test_ore = new(test_ore_box)
+	var/datum/tgui/ore_ui = new(comms_user, test_ore_box, "OreBox")
+	ore_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(test_ore_box.ui_act("removeall", list(), ore_ui), "ore_box ui_act('removeall') returns TRUE")
+	TEST_ASSERT_EQUAL(test_ore.loc, run_loc_floor_bottom_left, "ore_box removeall dumps ore onto floor")
+	TEST_ASSERT(!test_ore_box.ui_act("unknown_action", list(), ore_ui), "ore_box ui_act rejects unknown action")
+	usr = old_usr
+	qdel(ore_ui)
+	qdel(test_ore)
+
+	// Modular computer file_browser PRG_togglesilence
+	var/obj/item/modular_computer/tablet/preset/cheap/test_tablet = allocate(/obj/item/modular_computer/tablet/preset/cheap)
+	var/obj/item/computer_hardware/hard_drive/test_hdd = test_tablet.all_components[MC_HDD]
+	TEST_ASSERT(istype(test_hdd), "Cheap tablet initializes with hard drive")
+	var/datum/computer_file/program/filemanager/test_fm = new(test_tablet)
+	var/datum/computer_file/program/target_prg = new /datum/computer_file/program/filemanager(test_tablet)
+	target_prg.filename = "unit_test_silence_target"
+	target_prg.size = 1
+	TEST_ASSERT(test_hdd.store_file(target_prg), "Target program stored on tablet hard drive")
+	var/datum/tgui/fm_ui = new(comms_user, test_fm, "NtosFileManager")
+	fm_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!target_prg.alert_silenced, "Target program starts unsilenced")
+	TEST_ASSERT(test_fm.ui_act("PRG_togglesilence", list("name" = target_prg.filename), fm_ui), "filemanager PRG_togglesilence returns TRUE")
+	TEST_ASSERT(target_prg.alert_silenced, "filemanager PRG_togglesilence flips alert_silenced to TRUE")
+	TEST_ASSERT(!test_fm.ui_act("PRG_togglesilence", list("name" = "missing_program_xyz"), fm_ui), "filemanager PRG_togglesilence returns FALSE for missing file")
+	usr = old_usr
+	qdel(fm_ui)
+	qdel(test_fm)
+
+	// Observer orbit_menu toggle_observe
+	var/mob/dead/observer/test_ghost = allocate(/mob/dead/observer)
+	var/datum/orbit_menu/test_orbit = new(test_ghost)
+	var/datum/tgui/orbit_ui = new(test_ghost, test_orbit, "Orbit")
+	orbit_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = test_ghost
+	TEST_ASSERT(!test_orbit.auto_observe, "orbit_menu starts with auto_observe FALSE")
+	TEST_ASSERT(test_orbit.ui_act("toggle_observe", list(), orbit_ui), "orbit_menu toggle_observe returns TRUE")
+	TEST_ASSERT(test_orbit.auto_observe, "orbit_menu toggle_observe flips auto_observe to TRUE")
+	usr = old_usr
+	qdel(orbit_ui)
+	qdel(test_orbit)
+
+	// Medical kiosk beginScan_1..4
+	var/obj/machinery/medical_kiosk/test_kiosk = allocate(/obj/machinery/medical_kiosk)
+	test_kiosk.set_machine_stat(NONE)
+	test_kiosk.H = comms_user
+	test_kiosk.altPatient = comms_user
+	var/datum/tgui/kiosk_ui = new(comms_user, test_kiosk, "MedicalKiosk")
+	kiosk_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_kiosk.ui_act("beginScan_1", list(), kiosk_ui), "medical_kiosk beginScan_1 returns FALSE when unpaid")
+	TEST_ASSERT(!test_kiosk.scan_active_1, "medical_kiosk scan_active_1 remains FALSE when unpaid")
+	var/datum/job/med_staff_job = new()
+	med_staff_job.paycheck_department = ACCOUNT_MED
+	var/datum/bank_account/med_staff_acc = new("Unit Test Medic", med_staff_job)
+	test_kiosk.account = med_staff_acc
+	TEST_ASSERT(test_kiosk.ui_act("beginScan_1", list(), kiosk_ui), "medical_kiosk beginScan_1 returns TRUE when authorized")
+	TEST_ASSERT(test_kiosk.scan_active_1, "medical_kiosk scan_active_1 activated")
+	TEST_ASSERT(test_kiosk.ui_act("beginScan_2", list(), kiosk_ui), "medical_kiosk beginScan_2 returns TRUE when authorized")
+	TEST_ASSERT(test_kiosk.scan_active_2, "medical_kiosk scan_active_2 activated")
+	TEST_ASSERT(test_kiosk.ui_act("beginScan_3", list(), kiosk_ui), "medical_kiosk beginScan_3 returns TRUE when authorized")
+	TEST_ASSERT(test_kiosk.scan_active_3, "medical_kiosk scan_active_3 activated")
+	TEST_ASSERT(test_kiosk.ui_act("beginScan_4", list(), kiosk_ui), "medical_kiosk beginScan_4 returns TRUE when authorized")
+	TEST_ASSERT(test_kiosk.scan_active_4, "medical_kiosk scan_active_4 activated")
+	test_kiosk.account = null
+	usr = old_usr
+	qdel(kiosk_ui)
+	qdel(med_staff_acc)
+	qdel(med_staff_job)
+
+	// Personal crafting make
+	var/datum/component/personal_crafting/test_pc = comms_user.GetComponent(/datum/component/personal_crafting)
+	if(!test_pc)
+		test_pc = comms_user.AddComponent(/datum/component/personal_crafting)
+	var/datum/crafting_recipe/sample_recipe
+	var/list/pc_surroundings = test_pc.get_surroundings(comms_user)
+	for(var/datum/crafting_recipe/cand in GLOB.crafting_recipes)
+		if(length(cand.reqs) && !test_pc.check_contents(comms_user, cand, pc_surroundings))
+			sample_recipe = cand
+			break
+	TEST_ASSERT(istype(sample_recipe), "GLOB.crafting_recipes has an uncraftable recipe for deterministic make test")
+	var/datum/tgui/pc_ui = new(comms_user, test_pc, "PersonalCrafting")
+	pc_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_pc.ui_act("make", list("recipe" = "invalid_recipe_ref"), pc_ui), "personal_crafting make returns FALSE for invalid recipe ref")
+	TEST_ASSERT(test_pc.ui_act("make", list("recipe" = REF(sample_recipe)), pc_ui), "personal_crafting make returns TRUE after completing attempt")
+	TEST_ASSERT(!test_pc.busy, "personal_crafting clears busy flag after make attempt")
+	usr = old_usr
+	qdel(pc_ui)
+
+/datum/kepler_test_admin_holder
+
+/datum/kepler_test_admin_holder/proc/check_for_rights(rights_required)
+	return TRUE
+
+/datum/kepler_test_admin_client
+	var/ckey = "testadmin"
+	var/datum/kepler_test_admin_holder/holder
+
+/datum/kepler_test_admin_mob
+	var/datum/kepler_test_admin_client/client

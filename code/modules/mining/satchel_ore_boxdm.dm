@@ -90,6 +90,7 @@
 		if("removeall")
 			dump_box_contents()
 			to_chat(usr, "<span class='notice'>You open the release hatch on the box..</span>")
+			. = TRUE
 
 /obj/structure/ore_box/deconstruct(disassembled = TRUE, mob/user)
 	var/obj/item/stack/sheet/mineral/wood/WD = new (loc, 4)

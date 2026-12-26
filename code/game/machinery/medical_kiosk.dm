@@ -337,24 +337,28 @@
 			if(paying_customer == TRUE)
 				scan_active_1 = TRUE
 				paying_customer = FALSE
+				. = TRUE
 		if("beginScan_2")
 			if(!scan_active_2)
 				inuse()
 			if(paying_customer == TRUE)
 				scan_active_2 = TRUE
 				paying_customer = FALSE
+				. = TRUE
 		if("beginScan_3")
 			if(!scan_active_3)
 				inuse()
 			if(paying_customer == TRUE)
 				scan_active_3 = TRUE
 				paying_customer = FALSE
+				. = TRUE
 		if("beginScan_4")
 			if(!scan_active_4)
 				inuse()
 			if(paying_customer == TRUE)
 				scan_active_4 = TRUE
 				paying_customer = FALSE
+				. = TRUE
 		if("clearTarget")
 			altPatient = null
 			clearScans()

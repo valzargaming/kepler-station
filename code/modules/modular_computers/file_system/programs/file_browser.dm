@@ -74,6 +74,7 @@
 			if(!binary || !istype(binary))
 				return
 			binary.alert_silenced = !binary.alert_silenced
+			return TRUE
 
 /datum/computer_file/program/filemanager/ui_data(mob/user)
 	var/list/data = get_header_data()
