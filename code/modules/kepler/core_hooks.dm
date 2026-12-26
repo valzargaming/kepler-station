@@ -41,7 +41,17 @@
 	return http_request("POST", url, body, headers)
 
 /datum/core_hooks/kepler/http_request(method, url, body = "", list/headers = null)
-	if(!istext(url) || !length(url) || !kepler_rust_g_available())
+	if(!istext(url) || !length(url))
+		return null
+	if(kepler_sidecar_http().should_route_url(url))
+		var/list/sidecar_resp = kepler_sidecar_http().send_request(method, url, body, headers)
+		if(!islist(sidecar_resp) || !sidecar_resp["ok"])
+			return null
+		var/sidecar_code = sidecar_resp["status_code"]
+		if(!isnum(sidecar_code) || sidecar_code < 200 || sidecar_code >= 300)
+			return null
+		return sidecar_resp["body"]
+	if(!kepler_rust_g_available())
 		return null
 	var/rust_method = lowertext("[method]")
 	if(!(rust_method in list("get", "post", "put", "delete", "patch", "head")))

@@ -3825,6 +3825,7 @@
 #include "core\core\modules\agent\agent_api.dm"
 #include "core\core\modules\agent\agent_jobs.dm"
 #include "code\modules\kepler\core_hooks.dm"
+#include "code\modules\kepler\sidecar_http.dm"
 #include "code\modules\kepler\host_lifecycle.dm"
 #include "code\modules\kepler\agent_api.dm"
 #include "code\modules\kepler\regions_persistence.dm"
