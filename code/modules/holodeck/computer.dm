@@ -166,11 +166,15 @@ and clear when youre done! if you dont i will use :newspaper2: on you
 			if(program_to_load)
 				load_program(program_to_load)
 		if("safety")
+			if(!issilicon(usr) && !isAdminGhostAI(usr))
+				return FALSE
 			if((obj_flags & EMAGGED) && program)
 				emergency_shutdown()
 			nerf(obj_flags & EMAGGED,FALSE)
 			obj_flags ^= EMAGGED
 			say("Safeties reset. Restarting...")
+		else
+			return FALSE
 
 ///this is what makes the holodeck not spawn anything on broken tiles (space and non engine plating / non holofloors)
 /datum/map_template/holodeck/update_blacklist(turf/placement, list/input_blacklist)

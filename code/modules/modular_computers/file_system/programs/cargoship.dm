@@ -14,8 +14,8 @@
 /datum/computer_file/program/shipping/ui_data(mob/user)
 	var/list/data = get_header_data()
 
-	var/obj/item/computer_hardware/card_slot/card_slot = computer.all_components[MC_CARD]
-	var/obj/item/computer_hardware/printer/printer = computer.all_components[MC_PRINT]
+	var/obj/item/computer_hardware/card_slot/card_slot = computer?.all_components[MC_CARD]
+	var/obj/item/computer_hardware/printer/printer = computer?.all_components[MC_PRINT]
 	var/obj/item/card/id/id_card = card_slot ? card_slot.stored_card : null
 	data["has_id_slot"] = !!card_slot
 	data["has_printer"] = !!printer
@@ -36,26 +36,29 @@
 	var/obj/item/computer_hardware/card_slot/card_slot = computer.all_components[MC_CARD]
 	var/obj/item/computer_hardware/printer/printer = computer.all_components[MC_PRINT]
 	var/obj/item/card/id/id_card = card_slot ? card_slot.stored_card : null
-	if(!card_slot || !printer) //We need both to successfully use this app.
-		return
 
 	switch(action)
 		if("ejectid")
-			if(id_card)
-				card_slot.try_eject(usr, TRUE)
+			if(!card_slot || !id_card)
+				return
+			card_slot.try_eject(usr, TRUE)
+			return TRUE
 		if("selectid")
-			if(!id_card)
+			if(!card_slot || !id_card)
 				return
 			if(!id_card.registered_account)
 				playsound(get_turf(ui_host()), 'sound/machines/buzz-sigh.ogg', 50, TRUE, -1)
 				return
 			payments_acc = id_card.registered_account
 			playsound(get_turf(ui_host()), 'sound/machines/ping.ogg', 50, TRUE, -1)
+			return TRUE
 		if("resetid")
 			payments_acc = null
+			return TRUE
 		if("setsplit")
 			var/potential_cut = input("How much would you like to payout to the registered card?","Percentage Profit") as num|null
 			percent_cut = potential_cut ? clamp(round(potential_cut, 1), 1, 50) : 20
+			return TRUE
 		if("print")
 			if(!printer)
 				to_chat(usr, "<span class='notice'>Hardware error: A printer is required to print barcodes.</span>")
@@ -71,3 +74,4 @@
 			barcode.percent_cut = percent_cut
 			printer.stored_paper--
 			to_chat(usr, "<span class='notice'>The computer prints out a barcode.</span>")
+			return TRUE

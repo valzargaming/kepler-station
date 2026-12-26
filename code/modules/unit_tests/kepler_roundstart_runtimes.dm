@@ -708,6 +708,435 @@
 	qdel(bb_owner)
 	qdel(bb_applicant)
 
+	// 12. TGUI 5 Batch 6 DM bug regressions
+	// 12a. apc_control enforces auth/operator guards, toggle-minor allowlist, null target guards, and returns TRUE
+	var/obj/machinery/computer/apc_control/test_apc_ctrl = allocate(/obj/machinery/computer/apc_control)
+	test_apc_ctrl.forceMove(run_loc_floor_bottom_left)
+	test_apc_ctrl.set_machine_stat(NONE)
+	var/obj/machinery/power/apc/test_apc = allocate(/obj/machinery/power/apc)
+	test_apc.forceMove(run_loc_floor_bottom_left)
+	test_apc.area = get_area(run_loc_floor_bottom_left)
+	test_apc.set_machine_stat(NONE)
+	test_apc.operating = TRUE
+	test_apc.equipment = 3
+	test_apc.locked = TRUE
+	var/saved_apc_area_flags
+	if(test_apc.area)
+		saved_apc_area_flags = test_apc.area.area_flags
+		test_apc.area.area_flags &= ~NO_ALERTS
+	var/datum/tgui/apc_ctrl_ui = new(comms_user, test_apc_ctrl, "ApcControl")
+	apc_ctrl_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	test_apc_ctrl.authenticated = FALSE
+	test_apc_ctrl.operator = null
+	TEST_ASSERT(!test_apc_ctrl.ui_act("log-in", list(), apc_ctrl_ui), "apc_control log-in guards null operator without runtiming")
+	TEST_ASSERT(!test_apc_ctrl.ui_act("breaker", list("ref" = REF(test_apc)), apc_ctrl_ui), "Unauthenticated apc_control rejects breaker")
+	TEST_ASSERT(test_apc.operating, "Unauthenticated apc_control does not flip APC breaker")
+	TEST_ASSERT(!test_apc_ctrl.ui_act("toggle-minor", list("ref" = REF(test_apc), "type" = "equipment", "value" = 0), apc_ctrl_ui), "Unauthenticated apc_control rejects toggle-minor")
+	TEST_ASSERT(!test_apc_ctrl.ui_act("toggle-logs", list(), apc_ctrl_ui), "Unauthenticated apc_control rejects toggle-logs")
+	test_apc_ctrl.authenticated = TRUE
+	TEST_ASSERT(!test_apc_ctrl.ui_act("breaker", list("ref" = REF(test_apc)), apc_ctrl_ui), "apc_control rejects breaker when operator is null")
+	test_apc_ctrl.operator = comms_user
+	TEST_ASSERT(!test_apc_ctrl.ui_act("toggle-minor", list("ref" = REF(test_apc), "type" = "locked", "value" = 0), apc_ctrl_ui), "apc_control toggle-minor blocks arbitrary var write to 'locked'")
+	TEST_ASSERT(test_apc.locked, "apc_control toggle-minor leaves APC locked untouched")
+	TEST_ASSERT(!test_apc_ctrl.ui_act("toggle-minor", list("ref" = "invalid_apc_ref", "type" = "equipment", "value" = 0), apc_ctrl_ui), "apc_control toggle-minor guards null target")
+	TEST_ASSERT(!test_apc_ctrl.ui_act("breaker", list("ref" = "invalid_apc_ref"), apc_ctrl_ui), "apc_control breaker guards null target without runtiming")
+	TEST_ASSERT(test_apc_ctrl.ui_act("toggle-minor", list("ref" = REF(test_apc), "type" = "equipment", "value" = 0), apc_ctrl_ui), "apc_control toggle-minor allows 'equipment' channel and returns TRUE")
+	TEST_ASSERT_EQUAL(test_apc.equipment, 0, "apc_control toggle-minor updates APC equipment channel")
+	TEST_ASSERT(test_apc_ctrl.ui_act("breaker", list("ref" = REF(test_apc)), apc_ctrl_ui), "apc_control breaker toggles valid APC and returns TRUE")
+	TEST_ASSERT(!test_apc.operating, "apc_control breaker turns APC off")
+	TEST_ASSERT(!test_apc_ctrl.ui_act("toggle-logs", list(), apc_ctrl_ui), "Non-emagged apc_control rejects toggle-logs")
+	test_apc_ctrl.obj_flags |= EMAGGED
+	TEST_ASSERT(test_apc_ctrl.ui_act("toggle-logs", list(), apc_ctrl_ui), "Emagged authenticated apc_control toggles logs and returns TRUE")
+	TEST_ASSERT(!test_apc_ctrl.should_log, "apc_control toggle-logs disables logging")
+	TEST_ASSERT(test_apc_ctrl.ui_act("log-out", list(), apc_ctrl_ui), "apc_control log-out returns TRUE")
+	TEST_ASSERT(!test_apc_ctrl.authenticated, "apc_control log-out clears authenticated")
+	usr = old_usr
+	if(test_apc.area)
+		test_apc.area.area_flags = saved_apc_area_flags
+	test_apc_ctrl.operator = null
+	test_apc_ctrl.active_apc = null
+	qdel(apc_ctrl_ui)
+
+	// 12b. NTOS card_mod enforces null target_id_card guards, minor/region_access server-side, and text sanitization
+	var/obj/item/modular_computer/tablet/preset/cheap/test_card_comp = allocate(/obj/item/modular_computer/tablet/preset/cheap)
+	var/obj/item/computer_hardware/card_slot/card_slot1 = test_card_comp.all_components[MC_CARD]
+	if(!card_slot1)
+		card_slot1 = new(test_card_comp)
+		card_slot1.holder = test_card_comp
+		test_card_comp.all_components[MC_CARD] = card_slot1
+	var/obj/item/computer_hardware/card_slot/secondary/card_slot2 = new(test_card_comp)
+	card_slot2.holder = test_card_comp
+	test_card_comp.all_components[MC_CARD2] = card_slot2
+	var/obj/item/computer_hardware/printer/card_printer = new(test_card_comp)
+	card_printer.holder = test_card_comp
+	test_card_comp.all_components[MC_PRINT] = card_printer
+	var/datum/computer_file/program/card_mod/test_card_prg = new(test_card_comp)
+	var/obj/item/card/id/hos_id = allocate(/obj/item/card/id)
+	hos_id.access = list(ACCESS_HOS)
+	hos_id.registered_name = "Test HoS"
+	card_slot1.stored_card = hos_id
+	var/datum/tgui/card_ui = new(comms_user, test_card_prg, "NtosCard")
+	card_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(test_card_prg.ui_act("PRG_authenticate", list(), card_ui), "card_mod authenticates HoS card as minor")
+	TEST_ASSERT(test_card_prg.authenticated && test_card_prg.minor, "card_mod sets authenticated and minor for HoS")
+	// Null target_id_card guards
+	TEST_ASSERT(!test_card_prg.ui_act("PRG_print", list(), card_ui), "card_mod PRG_print guards null target_id_card")
+	TEST_ASSERT(!test_card_prg.ui_act("PRG_terminate", list(), card_ui), "card_mod PRG_terminate guards null target_id_card")
+	TEST_ASSERT(!test_card_prg.ui_act("PRG_access", list("access_target" = ACCESS_SECURITY), card_ui), "card_mod PRG_access guards null target_id_card")
+	TEST_ASSERT(!test_card_prg.ui_act("PRG_grantregion", list("region" = 2), card_ui), "card_mod PRG_grantregion guards null target_id_card")
+	TEST_ASSERT(!test_card_prg.ui_act("PRG_denyregion", list("region" = 2), card_ui), "card_mod PRG_denyregion guards null target_id_card")
+	var/obj/item/card/id/target_id = allocate(/obj/item/card/id)
+	target_id.access = list()
+	target_id.registered_name = "Original Name"
+	target_id.assignment = "Assistant"
+	card_slot2.stored_card = target_id
+	// Minor/region_access restrictions (HoS owns region 2 Security only)
+	TEST_ASSERT(!test_card_prg.ui_act("PRG_access", list("access_target" = ACCESS_CAPTAIN), card_ui), "Minor HoS cannot toggle Captain access via PRG_access")
+	TEST_ASSERT(!(ACCESS_CAPTAIN in target_id.access), "Target ID did not receive Captain access")
+	TEST_ASSERT(test_card_prg.ui_act("PRG_access", list("access_target" = ACCESS_SECURITY), card_ui), "Minor HoS can toggle Security access via PRG_access")
+	TEST_ASSERT(ACCESS_SECURITY in target_id.access, "Target ID received Security access")
+	TEST_ASSERT(!test_card_prg.ui_act("PRG_grantregion", list("region" = 7), card_ui), "Minor HoS cannot grant Command region 7")
+	TEST_ASSERT(!test_card_prg.ui_act("PRG_grantregion", list("region" = 8), card_ui), "Minor HoS cannot grant Syndicate region 8")
+	TEST_ASSERT(!test_card_prg.ui_act("PRG_grantregion", list("region" = 0), card_ui), "Minor HoS cannot grant All region 0")
+	TEST_ASSERT(!test_card_prg.ui_act("PRG_grantall", list(), card_ui), "Minor HoS cannot PRG_grantall")
+	TEST_ASSERT(!test_card_prg.ui_act("PRG_denyall", list(), card_ui), "Minor HoS cannot PRG_denyall")
+	TEST_ASSERT(test_card_prg.ui_act("PRG_grantregion", list("region" = 2), card_ui), "Minor HoS can grant Security region 2")
+	TEST_ASSERT(ACCESS_BRIG in target_id.access, "Target ID received Security region accesses")
+	TEST_ASSERT(test_card_prg.ui_act("PRG_denyregion", list("region" = 2), card_ui), "Minor HoS can deny Security region 2")
+	TEST_ASSERT(!(ACCESS_BRIG in target_id.access), "Target ID had Security region accesses removed")
+	// Sanitization and length cap
+	TEST_ASSERT(!test_card_prg.ui_act("PRG_edit", list("name" = "<script>alert(1)</script>"), card_ui), "card_mod PRG_edit rejects HTML tags")
+	TEST_ASSERT_EQUAL(target_id.registered_name, "Original Name", "card_mod PRG_edit preserves original name on bad input")
+	TEST_ASSERT(test_card_prg.ui_act("PRG_edit", list("name" = "Jane Doe"), card_ui), "card_mod PRG_edit accepts valid name")
+	TEST_ASSERT_EQUAL(target_id.registered_name, "Jane Doe", "card_mod PRG_edit updates registered_name")
+	TEST_ASSERT(!test_card_prg.ui_act("PRG_assign", list("assign_target" = "Custom", "custom_name" = "<b>Evil</b>"), card_ui), "card_mod PRG_assign Custom rejects HTML tags")
+	TEST_ASSERT(test_card_prg.ui_act("PRG_assign", list("assign_target" = "Custom", "custom_name" = "Security Cadet"), card_ui), "card_mod PRG_assign Custom accepts valid custom title")
+	TEST_ASSERT_EQUAL(target_id.assignment, "Security Cadet", "card_mod PRG_assign Custom updates assignment")
+	usr = old_usr
+	card_slot1.stored_card = null
+	card_slot2.stored_card = null
+	qdel(card_ui)
+	qdel(test_card_prg)
+
+	// 12c. aifixer guards null occupier in PRG_beginReconstruction
+	var/obj/machinery/computer/aifixer/test_aifixer = allocate(/obj/machinery/computer/aifixer)
+	test_aifixer.set_machine_stat(NONE)
+	test_aifixer.occupier = null
+	test_aifixer.restoring = FALSE
+	var/datum/tgui/aifixer_ui = new(comms_user, test_aifixer, "AiRestorer")
+	aifixer_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_aifixer.ui_act("PRG_beginReconstruction", list(), aifixer_ui), "aifixer rejects PRG_beginReconstruction when occupier is null without runtiming")
+	TEST_ASSERT(!test_aifixer.restoring, "aifixer restoring remains FALSE when occupier is null")
+	usr = old_usr
+	qdel(aifixer_ui)
+
+	// 12d. jobmanagement fixes can_close_job and allows un-prioritizing at 5 prioritized jobs
+	var/datum/computer_file/program/job_management/test_jobmgr = new(test_card_comp)
+	var/obj/item/card/id/hop_id = allocate(/obj/item/card/id)
+	hop_id.access = list(ACCESS_CHANGE_IDS)
+	card_slot1.stored_card = hop_id
+	var/datum/tgui/jobmgr_ui = new(comms_user, test_jobmgr, "NtosJobManager")
+	jobmgr_ui.status = UI_INTERACTIVE
+	var/list/saved_prio_jobs = SSjob.prioritized_jobs.Copy()
+	var/saved_last_change = GLOB.time_last_changed_position
+	GLOB.time_last_changed_position = -10000
+	var/list/datum/job/sample_jobs = list()
+	for(var/datum/job/cand_job in SSjob.occupations)
+		if(!(cand_job.title in test_jobmgr.blacklisted) && !cand_job.trusted_only)
+			sample_jobs += cand_job
+			if(length(sample_jobs) >= 6)
+				break
+	TEST_ASSERT(length(sample_jobs) >= 6, "SSjob has at least 6 non-blacklisted jobs for jobmanagement regression")
+	var/datum/job/close_job = sample_jobs[1]
+	var/saved_total = close_job.total_positions
+	var/saved_current = close_job.current_positions
+	close_job.total_positions = 2
+	close_job.current_positions = 1
+	TEST_ASSERT(test_jobmgr.can_close_job(close_job), "jobmanagement can_close_job returns TRUE when total_positions > current_positions")
+	close_job.current_positions = 2
+	TEST_ASSERT(!test_jobmgr.can_close_job(close_job), "jobmanagement can_close_job returns FALSE when total_positions <= current_positions")
+	close_job.total_positions = 0
+	close_job.current_positions = 0
+	TEST_ASSERT(!test_jobmgr.can_close_job(close_job), "jobmanagement can_close_job returns FALSE when total_positions is 0")
+	close_job.total_positions = saved_total
+	close_job.current_positions = saved_current
+
+	SSjob.prioritized_jobs = list(sample_jobs[1], sample_jobs[2], sample_jobs[3], sample_jobs[4], sample_jobs[5])
+	var/datum/job/sixth_job = sample_jobs[6]
+	var/saved_sixth_total = sixth_job.total_positions
+	var/saved_sixth_curr = sixth_job.current_positions
+	sixth_job.total_positions = max(sixth_job.total_positions, sixth_job.current_positions + 1)
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_jobmgr.ui_act("PRG_priority", list("target" = sixth_job.title), jobmgr_ui), "jobmanagement refuses adding a 6th prioritized job")
+	TEST_ASSERT(test_jobmgr.ui_act("PRG_priority", list("target" = sample_jobs[1].title), jobmgr_ui), "jobmanagement allows un-prioritizing an already-prioritized job at 5/5")
+	TEST_ASSERT(!(sample_jobs[1] in SSjob.prioritized_jobs), "jobmanagement removed un-prioritized job from SSjob.prioritized_jobs")
+	usr = old_usr
+	sixth_job.total_positions = saved_sixth_total
+	sixth_job.current_positions = saved_sixth_curr
+	SSjob.prioritized_jobs = saved_prio_jobs
+	GLOB.time_last_changed_position = saved_last_change
+	card_slot1.stored_card = null
+	qdel(jobmgr_ui)
+	qdel(test_jobmgr)
+
+	// 12e. civilian_bounties: pad is not a typepath, ID eject works without pad, pick_bounty bounds-checked
+	var/obj/machinery/computer/piratepad_control/civilian/test_civ = allocate(/obj/machinery/computer/piratepad_control/civilian)
+	test_civ.forceMove(run_loc_floor_bottom_left)
+	test_civ.set_machine_stat(NONE)
+	test_civ.pad = null
+	TEST_ASSERT(!ispath(test_civ.pad), "civilian_bounties pad is not left as a typepath")
+	var/datum/bank_account/civ_acc = new("Civ Bounty Tester", null)
+	var/obj/item/card/id/civ_id = allocate(/obj/item/card/id)
+	civ_id.registered_account = civ_acc
+	civ_id.forceMove(test_civ)
+	test_civ.inserted_scan_id = civ_id
+	comms_user.set_species(/datum/species/human)
+	comms_user.forceMove(run_loc_floor_bottom_left)
+	var/datum/tgui/civ_ui = new(comms_user, test_civ, "CivCargoHoldTerminal")
+	civ_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_civ.ui_act("recalc", list(), civ_ui), "civilian_bounties blocks recalc when pad is null")
+	TEST_ASSERT(!test_civ.ui_act("send", list(), civ_ui), "civilian_bounties blocks send when pad is null")
+	TEST_ASSERT(isnull(test_civ.pick_bounty(1)), "civilian_bounties pick_bounty handles null bounties without runtiming")
+	civ_acc.bounties = list(random_bounty(CIV_JOB_BASIC))
+	TEST_ASSERT(isnull(test_civ.pick_bounty(0)), "civilian_bounties pick_bounty rejects index 0")
+	TEST_ASSERT(isnull(test_civ.pick_bounty(-1)), "civilian_bounties pick_bounty rejects negative index")
+	TEST_ASSERT(isnull(test_civ.pick_bounty(99)), "civilian_bounties pick_bounty rejects OOB index")
+	TEST_ASSERT(isnull(test_civ.pick_bounty("bad")), "civilian_bounties pick_bounty rejects non-numeric index")
+	TEST_ASSERT(test_civ.ui_act("eject", list(), civ_ui), "civilian_bounties allows ID eject even when pad is null")
+	TEST_ASSERT(isnull(test_civ.inserted_scan_id), "civilian_bounties cleared inserted_scan_id on eject without pad")
+	usr = old_usr
+	comms_user.dropItemToGround(civ_id, TRUE)
+	civ_id.registered_account = null
+	qdel(civ_ui)
+	qdel(civ_acc)
+
+	// 12f. expressconsole: ui_data does not mutate cooldown, lock works for silicon only, LZ actions return TRUE
+	var/obj/machinery/computer/cargo/express/test_express = allocate(/obj/machinery/computer/cargo/express)
+	test_express.set_machine_stat(NONE)
+	test_express.locked = TRUE
+	test_express.cooldown = world.time + 10 SECONDS
+	var/saved_express_cd = test_express.cooldown
+	test_express.ui_data(comms_user)
+	test_express.ui_data(comms_user)
+	TEST_ASSERT_EQUAL(test_express.cooldown, saved_express_cd, "expressconsole ui_data does not mutate cooldown on repeated polls")
+	var/datum/tgui/express_human_ui = new(comms_user, test_express, "CargoExpress")
+	express_human_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_express.ui_act("lock", list(), express_human_ui), "expressconsole rejects lock toggle from non-silicon")
+	TEST_ASSERT(test_express.locked, "expressconsole stays locked after non-silicon lock attempt")
+	TEST_ASSERT(!test_express.ui_act("LZBeacon", list(), express_human_ui), "expressconsole rejects LZBeacon while locked")
+	var/datum/tgui/express_borg_ui = new(test_borg, test_express, "CargoExpress")
+	express_borg_ui.status = UI_INTERACTIVE
+	usr = test_borg
+	TEST_ASSERT(test_express.ui_act("lock", list(), express_borg_ui), "expressconsole allows silicon to toggle lock")
+	TEST_ASSERT(!test_express.locked, "expressconsole unlocked by silicon")
+	TEST_ASSERT(test_express.ui_act("LZBeacon", list(), express_borg_ui), "expressconsole LZBeacon returns TRUE when unlocked")
+	TEST_ASSERT(test_express.usingBeacon, "expressconsole usingBeacon set to TRUE")
+	TEST_ASSERT(test_express.ui_act("LZCargo", list(), express_borg_ui), "expressconsole LZCargo returns TRUE when unlocked")
+	TEST_ASSERT(!test_express.usingBeacon, "expressconsole usingBeacon set to FALSE")
+	usr = old_usr
+	qdel(express_human_ui)
+	qdel(express_borg_ui)
+
+	// 12g. biogenerator handles zero efficiency without divide-by-zero
+	var/obj/machinery/biogenerator/test_biogen = allocate(/obj/machinery/biogenerator)
+	test_biogen.efficiency = 0
+	var/list/biogen_static = test_biogen.ui_static_data(comms_user)
+	TEST_ASSERT(islist(biogen_static["categories"]), "biogenerator ui_static_data succeeds with efficiency = 0")
+
+	// 12h. cryopod bounds-checks one_item index without runtiming
+	var/obj/machinery/computer/cryopod/test_cryo = allocate(/obj/machinery/computer/cryopod)
+	test_cryo.forceMove(run_loc_floor_bottom_left)
+	test_cryo.set_machine_stat(NONE)
+	test_cryo.req_access = null
+	test_cryo.req_one_access = null
+	test_cryo.allow_items = TRUE
+	var/obj/item/cryo_item = allocate(/obj/item/pen)
+	cryo_item.forceMove(test_cryo)
+	test_cryo.frozen_items = list(cryo_item)
+	var/datum/tgui/cryo_ui = new(comms_user, test_cryo, "CryopodConsole")
+	cryo_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_cryo.ui_act("one_item", list("item" = 0), cryo_ui), "cryopod one_item rejects index 0")
+	TEST_ASSERT(!test_cryo.ui_act("one_item", list("item" = -1), cryo_ui), "cryopod one_item rejects negative index")
+	TEST_ASSERT(!test_cryo.ui_act("one_item", list("item" = 99), cryo_ui), "cryopod one_item rejects OOB index")
+	TEST_ASSERT(!test_cryo.ui_act("one_item", list("item" = "bogus"), cryo_ui), "cryopod one_item rejects non-numeric index")
+	TEST_ASSERT(test_cryo.ui_act("one_item", list("item" = 1), cryo_ui), "cryopod one_item ejects valid index 1")
+	TEST_ASSERT_EQUAL(length(test_cryo.frozen_items), 0, "cryopod removed ejected item from frozen_items")
+	usr = old_usr
+	qdel(cryo_ui)
+
+	// 12i. holodeck computer enforces silicon/admin auth server-side on safety toggle
+	var/obj/machinery/computer/holodeck/kepler_test/test_holo = allocate(/obj/machinery/computer/holodeck/kepler_test)
+	test_holo.set_machine_stat(NONE)
+	test_holo.program = null
+	test_holo.obj_flags &= ~EMAGGED
+	var/datum/tgui/holo_human_ui = new(comms_user, test_holo, "Holodeck")
+	holo_human_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_holo.ui_act("safety", list(), holo_human_ui), "holodeck rejects safety toggle from non-silicon human")
+	TEST_ASSERT(!(test_holo.obj_flags & EMAGGED), "holodeck stays non-emagged after human safety attempt")
+	var/datum/tgui/holo_borg_ui = new(test_borg, test_holo, "Holodeck")
+	holo_borg_ui.status = UI_INTERACTIVE
+	usr = test_borg
+	TEST_ASSERT(test_holo.ui_act("safety", list(), holo_borg_ui), "holodeck allows silicon to toggle safety")
+	TEST_ASSERT(test_holo.obj_flags & EMAGGED, "holodeck toggles EMAGGED for silicon")
+	usr = old_usr
+	qdel(holo_human_ui)
+	qdel(holo_borg_ui)
+
+	// 12j. holopad guards offset without replay_holo and blocks disk_eject during record_mode
+	var/obj/machinery/holopad/test_holopad = allocate(/obj/machinery/holopad)
+	test_holopad.forceMove(run_loc_floor_bottom_left)
+	test_holopad.set_machine_stat(NONE)
+	var/obj/item/disk/holodisk/test_hdisk = allocate(/obj/item/disk/holodisk)
+	test_hdisk.forceMove(test_holopad)
+	test_holopad.disk = test_hdisk
+	test_holopad.record_mode = TRUE
+	test_holopad.replay_mode = FALSE
+	test_holopad.replay_holo = null
+	var/datum/tgui/holopad_ui = new(comms_user, test_holopad, "Holopad")
+	holopad_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_holopad.ui_act("offset", list(), holopad_ui), "holopad offset returns FALSE without runtiming when not replaying")
+	TEST_ASSERT(!test_holopad.ui_act("disk_eject", list(), holopad_ui), "holopad blocks disk_eject while record_mode is TRUE")
+	TEST_ASSERT_EQUAL(test_holopad.disk, test_hdisk, "holopad retains disk while recording")
+	test_holopad.record_mode = FALSE
+	TEST_ASSERT(test_holopad.ui_act("disk_eject", list(), holopad_ui), "holopad allows disk_eject when idle")
+	TEST_ASSERT(isnull(test_holopad.disk), "holopad cleared disk after eject")
+	usr = old_usr
+	qdel(holopad_ui)
+
+	// 12k. stacking_unit_console guards null machine in ui_act("release")
+	var/obj/machinery/mineral/stacking_unit_console/test_stackcon = allocate(/obj/machinery/mineral/stacking_unit_console)
+	test_stackcon.set_machine_stat(NONE)
+	test_stackcon.machine = null
+	var/datum/tgui/stackcon_ui = new(comms_user, test_stackcon, "StackingConsole")
+	stackcon_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_stackcon.ui_act("release", list("type" = "/obj/item/stack/sheet/metal"), stackcon_ui), "stacking_unit_console release guards null machine without runtiming")
+	usr = old_usr
+	qdel(stackcon_ui)
+
+	// 12l. dest_tagger returns TRUE on valid ChangeSelectedTag and FALSE on invalid tag
+	var/obj/item/dest_tagger/test_tagger = allocate(/obj/item/dest_tagger)
+	var/datum/tgui/tagger_ui = new(comms_user, test_tagger, "DestinationTagger")
+	tagger_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_tagger.ui_act("ChangeSelectedTag", list("tag" = "NonexistentTagXYZ"), tagger_ui), "dest_tagger rejects invalid tag")
+	TEST_ASSERT(test_tagger.ui_act("ChangeSelectedTag", list("tag" = GLOB.TAGGERLOCATIONS[1]), tagger_ui), "dest_tagger returns TRUE for valid tag")
+	TEST_ASSERT_EQUAL(test_tagger.currTag, 1, "dest_tagger updates currTag to 1")
+	usr = old_usr
+	qdel(tagger_ui)
+
+	// 12m. robotact clamps lampIntensity to 1..5, rejects non-numeric, and guards null aicamera
+	var/datum/computer_file/program/robotact/test_robotact = test_borg.modularInterface?.get_robotact()
+	TEST_ASSERT(istype(test_robotact), "Test cyborg integrated tablet exposes robotact program")
+	test_robotact.tablet = test_borg.modularInterface
+	var/obj/item/camera/siliconcam/saved_borg_cam = test_borg.aicamera
+	test_borg.aicamera = null
+	var/list/robotact_data = test_robotact.ui_data(test_borg)
+	TEST_ASSERT_EQUAL(robotact_data["printerPictures"], 0, "robotact ui_data handles null aicamera cleanly")
+	test_borg.aicamera = saved_borg_cam
+	var/datum/tgui/robotact_ui = new(test_borg, test_robotact, "NtosRobotact")
+	robotact_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = test_borg
+	TEST_ASSERT(!test_robotact.ui_act("lampIntensity", list("ref" = "not_a_number"), robotact_ui), "robotact lampIntensity rejects non-numeric ref")
+	TEST_ASSERT(test_robotact.ui_act("lampIntensity", list("ref" = 99), robotact_ui), "robotact lampIntensity accepts numeric high value and clamps")
+	TEST_ASSERT_EQUAL(test_borg.lamp_intensity, 5, "robotact clamps lamp_intensity >5 to 5")
+	TEST_ASSERT(test_robotact.ui_act("lampIntensity", list("ref" = -3), robotact_ui), "robotact lampIntensity accepts numeric low value and clamps")
+	TEST_ASSERT_EQUAL(test_borg.lamp_intensity, 1, "robotact clamps lamp_intensity <1 to 1")
+	TEST_ASSERT(test_robotact.ui_act("lampIntensity", list("ref" = "3"), robotact_ui), "robotact lampIntensity parses numeric string")
+	TEST_ASSERT_EQUAL(test_borg.lamp_intensity, 3, "robotact sets parsed lamp_intensity to 3")
+	usr = old_usr
+	qdel(robotact_ui)
+
+	// 12n. ntnet_dos accepts both string and numeric targid and guards missing MC_NET on execute
+	var/obj/machinery/ntnet_relay/test_relay = allocate(/obj/machinery/ntnet_relay)
+	var/added_test_relay = FALSE
+	if(!(test_relay in SSnetworks.relays))
+		SSnetworks.relays += test_relay
+		added_test_relay = TRUE
+	var/datum/computer_file/program/ntnet_dos/test_dos = new(test_card_comp)
+	var/obj/item/computer_hardware/network_card/saved_net_card = test_card_comp.all_components[MC_NET]
+	test_card_comp.all_components[MC_NET] = null
+	var/datum/tgui/dos_ui = new(comms_user, test_dos, "NtosNetDos")
+	dos_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(test_dos.ui_act("PRG_target_relay", list("targid" = "[test_relay.uid]"), dos_ui), "ntnet_dos targets relay by string targid")
+	TEST_ASSERT_EQUAL(test_dos.target, test_relay, "ntnet_dos matched relay via string targid")
+	test_dos.target = null
+	TEST_ASSERT(test_dos.ui_act("PRG_target_relay", list("targid" = test_relay.uid), dos_ui), "ntnet_dos targets relay by numeric targid")
+	TEST_ASSERT_EQUAL(test_dos.target, test_relay, "ntnet_dos matched relay via numeric targid")
+	TEST_ASSERT(test_dos.ui_act("PRG_execute", list(), dos_ui), "ntnet_dos PRG_execute handles missing MC_NET card without runtiming")
+	TEST_ASSERT(test_dos.executed, "ntnet_dos marks attack executed")
+	test_dos.ui_act("PRG_reset", list(), dos_ui)
+	usr = old_usr
+	test_card_comp.all_components[MC_NET] = saved_net_card
+	if(added_test_relay)
+		SSnetworks.relays -= test_relay
+	qdel(dos_ui)
+	qdel(test_dos)
+
+	// 12o. revelation blocks unarmed PRG_activate and sanitizes PRG_obfuscate
+	var/datum/computer_file/program/revelation/test_rev = new(test_card_comp)
+	test_rev.armed = FALSE
+	test_card_comp.enabled = TRUE
+	var/datum/tgui/rev_ui = new(comms_user, test_rev, "NtosRevelation")
+	rev_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_rev.ui_act("PRG_activate", list(), rev_ui), "revelation rejects PRG_activate when disarmed")
+	TEST_ASSERT(test_card_comp.enabled, "revelation does not destroy computer when disarmed")
+	TEST_ASSERT(!test_rev.ui_act("PRG_obfuscate", list("new_name" = "<img src=x>"), rev_ui), "revelation PRG_obfuscate rejects HTML tags")
+	TEST_ASSERT_EQUAL(test_rev.filedesc, "Revelation", "revelation keeps original filedesc on bad obfuscation input")
+	TEST_ASSERT(test_rev.ui_act("PRG_obfuscate", list("new_name" = "System Monitor"), rev_ui), "revelation PRG_obfuscate accepts clean name")
+	TEST_ASSERT_EQUAL(test_rev.filedesc, "System Monitor", "revelation updates filedesc to clean name")
+	usr = old_usr
+	qdel(rev_ui)
+	qdel(test_rev)
+
+	// 12p. rbmk control_rods rejects null/non-numeric target and clamps numeric target returning TRUE
+	var/obj/machinery/computer/reactor/control_rods/test_rods = allocate(/obj/machinery/computer/reactor/control_rods)
+	test_rods.set_machine_stat(NONE)
+	var/obj/machinery/atmospherics/components/trinary/nuclear_reactor/test_reactor = allocate(/obj/machinery/atmospherics/components/trinary/nuclear_reactor)
+	test_rods.reactor = test_reactor
+	test_reactor.desired_k = 1.5
+	var/datum/tgui/rods_ui = new(comms_user, test_rods, "RbmkControlRods")
+	rods_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_rods.ui_act("input", list(), rods_ui), "rbmk control_rods rejects missing target")
+	TEST_ASSERT(!test_rods.ui_act("input", list("target" = "abc"), rods_ui), "rbmk control_rods rejects non-numeric target")
+	TEST_ASSERT_EQUAL(test_reactor.desired_k, 1.5, "rbmk control_rods preserves desired_k on invalid input")
+	TEST_ASSERT(test_rods.ui_act("input", list("target" = 9), rods_ui), "rbmk control_rods accepts numeric input and returns TRUE")
+	TEST_ASSERT_EQUAL(test_reactor.desired_k, 3, "rbmk control_rods clamps desired_k to max 3")
+	TEST_ASSERT(test_rods.ui_act("input", list("target" = -4), rods_ui), "rbmk control_rods accepts low numeric input and returns TRUE")
+	TEST_ASSERT_EQUAL(test_reactor.desired_k, 0, "rbmk control_rods clamps desired_k to min 0")
+	usr = old_usr
+	test_rods.reactor = null
+	qdel(rods_ui)
+
+/obj/machinery/computer/holodeck/kepler_test/LateInitialize()
+	return
+
 /datum/borgpanel/kepler_test/New(to_user, mob/living/silicon/robot/to_borg)
 	user = to_user
 	borg = to_borg

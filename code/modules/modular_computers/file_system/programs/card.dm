@@ -99,15 +99,13 @@
 	if(.)
 		return
 
-	var/obj/item/computer_hardware/card_slot/card_slot
-	var/obj/item/computer_hardware/card_slot/card_slot2
-	var/obj/item/computer_hardware/printer/printer
-	if(computer)
-		card_slot = computer.all_components[MC_CARD]
-		card_slot2 = computer.all_components[MC_CARD2]
-		printer = computer.all_components[MC_PRINT]
-		if(!card_slot || !card_slot2)
-			return
+	if(!computer)
+		return
+	var/obj/item/computer_hardware/card_slot/card_slot = computer.all_components[MC_CARD]
+	var/obj/item/computer_hardware/card_slot/card_slot2 = computer.all_components[MC_CARD2]
+	var/obj/item/computer_hardware/printer/printer = computer.all_components[MC_PRINT]
+	if(!card_slot || !card_slot2)
+		return
 
 	var/mob/user = usr
 	var/obj/item/card/id/user_id_card = card_slot.stored_card
@@ -116,7 +114,7 @@
 
 	switch(action)
 		if("PRG_authenticate")
-			if(!computer || !user_id_card)
+			if(!user_id_card)
 				playsound(computer, 'sound/machines/terminal_prompt_deny.ogg', 50, FALSE)
 				return
 			if(authenticate(user, user_id_card))
@@ -124,12 +122,13 @@
 				return TRUE
 		if("PRG_logout")
 			authenticated = FALSE
+			minor = FALSE
+			region_access = null
+			head_subordinates = null
 			playsound(computer, 'sound/machines/terminal_off.ogg', 50, FALSE)
 			return TRUE
 		if("PRG_print")
-			if(!computer || !printer)
-				return
-			if(!authenticated)
+			if(!printer || !authenticated || !target_id_card)
 				return
 			var/contents = {"<h4>Access Report</h4>
 						<u>Prepared By:</u> [user_id_card?.registered_name ? user_id_card.registered_name : "Unknown"]<br>
@@ -152,8 +151,6 @@
 				computer.visible_message("<span class='notice'>\The [computer] prints out a paper.</span>")
 			return TRUE
 		if("PRG_eject")
-			if(!computer || !card_slot2)
-				return
 			if(target_id_card)
 				GLOB.data_core.manifest_modify(target_id_card.registered_name, target_id_card.assignment)
 				return card_slot2.try_eject(user)
@@ -163,7 +160,7 @@
 					return card_slot2.try_insert(I)
 			return FALSE
 		if("PRG_terminate")
-			if(!computer || !authenticated)
+			if(!authenticated || !target_id_card)
 				return
 			if(minor)
 				if(!(target_id_card.assignment in head_subordinates) && target_id_card.assignment != "Assistant")
@@ -175,9 +172,9 @@
 			playsound(computer, 'sound/machines/terminal_prompt_deny.ogg', 50, FALSE)
 			return TRUE
 		if("PRG_edit")
-			if(!computer || !authenticated || !target_id_card)
+			if(!authenticated || !target_id_card)
 				return
-			var/new_name = params["name"]
+			var/new_name = reject_bad_text(params["name"], MAX_NAME_LEN)
 			if(!new_name)
 				return
 			target_id_card.registered_name = new_name
@@ -185,17 +182,18 @@
 			playsound(computer, "terminal_type", 50, FALSE)
 			return TRUE
 		if("PRG_assign")
-			if(!computer || !authenticated || !target_id_card)
+			if(!authenticated || !target_id_card)
 				return
 			var/target = params["assign_target"]
 			if(!target)
 				return
 
 			if(target == "Custom")
-				var/custom_name = params["custom_name"]
-				if(custom_name)
-					target_id_card.assignment = custom_name
-					target_id_card.update_label()
+				var/custom_name = reject_bad_text(params["custom_name"], MAX_NAME_LEN)
+				if(!custom_name)
+					return
+				target_id_card.assignment = custom_name
+				target_id_card.update_label()
 			else
 				if(minor && !(target in head_subordinates))
 					return
@@ -225,10 +223,18 @@
 			playsound(computer, 'sound/machines/terminal_prompt_confirm.ogg', 50, FALSE)
 			return TRUE
 		if("PRG_access")
-			if(!computer || !authenticated)
+			if(!authenticated || !target_id_card)
 				return
 			var/access_type = text2num(params["access_target"])
-			if(access_type in (is_centcom ? get_all_centcom_access() : get_all_accesses()))
+			var/list/allowed_accesses = list()
+			if(is_centcom)
+				allowed_accesses = get_all_centcom_access()
+			else if(minor || target_dept)
+				for(var/allowed_region in region_access)
+					allowed_accesses |= get_region_accesses(allowed_region)
+			else
+				allowed_accesses = get_all_accesses()
+			if(access_type in allowed_accesses)
 				if(access_type in target_id_card.access)
 					target_id_card.access -= access_type
 				else
@@ -239,7 +245,7 @@
 				playsound(computer, "terminal_type", 50, FALSE)
 				return TRUE
 		if("PRG_grantall")
-			if(!computer || !authenticated || minor)
+			if(!authenticated || !target_id_card || minor || target_dept)
 				return
 			target_id_card.access |= (is_centcom ? get_all_centcom_access() : get_all_accesses())
 
@@ -249,16 +255,18 @@
 			playsound(computer, 'sound/machines/terminal_prompt_confirm.ogg', 50, FALSE)
 			return TRUE
 		if("PRG_denyall")
-			if(!computer || !authenticated || minor)
+			if(!authenticated || !target_id_card || minor || target_dept)
 				return
 			target_id_card.access.Cut()
 			playsound(computer, 'sound/machines/terminal_prompt_deny.ogg', 50, FALSE)
 			return TRUE
 		if("PRG_grantregion")
-			if(!computer || !authenticated)
+			if(!authenticated || !target_id_card)
 				return
 			var/region = text2num(params["region"])
-			if(isnull(region))
+			if(isnull(region) || region < 1 || region > 7)
+				return
+			if((minor || target_dept) && !(region in region_access))
 				return
 
 			var/list/region_accesses = get_region_accesses(region)
@@ -274,10 +282,12 @@
 			playsound(computer, 'sound/machines/terminal_prompt_confirm.ogg', 50, FALSE)
 			return TRUE
 		if("PRG_denyregion")
-			if(!computer || !authenticated)
+			if(!authenticated || !target_id_card)
 				return
 			var/region = text2num(params["region"])
-			if(isnull(region))
+			if(isnull(region) || region < 1 || region > 7)
+				return
+			if((minor || target_dept) && !(region in region_access))
 				return
 			target_id_card.access -= get_region_accesses(region)
 			playsound(computer, 'sound/machines/terminal_prompt_deny.ogg', 50, FALSE)

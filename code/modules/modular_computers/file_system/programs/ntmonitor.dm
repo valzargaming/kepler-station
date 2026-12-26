@@ -39,9 +39,11 @@
 				SSnetworks.purge_logs()
 			return TRUE
 		if("updatemaxlogs")
-			var/logcount = params["new_number"]
+			var/logcount = text2num(params["new_number"])
+			if(isnull(logcount))
+				return
 			if(SSnetworks.station_network)
-				SSnetworks.update_max_log_count(logcount)
+				SSnetworks.update_max_log_count(clamp(round(logcount), MIN_NTNET_LOGS, MAX_NTNET_LOGS))
 			return TRUE
 		if("toggle_function")
 			if(!SSnetworks.station_network)

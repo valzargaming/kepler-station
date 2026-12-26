@@ -12,7 +12,7 @@
 	///List of trackable entities. Updated by the scan() proc.
 	var/list/objects
 	///Ref of the last trackable object selected by the user in the tgui window. Updated in the ui_act() proc.
-	var/atom/selected
+	var/selected
 	///Used to store when the next scan is available. Updated by the scan() proc.
 	var/next_scan = 0
 	///Used to keep track of the last value program_icon_state was set to, to prevent constant unnecessary update_icon() calls
@@ -47,7 +47,7 @@
 /datum/computer_file/program/radar/ui_data(mob/user)
 	var/list/data = get_header_data()
 	data["selected"] = selected
-	data["objects"] = list()
+	data["object"] = list()
 	data["scanning"] = (world.time < next_scan)
 	for(var/list/i in objects)
 		var/list/objectdata = list(
@@ -70,8 +70,10 @@
 	switch(action)
 		if("selecttarget")
 			selected = params["ref"]
+			return TRUE
 		if("scan")
 			scan()
+			return TRUE
 
 /**
  *Updates tracking information of the selected target.
@@ -164,7 +166,7 @@
 
 //We use SSfastprocess for the program icon state because it runs faster than process_tick() does.
 /datum/computer_file/program/radar/process()
-	if(computer.active_program != src)
+	if(computer?.active_program != src)
 		STOP_PROCESSING(SSfastprocess, src) //We're not the active program, it's time to stop.
 		return
 	if(!selected)
@@ -198,7 +200,7 @@
 
 //We can use process_tick to restart fast processing, since the computer will be running this constantly either way.
 /datum/computer_file/program/radar/process_tick()
-	if(computer.active_program == src)
+	if(computer?.active_program == src)
 		START_PROCESSING(SSfastprocess, src)
 
 ///////////////////
@@ -286,8 +288,9 @@
 			)
 		objects += list(nukeinfo)
 	var/obj/item/disk/nuclear/disk = locate() in GLOB.poi_list
-	var/list/nukeinfo = list(
-		ref = REF(disk),
-		name = "Nuke Auth. Disk",
-		)
-	objects += list(nukeinfo)
+	if(disk)
+		var/list/nukeinfo = list(
+			ref = REF(disk),
+			name = "Nuke Auth. Disk",
+			)
+		objects += list(nukeinfo)

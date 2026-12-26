@@ -28,7 +28,8 @@
 	user?.mind?.adjust_experience(/datum/skill/gaming, 1)
 	if(boss_hp <= 0)
 		heads_up = "You have crushed [boss_name]! Rejoice!"
-		playsound(computer.loc, 'sound/arcade/win.ogg', 50)
+		if(computer)
+			playsound(computer, 'sound/arcade/win.ogg', 50)
 		game_active = FALSE
 		program_icon_state = "arcade_off"
 		if(istype(computer))
@@ -38,7 +39,8 @@
 		sleep(10)
 	else if(player_hp <= 0 || player_mp <= 0)
 		heads_up = "You have been defeated... how will the station survive?"
-		playsound(computer.loc, 'sound/arcade/lose.ogg', 50)
+		if(computer)
+			playsound(computer, 'sound/arcade/lose.ogg', 50)
 		game_active = FALSE
 		program_icon_state = "arcade_off"
 		if(istype(computer))
@@ -58,21 +60,24 @@
 		return
 	if (boss_mp <= 5)
 		heads_up = "[boss_mpamt] magic power has been stolen from you!"
-		playsound(computer.loc, 'sound/arcade/steal.ogg', 50, TRUE)
+		if(computer)
+			playsound(computer, 'sound/arcade/steal.ogg', 50, TRUE)
 		player_mp -= boss_mpamt
 		boss_mp += boss_mpamt
 	else if(boss_mp > 5 && boss_hp <12)
 		heads_up = "[boss_name] heals for [bossheal] health!"
-		playsound(computer.loc, 'sound/arcade/heal.ogg', 50, TRUE)
+		if(computer)
+			playsound(computer, 'sound/arcade/heal.ogg', 50, TRUE)
 		boss_hp += bossheal
 		boss_mp -= boss_mpamt
 	else
 		heads_up = "[boss_name] attacks you for [boss_attackamt] damage!"
-		playsound(computer.loc, 'sound/arcade/hit.ogg', 50, TRUE)
+		if(computer)
+			playsound(computer, 'sound/arcade/hit.ogg', 50, TRUE)
 		player_hp -= boss_attackamt
 
 	pause_state = FALSE
-	game_check()
+	game_check(user)
 
 /datum/computer_file/program/arcade/ui_assets(mob/user)
 	return list(
@@ -107,46 +112,48 @@
 		gamerSkill = usr.mind.get_skill_modifier(/datum/skill/gaming, SKILL_RANDS_MODIFIER)
 	switch(action)
 		if("Attack")
-			var/attackamt = 0 //Spam prevention.
-			if(pause_state == FALSE)
-				attackamt = rand(2,6) + rand(0, gamerSkill)
+			if(!game_active || pause_state)
+				return
+			var/attackamt = rand(2,6) + rand(0, gamerSkill)
 			pause_state = TRUE
 			heads_up = "You attack for [attackamt] damage."
-			playsound(computer.loc, 'sound/arcade/hit.ogg', 50, TRUE)
+			if(computer)
+				playsound(computer, 'sound/arcade/hit.ogg', 50, TRUE)
 			boss_hp -= attackamt
 			sleep(10)
-			game_check()
-			enemy_check()
+			game_check(usr)
+			enemy_check(usr)
 			return TRUE
 		if("Heal")
-			var/healamt = 0 //More Spam Prevention.
-			var/healcost = 0
-			if(pause_state == FALSE)
-				healamt = rand(6,8) + rand(0, gamerSkill)
-				var/maxPointCost = 3
-				if(gamerSkillLevel >= SKILL_LEVEL_JOURNEYMAN)
-					maxPointCost = 2
-				healcost = rand(1, maxPointCost)
+			if(!game_active || pause_state)
+				return
+			var/healamt = rand(6,8) + rand(0, gamerSkill)
+			var/maxPointCost = 3
+			if(gamerSkillLevel >= SKILL_LEVEL_JOURNEYMAN)
+				maxPointCost = 2
+			var/healcost = rand(1, maxPointCost)
 			pause_state = TRUE
 			heads_up = "You heal for [healamt] damage."
-			playsound(computer.loc, 'sound/arcade/heal.ogg', 50, TRUE)
+			if(computer)
+				playsound(computer, 'sound/arcade/heal.ogg', 50, TRUE)
 			player_hp += healamt
 			player_mp -= healcost
 			sleep(10)
-			game_check()
-			enemy_check()
+			game_check(usr)
+			enemy_check(usr)
 			return TRUE
 		if("Recharge_Power")
-			var/rechargeamt = 0 //As above.
-			if(pause_state == FALSE)
-				rechargeamt = rand(4,7) + rand(0, gamerSkill)
+			if(!game_active || pause_state)
+				return
+			var/rechargeamt = rand(4,7) + rand(0, gamerSkill)
 			pause_state = TRUE
 			heads_up = "You regain [rechargeamt] magic power."
-			playsound(computer.loc, 'sound/arcade/mana.ogg', 50, TRUE)
+			if(computer)
+				playsound(computer, 'sound/arcade/mana.ogg', 50, TRUE)
 			player_mp += rechargeamt
 			sleep(10)
-			game_check()
-			enemy_check()
+			game_check(usr)
+			enemy_check(usr)
 			return TRUE
 		if("Dispense_Tickets")
 			if(!printer)
@@ -168,6 +175,7 @@
 		if("Start_Game")
 			game_active = TRUE
 			boss_hp = 45
+			boss_mp = 15
 			player_hp = 30
 			player_mp = 10
 			heads_up = "You stand before [boss_name]! Prepare for battle!"
@@ -176,3 +184,4 @@
 			pause_state = FALSE
 			if(istype(computer))
 				computer.update_icon()
+			return TRUE

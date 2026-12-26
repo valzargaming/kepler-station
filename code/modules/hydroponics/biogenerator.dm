@@ -190,11 +190,12 @@
 /obj/machinery/biogenerator/proc/check_cost(list/materials, multiplier = 1, remove_points = TRUE)
 	if(materials.len != 1 || materials[1] != GET_MATERIAL_REF(/datum/material/biomass))
 		return FALSE
-	if (materials[GET_MATERIAL_REF(/datum/material/biomass)]*multiplier/efficiency > points)
+	var/effective_efficiency = max(efficiency, 1)
+	if (materials[GET_MATERIAL_REF(/datum/material/biomass)]*multiplier/effective_efficiency > points)
 		return FALSE
 	else
 		if(remove_points)
-			points -= materials[GET_MATERIAL_REF(/datum/material/biomass)]*multiplier/efficiency
+			points -= materials[GET_MATERIAL_REF(/datum/material/biomass)]*multiplier/effective_efficiency
 		update_icon()
 		return TRUE
 
@@ -288,6 +289,7 @@
 			if(C in D.category)
 				categories[C] += D
 
+	var/effective_efficiency = max(efficiency, 1)
 	for(var/category in categories)
 		var/list/cat = list(
 			"name" = category,
@@ -297,7 +299,7 @@
 			cat["items"] += list(list(
 				"id" = D.id,
 				"name" = D.name,
-				"cost" = D.materials[GET_MATERIAL_REF(/datum/material/biomass)]/efficiency,
+				"cost" = D.materials[GET_MATERIAL_REF(/datum/material/biomass)]/effective_efficiency,
 			))
 		data["categories"] += list(cat)
 

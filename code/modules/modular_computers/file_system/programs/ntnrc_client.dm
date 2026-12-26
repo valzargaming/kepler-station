@@ -50,12 +50,15 @@
 			if(isnull(new_target) || new_target == active_channel)
 				return
 
+			channel = SSnetworks.station_network.get_chat_channel_by_id(new_target)
+			if(!channel)
+				return
+
 			if(netadmin_mode)
 				active_channel = new_target // Bypasses normal leave/join and passwords. Technically makes the user invisible to others.
 				return TRUE
 
-			active_channel =  new_target
-			channel = SSnetworks.station_network.get_chat_channel_by_id(new_target)
+			active_channel = new_target
 			if(!(src in channel.clients) && !channel.password)
 				channel.add_client(src)
 			return TRUE
@@ -98,9 +101,9 @@
 			username = newname
 			return TRUE
 		if("PRG_savelog")
-			if(!channel)
+			if(!channel || !computer)
 				return
-			var/logname = stripped_input(params["log_name"])
+			var/logname = reject_bad_text(params["log_name"], MAX_NAME_LEN)
 			if(!logname)
 				return
 			var/datum/computer_file/data/logfile = new /datum/computer_file/data/logfile()
@@ -112,10 +115,7 @@
 			logfile.stored_data = "[logfile.stored_data]\[b\]Logfile dump completed.\[/b\]"
 			logfile.calculate_size()
 			var/obj/item/computer_hardware/hard_drive/hard_drive = computer.all_components[MC_HDD]
-			if(!computer || !hard_drive || !hard_drive.store_file(logfile))
-				if(!computer)
-					// This program shouldn't even be runnable without computer.
-					CRASH("Var computer is null!")
+			if(!hard_drive || !hard_drive.store_file(logfile))
 				if(!hard_drive)
 					computer.visible_message("<span class='warning'>\The [computer] shows an \"I/O Error - Hard drive connection error\" warning.</span>")
 				else	// In 99.9% cases this will mean our HDD is full

@@ -18,8 +18,7 @@
 
 /datum/computer_file/program/robocontrol/ui_data(mob/user)
 	var/list/data = get_header_data()
-	var/turf/current_turf = get_turf(ui_host())
-	var/zlevel = current_turf.z
+	var/turf/current_turf = computer ? get_turf(ui_host()) : null
 	var/list/botlist = list()
 	var/list/mulelist = list()
 
@@ -30,9 +29,20 @@
 		data["has_id"] = !!id_card
 		data["id_owner"] = id_card ? id_card.registered_name : "No Card Inserted."
 		data["access_on_card"] = id_card ? id_card.access : null
+		current_access = id_card ? id_card.access : list()
+	else
+		current_access = list()
 
 	botcount = 0
 	current_user = user
+
+	if(!current_turf)
+		data["bots"] = botlist
+		data["mules"] = mulelist
+		data["botcount"] = 0
+		return data
+
+	var/zlevel = current_turf.z
 
 	for(var/B in GLOB.bots_list)
 		var/mob/living/simple_animal/bot/Bot = B
@@ -47,9 +57,17 @@
 		var/list/newbot = list("name" = Bot.name, "mode" = Bot.get_mode_ui(), "model" = Bot.model, "locat" = get_area(Bot), "bot_ref" = REF(Bot), "mule_check" = FALSE)
 		if(Bot.bot_type == MULE_BOT)
 			var/mob/living/simple_animal/bot/mulebot/MULE = Bot
-			mulelist += list(list("name" = MULE.name, "dest" = MULE.destination, "power" = MULE.cell ? MULE.cell.percent() : 0, "home" = MULE.home_destination, "autoReturn" = MULE.auto_return, "autoPickup" = MULE.auto_pickup, "reportDelivery" = MULE.report_delivery, "mule_ref" = REF(MULE)))
-			if(MULE.load)
-				data["load"] = MULE.load.name
+			mulelist += list(list(
+				"name" = MULE.name,
+				"dest" = MULE.destination,
+				"power" = MULE.cell ? MULE.cell.percent() : 0,
+				"home" = MULE.home_destination,
+				"autoReturn" = MULE.auto_return,
+				"autoPickup" = MULE.auto_pickup,
+				"reportDelivery" = MULE.report_delivery,
+				"mule_ref" = REF(MULE),
+				"load" = MULE.load ? MULE.load.name : null,
+			))
 			newbot["mule_check"] = TRUE
 		botlist += list(newbot)
 
@@ -70,22 +88,35 @@
 		if(card_slot)
 			id_card = card_slot.stored_card
 
-	var/list/standard_actions = list("patroloff", "patrolon", "ejectpai")
-	var/list/MULE_actions = list("stop", "go", "home", "destination", "setid", "sethome", "unload", "autoret", "autopick", "report", "ejectpai")
-	var/mob/living/simple_animal/bot/Bot = locate(params["robot"]) in GLOB.bots_list
-	if (action in standard_actions)
-		Bot.bot_control(action, current_user, current_access)
-	if (action in MULE_actions)
-		Bot.bot_control(action, current_user, current_access, TRUE)
+	var/mob/user = usr || current_user
+	current_access = id_card ? id_card.access : list()
+
+	var/static/list/standard_actions = list("patroloff", "patrolon", "ejectpai")
+	var/static/list/MULE_actions = list("stop", "go", "home", "destination", "setid", "sethome", "unload", "autoret", "autopick", "report")
+	if(action in standard_actions)
+		var/mob/living/simple_animal/bot/Bot = locate(params["robot"]) in GLOB.bots_list
+		if(!Bot)
+			return
+		Bot.bot_control(action, user, current_access)
+		return TRUE
+	if(action in MULE_actions)
+		var/mob/living/simple_animal/bot/Bot = locate(params["robot"]) in GLOB.bots_list
+		if(!Bot)
+			return
+		Bot.bot_control(action, user, current_access, TRUE)
+		return TRUE
 	switch(action)
 		if("summon")
-			Bot.bot_control(action, current_user, id_card ? id_card.access : current_access)
+			var/mob/living/simple_animal/bot/Bot = locate(params["robot"]) in GLOB.bots_list
+			if(!Bot)
+				return
+			Bot.bot_control(action, user, current_access)
+			return TRUE
 		if("ejectcard")
 			if(!computer || !card_slot)
 				return
 			if(id_card)
-				GLOB.data_core.manifest_modify(id_card.registered_name, id_card.assignment)
-				card_slot.try_eject(current_user)
+				card_slot.try_eject(user)
 			else
-				playsound(get_turf(ui_host()) , 'sound/machines/buzz-sigh.ogg', 25, FALSE)
-	return
+				playsound(get_turf(ui_host()), 'sound/machines/buzz-sigh.ogg', 25, FALSE)
+			return TRUE

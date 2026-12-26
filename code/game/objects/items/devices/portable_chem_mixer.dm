@@ -183,26 +183,32 @@
 	switch(action)
 		if("amount")
 			var/target = text2num(params["target"])
-			amount = target
-			. = TRUE
+			if(target && target > 0)
+				amount = target
+				. = TRUE
 		if("dispense")
 			var/reagent_name = params["reagent"]
 			var/datum/reagent/reagent = GLOB.name2reagent[reagent_name]
 			var/entry = dispensable_reagents[reagent]
-			if(beaker)
-				var/datum/reagents/R = beaker.reagents
-				var/actual = min(amount, 1000, R.maximum_volume - R.total_volume)
-				// todo: add check if we have enough reagent left
-				for (var/datum/reagents/source in entry["reagents"])
-					var/to_transfer = min(source.total_volume, actual)
-					source.trans_to(beaker, to_transfer)
-					actual -= to_transfer
-					if (actual <= 0)
-						break
+			if(!entry || !beaker)
+				return
+			var/datum/reagents/R = beaker.reagents
+			var/actual = min(amount, 1000, R.maximum_volume - R.total_volume)
+			// todo: add check if we have enough reagent left
+			for (var/datum/reagents/source in entry["reagents"])
+				var/to_transfer = min(source.total_volume, actual)
+				source.trans_to(beaker, to_transfer)
+				actual -= to_transfer
+				if (actual <= 0)
+					break
 			. = TRUE
 		if("remove")
-			var/amount = text2num(params["amount"])
-			beaker.reagents.remove_all(amount)
+			if(!beaker)
+				return
+			var/remove_amount = text2num(params["amount"])
+			if(!remove_amount || remove_amount <= 0)
+				return
+			beaker.reagents.remove_all(remove_amount)
 			. = TRUE
 		if("eject")
 			replace_beaker(usr)

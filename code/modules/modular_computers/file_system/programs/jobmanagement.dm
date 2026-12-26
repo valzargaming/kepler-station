@@ -44,7 +44,7 @@
 
 /datum/computer_file/program/job_management/proc/can_close_job(datum/job/job)
 	if(!(job?.title in blacklisted) && !job?.trusted_only)
-		if(job.total_positions > length(GLOB.player_list) * (max_relative_positions / 100))
+		if(job.total_positions > job.current_positions && job.total_positions > 0)
 			var/delta = (world.time / 10) - GLOB.time_last_changed_position
 			if((change_position_cooldown < delta) || (opened_positions[job.title] > 0))
 				return TRUE
@@ -53,6 +53,8 @@
 /datum/computer_file/program/job_management/ui_act(action, params, datum/tgui/ui)
 	. = ..()
 	if(.)
+		return
+	if(!computer)
 		return
 
 	var/obj/item/computer_hardware/card_slot/card_slot = computer.all_components[MC_CARD]
@@ -86,17 +88,17 @@
 			playsound(computer, 'sound/machines/terminal_prompt_confirm.ogg', 50, FALSE)
 			return TRUE
 		if("PRG_priority")
-			if(length(SSjob.prioritized_jobs) >= 5)
-				return
 			var/priority_target = params["target"]
 			var/datum/job/j = SSjob.GetJob(priority_target)
 			if(!j)
 				return
-			if(j.total_positions <= j.current_positions)
-				return
 			if(j in SSjob.prioritized_jobs)
 				SSjob.prioritized_jobs -= j
 			else
+				if(length(SSjob.prioritized_jobs) >= 5)
+					return
+				if(j.total_positions <= j.current_positions)
+					return
 				SSjob.prioritized_jobs += j
 			playsound(computer, 'sound/machines/terminal_prompt_confirm.ogg', 50, FALSE)
 			return TRUE
@@ -106,7 +108,7 @@
 	var/list/data = get_header_data()
 
 	var/authed = FALSE
-	var/obj/item/computer_hardware/card_slot/card_slot = computer.all_components[MC_CARD]
+	var/obj/item/computer_hardware/card_slot/card_slot = computer?.all_components[MC_CARD]
 	var/obj/item/card/id/user_id = card_slot?.stored_card
 	if(user_id && (ACCESS_CHANGE_IDS in user_id.access))
 		authed = TRUE
