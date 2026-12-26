@@ -1,0 +1,35 @@
+import { NoticeBox } from 'tgui-core/components';
+import { BooleanLike } from 'tgui-core/react';
+
+import { useBackend } from '../backend';
+import { Window } from '../layouts';
+import { LaunchpadControl } from './LaunchpadConsole';
+
+type LaunchpadRemoteData = {
+  has_pad: BooleanLike;
+  pad_closed?: BooleanLike;
+};
+
+export const LaunchpadRemote = () => {
+  const { data } = useBackend<LaunchpadRemoteData>();
+  const { has_pad, pad_closed } = data;
+
+  return (
+    <Window
+      title="Briefcase Launchpad Remote"
+      width={300}
+      height={240}
+      theme="syndicate"
+    >
+      <Window.Content>
+        {!has_pad ? (
+          <NoticeBox>No Launchpad Connected</NoticeBox>
+        ) : pad_closed ? (
+          <NoticeBox>Launchpad Closed</NoticeBox>
+        ) : (
+          <LaunchpadControl topLevel />
+        )}
+      </Window.Content>
+    </Window>
+  );
+};
