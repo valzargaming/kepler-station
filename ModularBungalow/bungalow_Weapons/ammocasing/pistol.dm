@@ -18,10 +18,21 @@
 
 /obj/item/ammo_box/magazine/avtomag/akira
 	name = ".556 Avtomag Magazine"
-	desc = "a 10 rounds .556 magazine for the Special Avtomag."
-	ammo_type = /obj/item/ammo_casing/a556/highp
+	desc = "a 12 rounds .556 magazine for the Special Avtomag."
+	ammo_type = /obj/item/ammo_casing/a556
 	caliber = CALIBER_A556
+	max_ammo = 12
 	icon_state = "avtomagakira-10"
+
+/obj/item/ammo_box/magazine/avtomag/akira/update_icon()
+	..()
+	var/rounds = ammo_count()
+	if (rounds >= 10)
+		icon_state = "avtomagakira-10"
+	else if (rounds == 7)
+		icon_state = "avtomagkira-7"
+	else
+		icon_state = "avtomagakira-[rounds]"
 
 /obj/item/ammo_casing/a4570
 	name = "45-70 Govt bullet"

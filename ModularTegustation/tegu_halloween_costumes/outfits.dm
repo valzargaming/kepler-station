@@ -1,5 +1,6 @@
 /datum/outfit/halloween
 	var/plasma_compatible = FALSE
+	var/event_selectable = TRUE
 
 /datum/outfit/halloween/snake
 	name = "Costume: Sneaking Suit"
@@ -80,6 +81,7 @@
 
 /datum/outfit/halloween/bob_ross
 	name = "Costume: Bob"
+	event_selectable = FALSE
 	suit = /obj/item/clothing/suit/hooded/bobross
 	shoes = /obj/item/clothing/shoes/dress_shoes
 
@@ -89,6 +91,7 @@
 
 /datum/outfit/halloween/censorship
 	name = "Costume: Censorship"
+	event_selectable = FALSE
 	head = /obj/item/clothing/head/bald_cap
 	suit = /obj/item/clothing/suit/censorship
 
@@ -107,11 +110,13 @@
 
 /datum/outfit/halloween/garfield
 	name = "Costume: Garfield"
+	event_selectable = FALSE
 	head = /obj/item/clothing/head/garfield_head
 	suit = /obj/item/clothing/suit/garfield
 
 /datum/outfit/halloween/hades
 	name = "Costume: Hades"
+	event_selectable = FALSE
 	head = /obj/item/clothing/head/hades
 	suit = /obj/item/clothing/suit/toga
 
@@ -145,6 +150,7 @@
 
 /datum/outfit/halloween/serpent
 	name = "Costume: Serpent"
+	event_selectable = FALSE
 	head = /obj/item/clothing/head/snake_head
 	suit = /obj/item/clothing/suit/snake
 
@@ -155,6 +161,7 @@
 
 /datum/outfit/halloween/thanos
 	name = "Costume: Thanos"
+	event_selectable = FALSE
 	head = /obj/item/clothing/head/thanos_head
 	suit = /obj/item/clothing/suit/thanos
 
@@ -167,6 +174,7 @@
 
 /datum/outfit/halloween/viking
 	name = "Costume: Viking"
+	event_selectable = FALSE
 	head = /obj/item/clothing/head/viking_wig
 	suit = /obj/item/clothing/suit/viking
 	shoes = /obj/item/clothing/shoes/viking_shoes

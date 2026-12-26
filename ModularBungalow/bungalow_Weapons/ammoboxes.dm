@@ -197,8 +197,8 @@
 	w_class = WEIGHT_CLASS_NORMAL
 	max_ammo = 60
 
-/obj/item/ammo_box/rifle/a762
-	name = ".762 NATO ammo box"
+/obj/item/ammo_box/rifle/a762/big
+	name = "large .762 NATO ammo box"
 	desc = "A box full of .762 NATO Cartridges ready to be used, hold 180 casing"
 	icon_state = "762rifleboxheavy"
 	w_class = WEIGHT_CLASS_BULKY

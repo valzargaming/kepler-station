@@ -11,9 +11,12 @@
 
 /datum/round_event/halloween_costumes/start()
 	var/list/plasma_costumes = list()
-	var/list/all_costumes = subtypesof(/datum/outfit/halloween)
-	for(var/typepath in all_costumes)
+	var/list/all_costumes = list()
+	for(var/typepath in subtypesof(/datum/outfit/halloween))
 		var/datum/outfit/halloween/B = typepath
+		if(!initial(B.event_selectable))
+			continue
+		all_costumes += B
 		if(initial(B.plasma_compatible))
 			plasma_costumes += B
 	for(var/mob/living/carbon/human/H in GLOB.player_list)

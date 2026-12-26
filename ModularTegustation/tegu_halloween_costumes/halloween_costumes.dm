@@ -2,41 +2,46 @@
 /obj/item/clothing/head/green_head //moved from mask to head slot
 	name = "Green Alien Head"
 	desc = "Now you too can look like a Martian."
-	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
-	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "green_head"
+	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_alienicon.dmi'
+	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_aliens.dmi'
+	icon_state = "ga_head"
+	worn_icon_state = "green_alien"
 	dynamic_hair_suffix = ""
 	flags_inv = HIDEHAIR|HIDEEARS|HIDEFACIALHAIR
 
 /obj/item/clothing/suit/green_alien //modified this, along with any relevant others, to not be hardsuits - would be buggy
 	name = "Green Alien"
 	desc = "Sexy Martian."
-	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
-	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "green_alien"
+	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_alienicon.dmi'
+	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_aliens.dmi'
+	icon_state = "ga_top"
+	worn_icon_state = "green_alien"
 
 //Alien Grey
 /obj/item/clothing/head/grey_head
 	name = "Grey Alien Head"
 	desc = "Now you too can look like a Grey."
-	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
-	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "grey_head"
+	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_alienicon.dmi'
+	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_aliens.dmi'
+	icon_state = "ga_head"
+	worn_icon_state = "grey_alien"
 	dynamic_hair_suffix = ""
 	flags_inv = HIDEHAIR|HIDEEARS|HIDEFACIALHAIR
 
 /obj/item/clothing/suit/grey_alien
 	name = "Grey Alien"
 	desc = "Space Suit for Aliens."
-	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
-	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "grey_alien"
+	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_alienicon.dmi'
+	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_aliens.dmi'
+	icon_state = "ga_top"
+	worn_icon_state = "grey_alien"
 
 //Angel
 /obj/item/clothing/head/hooded/angel_halo
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "angel_halo"
+	icon_state = "halo"
+	worn_icon_state = "halo"
 
 /obj/item/clothing/suit/hooded/angel
 	name = "angel"
@@ -44,22 +49,25 @@
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
 	icon_state = "angel"
+	worn_icon_state = "angel"
 	hoodtype = /obj/item/clothing/head/hooded/angel_halo
 
 //Bob Ross
 /obj/item/clothing/head/hooded/afro
-	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
-	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "afro"
+	icon = 'icons/obj/clothing/hats.dmi'
+	worn_icon = 'icons/mob/clothing/head.dmi'
+	icon_state = "pwig"
+	worn_icon_state = "pwig"
 	dynamic_hair_suffix = ""
 	flags_inv = HIDEHAIR|HIDEEARS
 
 /obj/item/clothing/suit/hooded/bobross
 	name = "Bob ross"
 	desc = "It's a happy little accident."
-	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
-	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "bobross"
+	icon = 'icons/obj/clothing/suits.dmi'
+	worn_icon = 'icons/mob/clothing/suit.dmi'
+	icon_state = "suitjacket_blue"
+	worn_icon_state = "suitjacket_blue"
 	hoodtype = /obj/item/clothing/head/hooded/afro
 
 /obj/item/clothing/shoes/dress_shoes
@@ -73,7 +81,8 @@
 /obj/item/clothing/head/hooded/cat_head
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "cat_head"
+	icon_state = "cat_ears"
+	worn_icon_state = "catears"
 
 /obj/item/clothing/suit/hooded/cat
 	name = "Cat suit"
@@ -81,24 +90,27 @@
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
 	icon_state = "cat"
+	worn_icon_state = "cat"
 	hoodtype = /obj/item/clothing/head/hooded/cat_head
 
 //Censorship
 /obj/item/clothing/head/bald_cap
 	name = "Bald Cap"
 	desc = "It's a bald cap to make you look, well, bald."
-	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
-	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "bald_cap"
+	icon = 'icons/obj/clothing/hats.dmi'
+	worn_icon = 'icons/mob/clothing/head.dmi'
+	icon_state = "cardborg_h"
+	worn_icon_state = "cardborg_h"
 	dynamic_hair_suffix = ""
 	flags_inv = HIDEHAIR|HIDEEARS|HIDEFACIALHAIR
 
 /obj/item/clothing/suit/censorship
 	name = "Censorship"
 	desc = "No one wants to see that."
-	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
-	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "censorship"
+	icon = 'icons/obj/clothing/suits.dmi'
+	worn_icon = 'icons/mob/clothing/suit.dmi'
+	icon_state = "cardborg"
+	worn_icon_state = "cardborg"
 
 //Centaur
 /obj/item/clothing/suit/centaur
@@ -130,6 +142,7 @@
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
 	icon_state = "devil_horns"
+	worn_icon_state = "head_horns"
 	dynamic_hair_suffix = ""
 
 /obj/item/clothing/suit/hooded/devil_costume
@@ -137,48 +150,54 @@
 	desc = "The one the only Devil."
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "devil_costume"
+	icon_state = "devil"
+	worn_icon_state = "devil"
 	hoodtype = /obj/item/clothing/head/hooded/devil_horns
 
 //Hades
 /obj/item/clothing/head/hades
 	name = "Hades"
 	desc = "Ouch, now that's hot!"
-	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
-	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "hades"
+	icon = 'icons/obj/clothing/hats.dmi'
+	worn_icon = 'icons/mob/clothing/head.dmi'
+	icon_state = "roman"
+	worn_icon_state = "roman"
 	dynamic_hair_suffix = ""
 	flags_inv = HIDEHAIR|HIDEEARS|HIDEFACIALHAIR
 
 /obj/item/clothing/suit/toga
 	name = "Hell Toga"
 	desc = "It's what the Lord of the Underworld wears."
-	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
-	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "toga"
+	icon = 'icons/obj/clothing/suits.dmi'
+	worn_icon = 'icons/mob/clothing/suit.dmi'
+	icon_state = "whiterobe"
+	worn_icon_state = "whiterobe"
 
 //Garfield
 /obj/item/clothing/head/garfield_head
 	name = "Garfield Mask"
 	desc = "Mmm Lasagna."
-	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
-	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "garfield_head"
+	icon = 'icons/obj/clothing/hats.dmi'
+	worn_icon = 'icons/mob/clothing/head.dmi'
+	icon_state = "kitty"
+	worn_icon_state = "kitty"
 	dynamic_hair_suffix = ""
 	flags_inv = HIDEHAIR|HIDEEARS|HIDEFACIALHAIR
 
 /obj/item/clothing/suit/garfield
 	name = "Garfield Onsie"
 	desc = "You just want to go back to bed."
-	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
-	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "garfield"
+	icon = 'icons/obj/clothing/suits.dmi'
+	worn_icon = 'icons/mob/clothing/suit.dmi'
+	icon_state = "ian"
+	worn_icon_state = "ian"
 
 //Hotdog
 /obj/item/clothing/head/hooded/hot_head
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
 	icon_state = "hot_head"
+	worn_icon_state = "hotdog_hat"
 	dynamic_hair_suffix = ""
 	flags_inv = HIDEHAIR|HIDEEARS
 
@@ -188,6 +207,7 @@
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
 	icon_state = "hotdog"
+	worn_icon_state = "hotdog"
 	hoodtype = /obj/item/clothing/head/hooded/hot_head
 
 //Joseph Joestar
@@ -234,7 +254,8 @@
 /obj/item/clothing/head/hooded/ketchup_head
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "ketchup_head"
+	icon_state = "ketchup_cap"
+	worn_icon_state = "ketchup_top"
 	dynamic_hair_suffix = ""
 	flags_inv = HIDEHAIR|HIDEEARS
 
@@ -244,13 +265,15 @@
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
 	icon_state = "ketchup"
+	worn_icon_state = "ketchup"
 	hoodtype = /obj/item/clothing/head/hooded/ketchup_head
 
 //Mustard
 /obj/item/clothing/head/hooded/mustard_head
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "mustard_head"
+	icon_state = "mustard_cap"
+	worn_icon_state = "mustard_top"
 	dynamic_hair_suffix = ""
 	flags_inv = HIDEHAIR|HIDEEARS
 
@@ -260,6 +283,7 @@
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
 	icon_state = "mustard"
+	worn_icon_state = "mustard"
 	hoodtype = /obj/item/clothing/head/hooded/mustard_head
 
 //Next Adventure
@@ -312,8 +336,9 @@
 	name = "Ribbon"
 	desc = "A little fairy that can shoot ranged magic bolts. Too bad space is too far away from home, so she can only store items with magic."
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/costumes_icon.dmi'
+	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/costumes_worn.dmi'
 	icon_state = "nextadventure_fairy"
-	inhand_icon_state = "nextadventure_fairy"
+	inhand_icon_state = "backpack"
 	lefthand_file = 'icons/mob/inhands/equipment/backpack_lefthand.dmi'
 	righthand_file = 'icons/mob/inhands/equipment/backpack_righthand.dmi'
 	w_class = WEIGHT_CLASS_BULKY
@@ -323,7 +348,7 @@
 	desc = "A spray can that contain a small amount of Polypyrylium Oligomers, usually used to heal lungs and bruises, but it also double as a nice purple hair dye."
 	icon = 'ModularTegustation/Teguicons/teguitems.dmi'
 	icon_state = "hairdye_purple"
-	inhand_icon_state = "hairdye_purple"
+	inhand_icon_state = "cleaner"
 	volume = 3
 	stream_range = 1
 	amount_per_transfer_from_this = 1
@@ -398,7 +423,8 @@
 	desc = "The top of a pumpkin on the top of your head."
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "pumpkin_top"
+	icon_state = "pumpkintop"
+	worn_icon_state = "pumpkin_top"
 
 /obj/item/clothing/suit/space/hardsuit/toy/pumpkin
 	name = "Pumpkin"
@@ -414,7 +440,8 @@
 	desc = "Hair that looks like a pair of meatballs and spaghetti."
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "moon_wig"
+	icon_state = "meat_wig"
+	worn_icon_state = "meatbuns"
 	dynamic_hair_suffix = ""
 	flags_inv = HIDEHAIR|HIDEEARS
 
@@ -423,7 +450,8 @@
 	desc = "A magical girl leotard."
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "sailor_moon"
+	icon_state = "sailor moon floor"
+	worn_icon_state = "sailor_moon"
 
 /obj/item/clothing/shoes/moon_boots
 	name = "Sailor moon boots"
@@ -437,7 +465,8 @@
 	desc = "In the name I will Punish you!"
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "moon_gloves"
+	icon_state = "long_gloves"
+	worn_icon_state = "white_gloves"
 
 //Sans
 /obj/item/clothing/under/costume/sans
@@ -486,18 +515,20 @@
 /obj/item/clothing/head/snake_head
 	name = "Snake Head"
 	desc = "Hiiissss."
-	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
-	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "snake_head"
+	icon = 'icons/obj/clothing/hats.dmi'
+	worn_icon = 'icons/mob/clothing/head.dmi'
+	icon_state = "lizard"
+	worn_icon_state = "lizard"
 	dynamic_hair_suffix = ""
 	flags_inv = HIDEHAIR|HIDEEARS|HIDEFACIALHAIR
 
 /obj/item/clothing/suit/snake
 	name = "Snake Body"
 	desc = "It's cool and scally."
-	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
-	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "snake"
+	icon = 'icons/obj/clothing/suits.dmi'
+	worn_icon = 'icons/mob/clothing/suit.dmi'
+	icon_state = "dragon"
+	worn_icon_state = "dragon"
 	body_parts_covered = CHEST|GROIN|LEGS|FEET|ARMS|HANDS
 
 //Solid Snake
@@ -603,18 +634,20 @@
 /obj/item/clothing/head/thanos_head
 	name = "Thanos"
 	desc = "Now you too  have a wrinkly chin."
-	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
-	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "thanos_head"
+	icon = 'icons/obj/clothing/hats.dmi'
+	worn_icon = 'icons/mob/clothing/head.dmi'
+	icon_state = "gladiator"
+	worn_icon_state = "gladiator"
 	dynamic_hair_suffix = ""
 	flags_inv = HIDEHAIR|HIDEEARS
 
 /obj/item/clothing/suit/thanos
 	name = "Thanos"
 	desc = "You feel the urge to snap."
-	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
-	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "thanos"
+	icon = 'icons/obj/clothing/suits.dmi'
+	worn_icon = 'icons/mob/clothing/suit.dmi'
+	icon_state = "knight_ancient"
+	worn_icon_state = "knight_ancient"
 
 //Tuxedo Mask
 /obj/item/clothing/head/hat/tuxedo_mask
@@ -622,7 +655,8 @@
 	desc = "A dapper top hat."
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "tuxedo_mask"
+	icon_state = "top_hat"
+	worn_icon_state = "tophat"
 
 /obj/item/clothing/suit/tuxedo
 	name = "Tuxedo"
@@ -630,51 +664,58 @@
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
 	icon_state = "tuxedo"
+	worn_icon_state = "tuxedo_mask"
 
 /obj/item/clothing/shoes/tuxedo_shoes
 	name = "Dress shoes"
 	desc = "Dress shoes for a dapper tux."
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "tuxedo_shoes"
+	icon_state = "dress_shoes"
+	worn_icon_state = "dress_shoes"
 
 /obj/item/clothing/gloves/tuxedo_gloves
 	name = "Tuxedo gloves"
 	desc = "Don't prick your finger on that rose"
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "tuxedo_gloves"
+	icon_state = "white_gloves"
+	worn_icon_state = "white_gloves"
 
 //Viking
 /obj/item/clothing/head/viking_wig
 	name = "Viking wig"
 	desc = "Gives you flowing red hair."
-	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
-	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "viking_wig"
+	icon = 'icons/obj/clothing/hats.dmi'
+	worn_icon = 'icons/mob/clothing/head.dmi'
+	icon_state = "viking"
+	worn_icon_state = "viking"
 	dynamic_hair_suffix = ""
 	flags_inv = HIDEHAIR|HIDEEARS
 
 /obj/item/clothing/suit/viking
 	name = "Viking"
 	desc = "Time to pillage!"
-	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
-	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "viking"
+	icon = 'icons/obj/clothing/suits.dmi'
+	worn_icon = 'icons/mob/clothing/suit.dmi'
+	icon_state = "bonearmor"
+	worn_icon_state = "bonearmor"
 
 /obj/item/clothing/shoes/viking_shoes
 	name = "viking boots"
 	desc = "Perfect for pillaging."
-	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
-	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "viking_shoes"
+	icon = 'icons/obj/clothing/shoes.dmi'
+	worn_icon = 'icons/mob/clothing/feet.dmi'
+	icon_state = "winterboots"
+	worn_icon_state = "winterboots"
 
 /obj/item/clothing/gloves/viking_cuffs
 	name = "Leather Cuffs"
 	desc = "Wrist protection is important"
-	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
-	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "viking_cuffs"
+	icon = 'icons/obj/clothing/gloves.dmi'
+	worn_icon = 'icons/mob/clothing/hands.dmi'
+	icon_state = "bracers"
+	worn_icon_state = "bracers"
 
 //Witch
 /obj/item/clothing/mask/witch_hat
@@ -683,6 +724,7 @@
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
 	icon_state = "witch_hat"
+	worn_icon_state = "green_face"
 	dynamic_hair_suffix = ""
 	flags_inv = HIDEHAIR|HIDEEARS|HIDEFACIALHAIR
 
@@ -691,7 +733,8 @@
 	desc = "You've become the Wicked Witch of the West."
 	icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_icon.dmi'
 	worn_icon = 'ModularTegustation/Teguicons/halloween_costumes/jo_costumes.dmi'
-	icon_state = "witch"
+	icon_state = "witch_dress"
+	worn_icon_state = "witch"
 
 //Zero suit
 /obj/item/clothing/under/costume/zero_suit
