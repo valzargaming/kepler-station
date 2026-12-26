@@ -61,3 +61,14 @@
 	test_canister.air_contents = null
 	test_canister.rad_act(50)
 	test_canister.air_contents = saved_canister_air
+
+	// 5. equipOutfit() skips skillchip implantation for dead brainless corpses without stack_trace
+	var/mob/living/carbon/human/dead_corpse = new(run_loc_floor_bottom_left)
+	var/obj/item/organ/brain/corpse_brain = dead_corpse.getorganslot(ORGAN_SLOT_BRAIN)
+	if(corpse_brain)
+		corpse_brain.Remove(dead_corpse)
+		qdel(corpse_brain)
+	dead_corpse.stat = DEAD
+	TEST_ASSERT(!dead_corpse.getorganslot(ORGAN_SLOT_BRAIN), "Corpse has no brain prior to equipOutfit")
+	TEST_ASSERT(dead_corpse.equipOutfit(/datum/outfit/job/engineer/gloved/rig), "Dead brainless corpse equipOutfit succeeds without skillchip failure")
+	qdel(dead_corpse)
