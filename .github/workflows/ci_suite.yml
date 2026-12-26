@@ -136,19 +136,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          submodules: false
+          submodules: true
       - name: Setup PHP 8.4
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.4'
           extensions: pdo_sqlite, sqlite3
       - name: Lint ReactPHP sidecar CLI entrypoints
-        working-directory: tools/sidecars/reactphp
+        working-directory: core/tools/sidecars/reactphp
         run: |
           for f in bin/*.php; do php -l "$f"; done
       - name: Install Composer dependencies
-        working-directory: tools/sidecars/reactphp
+        working-directory: core/tools/sidecars/reactphp
         run: composer install --no-interaction --prefer-dist --no-progress
       - name: Run ReactPHP sidecar PHPUnit tests
-        working-directory: tools/sidecars/reactphp
+        working-directory: core/tools/sidecars/reactphp
         run: vendor/bin/phpunit --testdox

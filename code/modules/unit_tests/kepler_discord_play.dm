@@ -190,8 +190,6 @@
 	var/old_cfg = KAPI.config_text
 	var/old_agents = KAPI.agents
 	var/old_addrs = KAPI.allowed_addresses
-	var/old_rw = KAPI.kepler_rate_window
-	var/old_rc = KAPI.kepler_rate_count
 	var/test_tok = "123456789012345678901234567890123456"
 	KAPI.configure("agent ut_discord [test_tok] discord_watch,discord_play")
 	var/rate_limited_hit = FALSE
@@ -227,8 +225,6 @@
 	KAPI.config_text = old_cfg
 	KAPI.agents = old_agents
 	KAPI.allowed_addresses = old_addrs
-	KAPI.kepler_rate_window = old_rw
-	KAPI.kepler_rate_count = old_rc
 	TEST_ASSERT(!rate_limited_hit, "Kepler rate override allows >=40 discord_watch requests/sec without rate_limited")
 	var/list/refresh_frame = json_decode(refresh_text)
 	TEST_ASSERT_EQUAL(refresh_frame["reset"], 1, "Fresh watch after refresh emits reset=1")
@@ -383,8 +379,6 @@
 	KAPI.config_text = old_cfg
 	KAPI.agents = old_agents
 	KAPI.allowed_addresses = old_addrs
-	KAPI.kepler_rate_window = old_rw
-	KAPI.kepler_rate_count = old_rc
 
 	// Cleanup
 	var/datum/kepler_discord_watch/W2 = KAPI.watches[did]

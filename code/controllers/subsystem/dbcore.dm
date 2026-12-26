@@ -74,7 +74,7 @@ SUBSYSTEM_DEF(dbcore)
 	if(!CONFIG_GET(flag/sql_enabled))
 		return FALSE
 
-	if(!kepler_rust_g_available())
+	if(!core_rust_g_available())
 		connection = null
 		last_error = "rust_g unavailable"
 		return FALSE
@@ -160,14 +160,14 @@ SUBSYSTEM_DEF(dbcore)
 
 /datum/controller/subsystem/dbcore/proc/Disconnect()
 	failed_connections = 0
-	if (connection && kepler_rust_g_available())
+	if (connection && core_rust_g_available())
 		rustg_sql_disconnect_pool(connection)
 	connection = null
 
 /datum/controller/subsystem/dbcore/proc/IsConnected()
 	if (!CONFIG_GET(flag/sql_enabled))
 		return FALSE
-	if (!connection || !kepler_rust_g_available())
+	if (!connection || !core_rust_g_available())
 		return FALSE
 	return json_decode(rustg_sql_connected(connection))["status"] == "online"
 
@@ -351,7 +351,7 @@ Delayed insert mode was removed in mysql 7 and only works with MyISAM type table
 		slow_query_check()
 
 /datum/db_query/proc/run_query(async)
-	if (!kepler_rust_g_available())
+	if (!core_rust_g_available())
 		last_error = "rust_g unavailable"
 		return FALSE
 

@@ -7,21 +7,12 @@
 #define WRITE_FILE(file, text) DIRECT_OUTPUT(file, text)
 #define READ_FILE(file, text) DIRECT_INPUT(file, text)
 /proc/kepler_rust_g_available()
-	var/static/checked = FALSE
-	var/static/available = FALSE
-	if(!checked)
-		checked = TRUE
-		if(world.system_type == UNIX)
-			var/home = world.GetConfig("env", "HOME")
-			available = fexists("./librust_g.so") || fexists("./rust_g") || (home && (fexists("[home]/.byond/bin/librust_g.so") || fexists("[home]/.byond/bin/rust_g")))
-		else
-			available = fexists("./rust_g.dll") || fexists("rust_g.dll")
-	return available
+	return core_rust_g_available()
 
 /proc/kepler_write_log(log, text, format = "true")
 	if(!log)
 		return
-	if(kepler_rust_g_available())
+	if(core_rust_g_available())
 		rustg_log_write(log, text, format)
 	else
 		text2file("[text]\n", log)
@@ -294,7 +285,7 @@ GLOBAL_LIST_INIT(testing_global_profiler, list("_PROFILE_NAME" = "Global"))
 
 /* Close open log handles. This should be called as late as possible, and no logging should hapen after. */
 /proc/shutdown_logging()
-	if(kepler_rust_g_available())
+	if(core_rust_g_available())
 		rustg_log_close_all()
 
 
