@@ -24,11 +24,22 @@
 	src.output_file = output_file
 
 /datum/http_request/proc/execute_blocking()
+	if (!kepler_rust_g_available())
+		in_progress = FALSE
+		id = null
+		_raw_response = "rust_g unavailable"
+		return
 	_raw_response = rustg_http_request_blocking(method, url, body, headers, build_options())
 
 /datum/http_request/proc/begin_async()
 	if (in_progress)
 		CRASH("Attempted to re-use a request object.")
+
+	if (!kepler_rust_g_available())
+		in_progress = FALSE
+		id = null
+		_raw_response = "rust_g unavailable"
+		return
 
 	id = rustg_http_request_async(method, url, body, headers, build_options())
 
@@ -48,6 +59,11 @@
 		return TRUE
 
 	if (!in_progress)
+		return TRUE
+
+	if (!kepler_rust_g_available())
+		in_progress = FALSE
+		_raw_response = "rust_g unavailable"
 		return TRUE
 
 	var/r = rustg_http_check_request(id)
