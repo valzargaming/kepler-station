@@ -160,11 +160,11 @@
 	TD.forceMove(get_turf(H))
 	var/initial_o2 = TD.oxygentanks
 	TD.ui_interact(H)
-	TEST_ASSERT(W.open_uis && W.open_uis.len >= 1, "Virtual TGUI window opened for tank dispenser")
-	var/wid = W.open_uis[1]
-	var/datum/tgui/td_ui = W.open_uis[wid]
+	TEST_ASSERT(W.modern_uis && W.modern_uis.len >= 1, "Virtual TGUI window opened for tank dispenser")
+	var/wid = W.modern_uis[1]
+	var/datum/tgui/td_ui = W.modern_uis[wid]
 	td_ui.process(1)
-	TEST_ASSERT(wid in W.open_uis, "Clientless TGUI must survive SStgui process() without closing")
+	TEST_ASSERT(wid in W.modern_uis, "Clientless TGUI must survive SStgui process() without closing")
 	W.frame_seq++
 	var/list/f2 = json_decode(KAPI.build_watch_frame(W))
 	TEST_ASSERT(islist(f2["play"]["pages"]) && f2["play"]["pages"][wid], "Virtual TGUI HTML included in play.pages")

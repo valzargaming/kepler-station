@@ -181,7 +181,7 @@
 	.["map_gamemode"] = GLOB.master_mode
 	.["game_id"] = GLOB.round_id
 	.["round_duration_in_ticks"] = SSticker ? max(0, world.time - SSticker.round_start_time) : 0
-	.["launcher_presence"] = 0
+	.["launcher_presence"] = 1
 	if(SSsociostatic)
 		.["sociostatic_stability"] = SSsociostatic.stability
 		.["sociostatic_band"] = SSsociostatic.get_band_name()
