@@ -41,6 +41,7 @@
 				owner.do_observe(owner.orbit_target)
 			else
 				owner.reset_perspective(null)
+			. = TRUE
 
 /datum/orbit_menu/ui_data(mob/user)
 	var/list/data = list()

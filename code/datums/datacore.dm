@@ -207,9 +207,9 @@
 
 	if(SSmaptype.maptype == "kepler-ice")
 		manifest_out = list(
-			"Solgov",
-			"NT Marines",
-			"Operations"
+			"Solgov Personnel",
+			"NT Remnants",
+			"Syndicate Outpost"
 		)
 
 	var/list/departments

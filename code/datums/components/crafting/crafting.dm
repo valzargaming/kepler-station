@@ -406,6 +406,8 @@
 		if("make")
 			var/mob/user = usr
 			var/datum/crafting_recipe/TR = locate(params["recipe"]) in GLOB.crafting_recipes
+			if(!TR)
+				return
 			busy = TRUE
 			ui_interact(user)
 			var/atom/movable/result = construct_item(user, TR)
@@ -418,6 +420,7 @@
 			else
 				to_chat(user, "<span class='warning'>Construction failed[result]</span>")
 			busy = FALSE
+			. = TRUE
 		if("toggle_recipes")
 			display_craftable_only = !display_craftable_only
 			. = TRUE
