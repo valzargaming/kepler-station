@@ -102,9 +102,13 @@ SUBSYSTEM_DEF(mapping)
 
 	// Load the virtual reality hub
 	if(CONFIG_GET(flag/virtual_reality))
-		to_chat(world, "<span class='boldannounce'>Loading virtual reality...</span>")
-		load_new_z_level("_maps/RandomZLevels/VR/vrhub.dmm", "Virtual Reality Hub")
-		to_chat(world, "<span class='boldannounce'>Virtual reality loaded.</span>")
+		var/vr_map = "_maps/RandomZLevels/VR/vrhub.dmm"
+		if(fexists(vr_map))
+			to_chat(world, "<span class='boldannounce'>Loading virtual reality...</span>")
+			load_new_z_level(vr_map, "Virtual Reality Hub")
+			to_chat(world, "<span class='boldannounce'>Virtual reality loaded.</span>")
+		else
+			log_world("WARNING: Virtual reality map '[vr_map]' not found; skipping virtual reality hub load.")
 
 	// Generate mining ruins
 	loading_ruins = TRUE
@@ -342,7 +346,11 @@ Used by the AI doomsday and the self-destruct nuke.
 		LoadGroup(FailedZs, "Mission", "map_files/Mining", "mission_phobos.dmm", default_traits = ZTRAITS_MISSION)
 
 	else if(config.minetype == "icemission")
-		LoadGroup(FailedZs, "Mission", "map_files/Mining", "mission_ice.dmm", default_traits = ZTRAITS_ICEMISSION)
+		var/ice_mission_map = "_maps/map_files/Mining/mission_ice.dmm"
+		if(fexists(ice_mission_map))
+			LoadGroup(FailedZs, "Mission", "map_files/Mining", "mission_ice.dmm", default_traits = ZTRAITS_ICEMISSION)
+		else
+			INIT_ANNOUNCE("WARNING: Mission map '[ice_mission_map]' not found; skipping icemission load.")
 		//Bungalow Edit End
 
 	else if (!isnull(config.minetype) && config.minetype != "none")

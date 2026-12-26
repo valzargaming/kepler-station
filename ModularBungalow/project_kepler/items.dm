@@ -7,6 +7,7 @@
 	desc = "extracted from someone spine, what the hell are you doing. Induce temporary pacifism effect on the user, also extremely high in sugar content. ONLY ONE USE EVERY 3 MINUTES, DO NOT INJECT WITH EPINEPHRINE OR ATROPINE OR YOU WILL DIE"
 	icon_state = "gatorade"
 	inhand_icon_state = "atropen"
+	volume = 500
 	list_reagents = list(/datum/reagent/medicine/oxandrolone = 10, /datum/reagent/medicine/c2/libital = 10, /datum/reagent/medicine/ephedrine = 10 , /datum/reagent/medicine/c2/aiuri = 10, /datum/reagent/medicine/coagulant = 10, /datum/reagent/iron = 10, /datum/reagent/medicine/salglu_solution = 10, /datum/reagent/medicine/salbutamol = 10, /datum/reagent/medicine/sal_acid = 10 ,/datum/reagent/medicine/omnizine = 10 ,/datum/reagent/medicine/leporazine = 10, /datum/reagent/medicine/stimulants = 10, /datum/reagent/consumable/coffee = 20, /datum/reagent/medicine/adminordrazine/quantum_heal = 10, /datum/reagent/medicine/synaptizine = 10, /datum/reagent/medicine/regen_jelly = 20, /datum/reagent/medicine/spaceacillin = 10, /datum/reagent/medicine/omnizine/protozine = 10, /datum/reagent/medicine/neurine = 10, /datum/reagent/medicine/mannitol = 10, /datum/reagent/medicine/syndicate_nanites = 10, /datum/reagent/medicine/coagulant/banana_peel = 10, /datum/reagent/consumable/honey = 3, /datum/reagent/medicine/muscle_stimulant = 10, /datum/reagent/medicine/inacusiate = 10, /datum/reagent/medicine/rezadone = 10, /datum/reagent/consumable/nutriment/vitamin = 3, /datum/reagent/consumable/cream = 3, /datum/reagent/consumable/nutriment/protein = 3, /datum/reagent/toxin/formaldehyde = 2, /datum/reagent/medicine/c2/hercuri = 20, /datum/reagent/drug/nicotine = 3, /datum/reagent/medicine/potass_iodide = 10, /datum/reagent/medicine/oculine = 10, /datum/reagent/medicine/earthsblood = 3, /datum/reagent/medicine/changelingadrenaline = 3, /datum/reagent/medicine/changelinghaste = 3, /datum/reagent/medicine/granibitaluri = 5, /datum/reagent/medicine/coagulant/seraka_extract = 9, /datum/reagent/medicine/modafinil = 10, /datum/reagent/medicine/diphenhydramine= 5, /datum/reagent/medicine/omnizine/godblood = 5)
 	amount_per_transfer_from_this = 500
 //RAIDEN WHAT ARE YOU DOING
@@ -35,11 +36,13 @@
 	name = "improved combat nanites injector"
 	desc = "INJECT IF OVERDOSED ON GATORADE. Prefilled with experimental nanites for combat use: tihs one will also revert diabetes"
 	icon_state = "nano_alt"
+	volume = 3600
 	list_reagents = list(/datum/reagent/medicine/omnizine = 200, /datum/reagent/medicine/adminordrazine/quantum_heal = 400, /datum/reagent/medicine/synaptizine = 200, /datum/reagent/medicine/regen_jelly = 200, /datum/reagent/medicine/spaceacillin = 200, /datum/reagent/medicine/omnizine/protozine = 400,  /datum/reagent/medicine/syndicate_nanites = 400, /datum/reagent/medicine/coagulant/banana_peel = 200, /datum/reagent/medicine/insulin = 1000, /datum/reagent/medicine/metafactor = 400)
 	amount_per_transfer_from_this = 200
 /obj/item/reagent_containers/pill/revival
 	name = "Revival Mixture Pills"
 	icon_state = "pill5"
+	volume = 120
 	list_reagents = list(/datum/reagent/medicine/synaphydramine = 50,/datum/reagent/medicine/verafore = 1, /datum/reagent/medicine/stimulants = 10, /datum/reagent/medicine/regen_jelly = 50)
 
 /obj/item/storage/firstaid/tactical/solgov/ComponentInitialize()
@@ -132,7 +135,7 @@
 	new /obj/item/crowbar/red(src)
 	new /obj/item/weldingtool/mini(src)
 	new /obj/item/clothing/glasses/welding(src)
-	new /obj/item/reagent_containers/hypospray/medipen/survival
+	new /obj/item/reagent_containers/hypospray/medipen/survival(src)
 	new /obj/item/radio/off/security(src)
 	new /obj/item/flashlight/seclite(src)
 	new /obj/item/reagent_containers/hypospray/medipen/stimpack(src)

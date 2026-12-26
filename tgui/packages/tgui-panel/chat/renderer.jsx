@@ -59,10 +59,26 @@ const findNearestScrollableParent = (startingNode) => {
   return window;
 };
 
+const applyHighlightColor = (node, color) => {
+  if (!color || typeof color !== 'string') {
+    return;
+  }
+  const trimmed = color.trim();
+  if (
+    !trimmed ||
+    (typeof CSS !== 'undefined' &&
+      typeof CSS.supports === 'function' &&
+      !CSS.supports('color', trimmed))
+  ) {
+    return;
+  }
+  node.style.setProperty('--highlight-color', trimmed);
+};
+
 const createHighlightNode = (text, color) => {
   const node = document.createElement('span');
   node.className = 'Chat__highlight';
-  node.setAttribute('style', 'background-color:' + color);
+  applyHighlightColor(node, color);
   node.textContent = text;
   return node;
 };
@@ -435,7 +451,8 @@ class ChatRenderer {
               (text) => createHighlightNode(text, parser.highlightColor),
             );
             if (highlighted && parser.highlightWholeMessage) {
-              node.className += ' ChatMessage--highlighted';
+              node.classList.add('ChatMessage--highlighted');
+              applyHighlightColor(node, parser.highlightColor);
             }
           });
         }

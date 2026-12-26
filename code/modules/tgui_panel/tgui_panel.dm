@@ -87,7 +87,8 @@
 		))
 		return TRUE
 	if(type == "audio/setAdminMusicVolume")
-		client.admin_music_volume = payload["volume"]
+		if(islist(payload) && isnum(payload["volume"]))
+			client.admin_music_volume = clamp(payload["volume"], 0, 1)
 		return TRUE
 	if(type == "telemetry")
 		analyze_telemetry(payload)

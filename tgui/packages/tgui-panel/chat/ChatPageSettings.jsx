@@ -34,7 +34,7 @@ export const ChatPageSettings = (props) => {
           <Stack.Item>
             <Button
               color="blue"
-              icon="angles-left"
+              icon="angle-double-left"
               tooltip="Reorder tab to the left"
               onClick={() =>
                 dispatch(
@@ -64,7 +64,7 @@ export const ChatPageSettings = (props) => {
           <Stack.Item ml={0.5}>
             <Button
               color="blue"
-              icon="angles-right"
+              icon="angle-double-right"
               tooltip="Reorder tab to the right"
               onClick={() =>
                 dispatch(

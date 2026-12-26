@@ -111,21 +111,16 @@
 	playsound(src, 'sound/effects/empulse.ogg', 50, TRUE)
 
 /obj/structure/bed/holobed/attackby(obj/item/W, mob/user, params)
-	if(W.tool_behaviour == TOOL_WRENCH && !(flags_1&NODECONSTRUCT_1))
-		to_chat("<span class='notice'>You can't dismantle this! It's made of hard light!</span>")
-		return
-	else
-		return ..()
-
-/obj/structure/bed/holobed/deconstruct(disassembled = TRUE)
-	qdel(src)
-
-/obj/structure/bed/holobed/attackby(obj/item/W, mob/user, params)
 	if(istype(W, /obj/item/holobed_projector))
 		handle_unbuckling(user)
 		return 1
-	else
-		return ..()
+	if(W.tool_behaviour == TOOL_WRENCH && !(flags_1&NODECONSTRUCT_1))
+		to_chat(user, "<span class='notice'>You can't dismantle this! It's made of hard light!</span>")
+		return
+	return ..()
+
+/obj/structure/bed/holobed/deconstruct(disassembled = TRUE)
+	qdel(src)
 
 /obj/structure/bed/holobed/proc/handle_unbuckling(mob/user)
 	if(has_buckled_mobs())

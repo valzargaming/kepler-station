@@ -59,10 +59,6 @@
 	head = /obj/item/clothing/head/nextadventure_ears
 	r_hand = /obj/item/reagent_containers/spray/hairdye_purple
 
-/datum/outfit/halloween/cyberdemon
-	name = "Costume: Cyberdemon Armor"
-	suit = /obj/item/clothing/suit/space/hardsuit/toy/cyberdemon
-
 /datum/outfit/halloween/zombie_rider
 	name = "Costume: Zombie Rider"
 	suit = /obj/item/clothing/suit/zombie_rider

@@ -16,7 +16,7 @@ DATU: Datums for map templates
 	placement_weight = 1
 	cost = 1
 	allow_duplicates = FALSE
-	prefix = "ModularBungalow/ruins"
+	prefix = "ModularBungalow/ruins/"
 	suffix = "interdyne.dmm"
 
 /datum/map_template/ruin/icemoon/underground/syndicate_outpost //tegu edit, nuke ruin
@@ -218,6 +218,7 @@ There is no point for a testament, but maybe a confession is appropriate. I've n
 //DATUM
 /datum/map_template/ruin/space/tegu_asteroid
 	id = "bluespaceasteroid"
+	prefix = "ModularTegustation/tegu_ruins/"
 	suffix = "tegu_asteroid.dmm"
 	name = "Blue space asteroid"
 	description = "Giant rock with candy inside!"
@@ -254,7 +255,7 @@ There is no point for a testament, but maybe a confession is appropriate. I've n
 	name = "Bio Sphere"
 	description = "Nanotrasen holding facility, rumored to be the MOST humane in the entire galaxy! Is it though?"
 
-/datum/map_template/ruin/space/oldshuttle
+/datum/map_template/ruin/space/oldcodeops
 	id = "oldcode-nukeops"
 	suffix = "oldcodeops.dmm"
 	name = "Strange Infiltrator"
@@ -262,6 +263,7 @@ There is no point for a testament, but maybe a confession is appropriate. I've n
 
 /datum/map_template/ruin/space/teg
 	id = "teg-ruin"
+	prefix = "ModularTegustation/tegu_ruins/"
 	suffix = "tegruin.dmm"
 	name = "TEG Ruin"
 	description = "An old outpost featuring a broken TEG and a derelict robotics lab."

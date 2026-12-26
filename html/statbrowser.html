@@ -5,11 +5,10 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
 <meta http-equiv="Cache-Control" content="max-age=15; must-revalidate" />
-<link id="goonStyle" rel="stylesheet" type="text/css" href="browserOutput_white.css" media="all" />
 <style>
 	body {
 		font-family: Verdana, Geneva, Tahoma, sans-serif;
-		font-size: 12px !important;
+		font-size: 12px;
 		margin: 0 !important;
 		padding: 0 !important;
 	}
@@ -17,6 +16,11 @@
 	body.dark {
 		background-color: #131313;
 		color: #abc6ec;
+	}
+
+	body.dwarf {
+		background-color: #392414;
+		color: #bc8435;
 	}
 
 	#menu {
@@ -27,6 +31,10 @@
 
 	.dark #menu {
 		background-color: #202020;
+	}
+
+	.dwarf #menu {
+		background-color: #2a1a0f;
 	}
 
 	#statcontent {
@@ -42,7 +50,11 @@
 		color: #abc6ec;
 	}
 
-	a:hover, .dark a:hover {
+	.dwarf a {
+		color: #bc8435;
+	}
+
+	a:hover, .dark a:hover, .dwarf a:hover {
 		text-decoration: underline;
 	}
 
@@ -79,6 +91,15 @@
 		padding: 0 4px;
 	}
 
+	.button-container.tabs-classic {
+		flex-wrap: wrap;
+	}
+
+	.button-container.tabs-scrollable {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+	}
+
 	.button {
 		background-color: #dfdfdf;
 		border-color: #cecece;
@@ -102,12 +123,22 @@
 		color: rgba(255, 255, 255, 0.7);
 	}
 
+	.dwarf button {
+		background-color: #5b3920;
+		border-color: #432918;
+		color: #bc8435;
+	}
+
 	.button:hover {
 		background-color: #ececec;
 	}
 
 	.dark button:hover {
 		background-color:  #4d4d4d;
+	}
+
+	.dwarf button:hover {
+		background-color: #6b4426;
 	}
 
 	.button:active, .button.active {
@@ -126,6 +157,15 @@
 		border-left: 1px solid #343434;
 		border-right: 1px solid #343434;
 		border-bottom: 1px solid #131313;
+	}
+
+	.dwarf .button:active, .dwarf .button.active {
+		background-color: #392414;
+		color: #e5b769;
+		border-top: 1px solid #432918;
+		border-left: 1px solid #432918;
+		border-right: 1px solid #432918;
+		border-bottom: 1px solid #392414;
 	}
 
 	.grid-container {
@@ -164,6 +204,10 @@
 
 	.dark .link {
 		color: #abc6ec;
+	}
+
+	.dwarf .link {
+		color: #bc8435;
 	}
 
 	.link:hover {
@@ -249,35 +293,44 @@ if (!String.prototype.trim) {
 
 // Browser passthrough code ---------------------------------------------------
 if (window.location) {
-	var anti_spam = []; // wow I wish I could use e.repeat but IE is dumb and doesn't have it.
+	var anti_spam = {};
+	window[addEventListenerKey]("blur", function() {
+		anti_spam = {};
+	});
 	document[addEventListenerKey]("keydown", function(e) {
+		e = e || window.event;
+		if(!e || e.repeat)
+			return;
 		if(e.target && (e.target.localName == "input" || e.target.localName == "textarea"))
 			return;
 		if(e.defaultPrevented)
 			return; // do e.preventDefault() to prevent this behavior.
-		if(e.which) {
-			if(!anti_spam[e.which]) {
-				anti_spam[e.which] = true;
-				var key = String.fromCharCode(e.which);
-				var x = event.x || event.clientX;
-				var y = event.y || event.clientY;
-				if(x || y ) // if either of these exist this is happening after a click
+		var keyCode = e.which || e.keyCode;
+		if(keyCode && e.key) {
+			if(!anti_spam[keyCode]) {
+				anti_spam[keyCode] = true;
+				var x = e.x || e.clientX;
+				var y = e.y || e.clientY;
+				if(x || y) // if either of these exist this is happening after a click
 					return;
 				window.location.href = "byond://winset?command=keyDown " + e.key;
 			}
 		}
 	});
 	document[addEventListenerKey]("keyup", function(e) {
+		e = e || window.event;
+		if(!e)
+			return;
 		if(e.target && (e.target.localName == "input" || e.target.localName == "textarea"))
 			return;
 		if(e.defaultPrevented)
 			return;
-		if(e.which) {
-			anti_spam[e.which] = false;
-			var key = String.fromCharCode(e.which);
-			var x = event.x || event.clientX;
-			var y = event.y || event.clientY;
-			if( x || y ) // if either of these exist this is happening after a click
+		var keyCode = e.which || e.keyCode;
+		if(keyCode && e.key) {
+			anti_spam[keyCode] = false;
+			var x = e.x || e.clientX;
+			var y = e.y || e.clientY;
+			if(x || y) // if either of these exist this is happening after a click
 				return;
 
 			window.location.href = "byond://winset?command=keyUp " + e.key;
@@ -387,7 +440,7 @@ function removePermanentTab(name) {
 }
 
 function checkStatusTab() {
-	for(var i=0; i < menu.children.length; i++)
+	for(var i = menu.children.length - 1; i >= 0; i--)
 		if(!verb_tabs.includes(menu.children[i].id) && !permanent_tabs.includes(menu.children[i].id))
 			menu.removeChild(menu.children[i]);
 }
@@ -790,8 +843,8 @@ function remove_tickets() {
 }
 
 function remove_interviews() {
-	if(tickets) {
-		tickets = [];
+	if(interviewManager) {
+		interviewManager = {status: "", interviews: []};
 		removePermanentTab("Interviews");
 		if(current_tab == "Interviews")
 			tab_change("Status");
@@ -827,17 +880,18 @@ function update_listedturf(TC) {
 }
 function iconError() {
 	var that = this;
+	if(!that || !that.getAttribute)
+		return;
 	setTimeout(function() {
-		var current_attempts = that.id; // a bit of a hack, change this if we need to call on img id's later
-		if(!current_attempts)
-			that.id = 1;
-		if (current_attempts > imageRetryLimit)
+		var current_attempts = parseInt(that.getAttribute("data-reload-n"), 10) || 0;
+		if(current_attempts >= imageRetryLimit)
 			return;
-		var src = that.src;
-		that.src = null;
-		that.src = src + '#' + current_attempts;
-		that.id++;
-		draw_listedturf();
+		var src = that.getAttribute("src") || that.src;
+		if(!src)
+			return;
+		var baseSrc = src.split("#")[0];
+		that.setAttribute("data-reload-n", String(current_attempts + 1));
+		that.src = baseSrc + "#" + (current_attempts + 1);
 	}, imageRetryDelay);
 }
 function draw_listedturf() {
@@ -850,16 +904,13 @@ function draw_listedturf() {
 			img.src = part[2];
 			img.id = part[1];
 			storedimages[part[1]] = part[2];
-			img.onerror = function() {
-				iconError();
-			};
+			img.onerror = iconError;
 			table.appendChild(img);
 		} else {
 			var img = document.createElement("img");
-			img.onerror = function() {
-				iconError();
-			};
-			img.src = storedimages[part[1]];
+			img.onerror = iconError;
+			if(storedimages[part[1]])
+				img.src = storedimages[part[1]];
 			img.id = part[1];
 			table.appendChild(img);
 		}
@@ -966,16 +1017,19 @@ function draw_interviews() {
 	// List interview stats
 	var statsDiv = document.createElement("table");
 	statsDiv.className="interview_panel_stats";
-	for (var key in interviewManager.status) {
-		var d = document.createElement("div");
-		var tr = document.createElement("tr");
-		var stat_name = document.createElement("td");
-		var stat_text = document.createElement("td");
-		stat_name[textContentKey] = key;
-		stat_text[textContentKey] = interviewManager.status[key];
-		tr.appendChild(stat_name);
-		tr.appendChild(stat_text);
-		statsDiv.appendChild(tr);
+	if(interviewManager && interviewManager.status) {
+		for (var key in interviewManager.status) {
+			if (!interviewManager.status.hasOwnProperty(key))
+				continue;
+			var tr = document.createElement("tr");
+			var stat_name = document.createElement("td");
+			var stat_text = document.createElement("td");
+			stat_name[textContentKey] = key;
+			stat_text[textContentKey] = interviewManager.status[key];
+			tr.appendChild(stat_name);
+			tr.appendChild(stat_text);
+			statsDiv.appendChild(tr);
+		}
 	}
 	body.appendChild(statsDiv);
 	document.getElementById("statcontent").appendChild(body);
@@ -983,7 +1037,7 @@ function draw_interviews() {
 	// List interviews if any are open
 	var table = document.createElement("table");
 	table.className = "interview_panel_table";
-	if(!interviewManager)
+	if(!interviewManager || !interviewManager.interviews)
 		return;
 	for(var i = 0; i < interviewManager.interviews.length; i++) {
 		var part = interviewManager.interviews[i];
@@ -1071,26 +1125,34 @@ function draw_verbs(cat){
 function set_theme(which) {
 	if (which == "light") {
 		document.body.className = "";
-		set_style_sheet("browserOutput_white");
 	} else if (which == "dark") {
 		document.body.className = "dark";
-		set_style_sheet("browserOutput");
+	} else if (which == "dwarf") {
+		document.body.className = "dwarf";
 	}
 }
 
-function set_style_sheet(sheet) {
-	if(document.getElementById("goonStyle")) {
-		var currentSheet = document.getElementById("goonStyle");
-		currentSheet.parentElement.removeChild(currentSheet);
+function set_font_size(size) {
+	if (size) {
+		document.body.style.fontSize = size;
 	}
-	var head  = document.getElementsByTagName('head')[0];
-	var sheetElement = document.createElement("link");
-	sheetElement.id = "goonStyle";
-	sheetElement.rel = "stylesheet";
-	sheetElement.type = "text/css";
-	sheetElement.href = sheet + ".css";
-	sheetElement.media = 'all';
-	head.appendChild(sheetElement);
+}
+
+function set_tabs_style(style) {
+	if (!menu)
+		return;
+	if (style == "classic") {
+		menu.className = "button-container tabs-classic";
+	} else if (style == "scrollable") {
+		menu.className = "button-container tabs-scrollable";
+	} else {
+		menu.className = "button-container";
+	}
+	under_menu.style.height = menu.clientHeight + 'px';
+}
+
+function set_style_sheet(sheet) {
+	// Legacy goonchat stylesheet hook; statbrowser themes are handled inline.
 }
 
 document[addEventListenerKey]("click", function(e) {
