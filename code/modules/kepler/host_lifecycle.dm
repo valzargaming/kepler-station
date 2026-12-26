@@ -30,3 +30,20 @@
 
 /datum/host_countdown/kepler/say_cancelled(kind)
 	to_chat(world, "<span class='announce'>The planned server [noun(kind)] was called off.</span>")
+
+/datum/launcher_presence/kepler
+
+/datum/launcher_presence/kepler/display_region()
+	var/datum/region_directory/RD = region_directory()
+	if(RD?.enabled && istext(RD.name) && length(RD.name))
+		return RD.name
+	return "Airstrip 13"
+
+/datum/launcher_presence/kepler/display_map()
+	return SSmapping?.config?.map_name || ..()
+
+/datum/launcher_presence/kepler/peer_where(poll_id)
+	var/datum/region_directory/RD = region_directory()
+	if(!RD?.enabled)
+		return null
+	return resolve_peer_where(poll_id, RD.region, RD.peers)

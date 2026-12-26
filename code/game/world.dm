@@ -32,7 +32,9 @@ GLOBAL_VAR(restart_counter)
 	core_hook_type = /datum/core_hooks/kepler
 	host_lifecycle_type = /datum/host_lifecycle/kepler
 	host_countdown_type = /datum/host_countdown/kepler
+	launcher_presence_type = /datum/launcher_presence/kepler
 	agent_api_type = /datum/agent_api/kepler
+	discord_activity_type = /datum/discord_activity/kepler
 	enable_debugger()
 
 	log_world("World loaded at [time_stamp()]!")

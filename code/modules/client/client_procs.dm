@@ -212,6 +212,10 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 	GLOB.clients += src
 	GLOB.directory[ckey] = src
 
+	var/pkey = presence_key_from_topic(tdata)
+	if(pkey)
+		launcher_presence().attach(src, pkey)
+
 	// Instantiate tgui panel
 	tgui_panel = new(src)
 
@@ -459,6 +463,7 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 	return ..()
 
 /client/Destroy()
+	launcher_presence().detach(src)
 	if(mob)
 		var/stealth_admin = mob.client?.holder?.fakekey
 		var/announce_join = mob.client?.prefs?.broadcast_login_logout

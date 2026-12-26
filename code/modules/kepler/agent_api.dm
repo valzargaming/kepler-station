@@ -8,8 +8,19 @@
 /datum/agent_api/kepler
 	var/config_path = "config/agent-control.txt"
 	var/tmp/list/watches = null
-	var/tmp/watch_seq = 0
 	var/tmp/list/discord_profiles = null
+
+/datum/agent_api/kepler/New()
+	..()
+	if(discord_activity_instance && istype(discord_activity_instance, /datum/discord_activity/kepler))
+		var/datum/discord_activity/kepler/DA = discord_activity_instance
+		LAZYINITLIST(DA.watches)
+		LAZYINITLIST(DA.discord_profiles)
+		watches = DA.watches
+		discord_profiles = DA.discord_profiles
+	else
+		LAZYINITLIST(watches)
+		LAZYINITLIST(discord_profiles)
 
 /datum/agent_api/kepler/rate_limit_for(datum/agent_identity/A)
 	return (A && A.has_scope("discord_play")) ? KEPLER_AGENT_RATE_PLAY : KEPLER_AGENT_RATE_DEFAULT
