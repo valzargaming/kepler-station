@@ -97,8 +97,12 @@ GLOBAL_LIST_EMPTY(exodrone_launchers)
 
 /// Starts travel for site, does not validate if it's possible
 /obj/item/exodrone/proc/launch_for(datum/exploration_site/target_site)
+	if(!location && !target_site)
+		return
 	if(!location) //We're launching from station, fuel up
 		var/obj/machinery/exodrone_launcher/pad = locate() in loc
+		if(!pad)
+			return
 		pad.fuel_up(src)
 		pad.launch_effect()
 		last_pad = WEAKREF(pad)
@@ -168,7 +172,7 @@ GLOBAL_LIST_EMPTY(exodrone_launchers)
 
 /// Tries to add loot to drone cargo while respecting space left
 /obj/item/exodrone/proc/try_transfer(obj/loot, delete_on_failure=TRUE)
-	if(space_left() > 1)
+	if(space_left() > 0)
 		loot.forceMove(src)
 		drone_log("Acquired [loot.name].")
 	else
@@ -210,6 +214,8 @@ GLOBAL_LIST_EMPTY(exodrone_launchers)
 
 /obj/item/exodrone/proc/get_adventure_data()
 	var/list/data = current_adventure?.ui_data()
+	if(!data)
+		return
 	data["description"] = updateKeywords(data["description"])
 	var/list/choices = data["choices"]
 	for(var/list/choice in choices)

@@ -121,11 +121,16 @@
 				relay_code = new_code
 			. = TRUE
 		if("update_name")
-			current_program_name = params["name"]
+			if(locked)
+				return FALSE
+			var/new_name = params["name"]
+			if(!istext(new_name))
+				return FALSE
+			current_program_name = copytext_char(trim(sanitize(new_name)), 1, 15)
 			. = TRUE
 		if("save")
 			if(locked)
-				return
+				return FALSE
 			var/new_save = list()
 			new_save["id"] = last_id + 1
 			last_id++
@@ -137,6 +142,8 @@
 			saved_settings += list(new_save)
 			. = TRUE
 		if("load")
+			if(locked)
+				return FALSE
 			var/code_id = params["save_id"]
 			var/list/setting
 			for(var/list/X in saved_settings)
@@ -150,7 +157,7 @@
 			. = TRUE
 		if("remove_save")
 			if(locked)
-				return
+				return FALSE
 			var/code_id = params["save_id"]
 			for(var/list/setting in saved_settings)
 				if(setting["id"] == text2num(code_id))
@@ -159,8 +166,11 @@
 			. = TRUE
 		if("select_mode")
 			if(locked)
-				return
-			mode = params["mode"]
+				return FALSE
+			var/new_mode = params["mode"]
+			if(!(new_mode in list(REMOTE_MODE_OFF, REMOTE_MODE_SELF, REMOTE_MODE_TARGET, REMOTE_MODE_AOE, REMOTE_MODE_RELAY)))
+				return FALSE
+			mode = new_mode
 			. = TRUE
 		if("lock")
 			if(!(obj_flags & EMAGGED))

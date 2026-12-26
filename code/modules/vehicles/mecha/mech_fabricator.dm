@@ -181,7 +181,7 @@
 				if(mech_types & EXOSUIT_MODULE_DURAND)
 					category_override += "Durand"
 				if(mech_types & EXOSUIT_MODULE_SAVANNAH)
-					category_override += "Savannah"
+					category_override += "Savannah-Ivanov"
 				if(mech_types & EXOSUIT_MODULE_HONK)
 					category_override += "H.O.N.K"
 				if(mech_types & EXOSUIT_MODULE_PHAZON)
@@ -490,8 +490,8 @@
 			// This is for us.
 			var/list/part = output_part_info(D, TRUE)
 
-			if(part["category_override"])
-				for(var/cat in part["category_override"])
+			if(part["categoryOverride"])
+				for(var/cat in part["categoryOverride"])
 					buildable_parts[cat] += list(part)
 					if(!(cat in part_sets))
 						final_sets += cat
@@ -554,7 +554,8 @@
 		if("add_queue_set")
 			// Add all parts of a set to queue
 			var/part_list = params["part_list"]
-			add_part_set_to_queue(part_list)
+			if(islist(part_list))
+				add_part_set_to_queue(part_list)
 			return
 		if("add_queue_part")
 			// Add a specific part to queue
@@ -590,13 +591,15 @@
 		if("build_part")
 			// Build a single part
 			if(being_built || process_queue)
-				return
+				return FALSE
 
 			var/id = params["id"]
+			if(!(id in stored_research.researched_designs))
+				return FALSE
 			var/datum/design/D = SSresearch.techweb_design_by_id(id)
 
-			if(!(D.build_type & MECHFAB) || !(D.id == id))
-				return
+			if(!D || !(D.build_type & MECHFAB) || !(D.id == id))
+				return FALSE
 
 			if(build_part(D))
 				on_start_printing()
@@ -616,6 +619,8 @@
 			var/mat_ref = params["ref"]
 			var/amount = text2num(params["amount"])
 			var/datum/material/mat = locate(mat_ref)
+			if(!istype(mat) || !isnum(amount) || amount <= 0)
+				return FALSE
 			eject_sheets(mat, amount)
 			return
 
@@ -629,6 +634,11 @@
  *	eject_amt - Number of sheets to attempt to eject.
  */
 /obj/machinery/mecha_part_fabricator/proc/eject_sheets(eject_sheet, eject_amt)
+	if(!istype(eject_sheet, /datum/material))
+		return 0
+	var/amount = isnum(eject_amt) ? eject_amt : text2num(eject_amt)
+	if(!isnum(amount) || amount <= 0)
+		return 0
 	var/datum/component/material_container/mat_container = rmat.mat_container
 	if (!mat_container)
 		say("No access to material storage, please contact the quartermaster.")
@@ -636,10 +646,11 @@
 	if (rmat.on_hold())
 		say("Mineral access is on hold, please contact the quartermaster.")
 		return 0
-	var/count = mat_container.retrieve_sheets(text2num(eject_amt), eject_sheet, drop_location())
-	var/list/matlist = list()
-	matlist[eject_sheet] = text2num(eject_amt)
-	rmat.silo_log(src, "ejected", -count, "sheets", matlist)
+	var/count = mat_container.retrieve_sheets(amount, eject_sheet, drop_location())
+	if(count > 0)
+		var/list/matlist = list()
+		matlist[eject_sheet] = amount
+		rmat.silo_log(src, "ejected", -count, "sheets", matlist)
 	return count
 
 /obj/machinery/mecha_part_fabricator/proc/AfterMaterialInsert(item_inserted, id_inserted, amount_inserted)

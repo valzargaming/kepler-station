@@ -41,7 +41,6 @@ GLOBAL_LIST_INIT(scan_conditions,init_scan_conditions())
 			scan_power = GLOB.exoscanner_controller.get_scan_power(target)
 			scan_time = BASE_POINT_SCAN_TIME/scan_power
 		if(EXOSCAN_DEEP)
-			target.reveal()
 			scan_power = GLOB.exoscanner_controller.get_scan_power(target)
 			scan_time = (BASE_DEEP_SCAN_TIME*target.distance)/scan_power
 	scan_timer = addtimer(CALLBACK(src,.proc/resolve_scan),scan_time,TIMER_STOPPABLE)
@@ -64,6 +63,7 @@ GLOBAL_LIST_INIT(scan_conditions,init_scan_conditions())
 			target.reveal()
 			target.point_scan_complete = TRUE
 		if(EXOSCAN_DEEP)
+			target.reveal()
 			target.deep_scan_complete = TRUE
 	qdel(src)
 
@@ -92,7 +92,7 @@ GLOBAL_LIST_INIT(scan_conditions,init_scan_conditions())
 /obj/machinery/computer/exoscanner_control/ui_data(mob/user)
 	. = ..()
 	.["failed"] = failed_popup
-	.["selected_site"] = selected_site && ref(selected_site)
+	.["selected_site"] = selected_site ? ref(selected_site) : null
 	var/scan_power = 0
 	if(selected_site)
 		.["site_data"] = selected_site.site_data()
@@ -350,7 +350,7 @@ GLOBAL_LIST_INIT(scan_conditions,init_scan_conditions())
 	for(var/turf/turf_in_dish_range in range(1,get_turf(dish)))
 		if(turf_in_dish_range.density)
 			wall_count += 1
-	return wall_count > 6 ? 1 : 0
+	return wall_count >= 6 ? 1 : 0
 
 /datum/scan_condition/easy
 	name = "Easy Scan"

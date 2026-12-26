@@ -108,7 +108,7 @@ GLOBAL_LIST_EMPTY(exploration_sites)
 			continue
 		if(required_traits && length(required_traits - site_traits) != 0)
 			continue
-		if(blacklisted_traits && length(required_traits & blacklisted_traits) != 0)
+		if(blacklisted_traits && length(site_traits & blacklisted_traits) != 0)
 			continue
 		viable_events += event_type
 	if(!length(viable_events))

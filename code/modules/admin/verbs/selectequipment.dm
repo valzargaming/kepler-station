@@ -173,21 +173,29 @@
 			selected_outfit = new_outfit
 
 		if("applyoutfit")
+			if(!user)
+				return FALSE
 			var/datum/outfit/new_outfit = resolve_outfit(params["path"])
 			if(new_outfit && ispath(new_outfit)) //initialize it
 				new_outfit = new new_outfit
 			if(!istype(new_outfit))
-				return
+				return FALSE
 			user.admin_apply_outfit(target_mob, new_outfit)
 
 		if("customoutfit")
+			if(!user)
+				return FALSE
 			user.outfit_manager()
 
 		if("togglefavorite")
+			if(!user?.prefs)
+				return FALSE
 			var/datum/outfit/outfit_path = resolve_outfit(params["path"])
 			if(!ispath(outfit_path)) //we do *not* want custom outfits (i.e objects) here, they're not even persistent
-				return
+				return FALSE
 
+			if(!islist(user.prefs.favorite_outfits))
+				user.prefs.favorite_outfits = list()
 			if(user.prefs.favorite_outfits.Find(outfit_path)) //already there, remove it
 				user.prefs.favorite_outfits -= outfit_path
 			else //not there, add it

@@ -206,7 +206,7 @@
 			if (picking_dropoff_turf)
 				picking_dropoff_turf = FALSE
 				updateCursor() //Update the cursor of the user to a cool looking target icon
-				return
+				return TRUE
 			if (launcherActivated)
 				launcherActivated = FALSE //We don't want to have launch mode enabled while we're picking a turf
 			picking_dropoff_turf = TRUE
@@ -280,7 +280,7 @@
 			if (explosionChoice == 1) //If already a custom explosion, set to default (no explosion)
 				explosionChoice = 0
 				temp_pod.explosionSize = list(0,0,0,0)
-				return
+				return TRUE
 			var/list/expNames = list("Devastation", "Heavy Damage", "Light Damage", "Flame") //Explosions have a range of different types of damage
 			var/list/boomInput = list()
 			for (var/i=1 to expNames.len) //Gather input from the user for the value of each type of damage
@@ -289,7 +289,7 @@
 					return
 				if (!isnum(boomInput[i])) //If the user doesn't input a number, set that specific explosion value to zero
 					alert(usr, "That wasn't a number! Value set to default (zero) instead.")
-					boomInput = 0
+					boomInput[i] = 0
 			explosionChoice = 1
 			temp_pod.explosionSize = boomInput
 			. = TRUE
@@ -297,7 +297,7 @@
 			if (explosionChoice == 2) //If already a maccap, set to default (no explosion)
 				explosionChoice = 0
 				temp_pod.explosionSize = list(0,0,0,0)
-				return
+				return TRUE
 			explosionChoice = 2
 			temp_pod.explosionSize = list(GLOB.MAX_EX_DEVESTATION_RANGE, GLOB.MAX_EX_HEAVY_RANGE, GLOB.MAX_EX_LIGHT_RANGE,GLOB.MAX_EX_FLAME_RANGE) //Set explosion to max cap of server
 			. = TRUE
@@ -305,7 +305,7 @@
 			if (damageChoice == 1) //If already doing custom damage, set back to default (no damage)
 				damageChoice = 0
 				temp_pod.damage = 0
-				return
+				return TRUE
 			var/damageInput = input("Enter the amount of brute damage dealt by getting hit","How much damage to deal",  0) as null|num
 			if (isnull(damageInput))
 				return
@@ -320,7 +320,7 @@
 				damageChoice = 0
 				temp_pod.damage = 0
 				temp_pod.effectGib = FALSE
-				return
+				return TRUE
 			damageChoice = 2
 			temp_pod.damage = 5000
 			temp_pod.effectGib = TRUE //Gibs whoever is under the pod when it lands
@@ -329,7 +329,7 @@
 			if (temp_pod.adminNamed) //If we're already adminNamed, set the name of the pod back to default
 				temp_pod.adminNamed = FALSE
 				temp_pod.setStyle(temp_pod.style) //This resets the name of the pod based on it's current style (see supplypod/setStyle() proc)
-				return
+				return TRUE
 			var/nameInput= input("Custom name", "Enter a custom name", GLOB.podstyles[temp_pod.style][POD_NAME]) as null|text //Gather input for name and desc
 			if (isnull(nameInput))
 				return
@@ -343,7 +343,7 @@
 		if("effectShrapnel") //Creates a cloud of shrapnel on landing
 			if (temp_pod.effectShrapnel == TRUE) //If already doing custom damage, set back to default (no shrapnel)
 				temp_pod.effectShrapnel = FALSE
-				return
+				return TRUE
 			var/shrapnelInput = input("Please enter the type of pellet cloud you'd like to create on landing (Can be any projectile!)", "Projectile Typepath",  0) in sortList(subtypesof(/obj/projectile), /proc/cmp_typepaths_asc)
 			if (isnull(shrapnelInput))
 				return
@@ -401,7 +401,7 @@
 		if("effectTarget") //Toggle: Launch at a specific mob (instead of at whatever turf you click on). Used for the supplypod smite
 			if (specificTarget)
 				specificTarget = null
-				return
+				return TRUE
 			var/list/mobs = getpois()//code stolen from observer.dm
 			var/inputTarget = input("Select a mob! (Smiting does this automatically)", "Target", null, null) as null|anything in mobs
 			if (isnull(inputTarget))
@@ -432,7 +432,7 @@
 			if ((temp_pod.fallingSound) != initial(temp_pod.fallingSound))
 				temp_pod.fallingSound = initial(temp_pod.fallingSound)
 				temp_pod.fallingSoundLength = initial(temp_pod.fallingSoundLength)
-				return
+				return TRUE
 			var/soundInput = input(holder, "Please pick a sound file to play when the pod lands! Sound will start playing and try to end when the pod lands", "Pick a Sound File") as null|sound
 			if (isnull(soundInput))
 				return
@@ -453,13 +453,14 @@
 					return
 				if (!isnum(soundLen))
 					alert(usr, "That wasn't a number! Value set to default ([initial(temp_pod.fallingSoundLength)*0.1]) instead.")
+					soundLen = initial(temp_pod.fallingSoundLength) * 0.1
 			temp_pod.fallingSound = soundInput
 			temp_pod.fallingSoundLength = 10 * soundLen
 			. = TRUE
 		if("landingSound") //Admin sound from a local file that plays when the pod lands
 			if (!isnull(temp_pod.landingSound))
 				temp_pod.landingSound = null
-				return
+				return TRUE
 			var/soundInput = input(holder, "Please pick a sound file to play when the pod lands! I reccomend a nice \"oh shit, i'm sorry\", incase you hit someone with the pod.", "Pick a Sound File") as null|sound
 			if (isnull(soundInput))
 				return
@@ -468,7 +469,7 @@
 		if("openingSound") //Admin sound from a local file that plays when the pod opens
 			if (!isnull(temp_pod.openingSound))
 				temp_pod.openingSound = null
-				return
+				return TRUE
 			var/soundInput = input(holder, "Please pick a sound file to play when the pod opens! I reccomend a stock sound effect of kids cheering at a party, incase your pod is full of fun exciting stuff!", "Pick a Sound File") as null|sound
 			if (isnull(soundInput))
 				return
@@ -477,7 +478,7 @@
 		if("leavingSound") //Admin sound from a local file that plays when the pod leaves
 			if (!isnull(temp_pod.leavingSound))
 				temp_pod.leavingSound = null
-				return
+				return TRUE
 			var/soundInput = input(holder, "Please pick a sound file to play when the pod leaves! I reccomend a nice slide whistle sound, especially if you're using the reverse pod effect.", "Pick a Sound File") as null|sound
 			if (isnull(soundInput))
 				return
@@ -486,7 +487,7 @@
 		if("soundVolume") //Admin sound from a local file that plays when the pod leaves
 			if (temp_pod.soundVolume != initial(temp_pod.soundVolume))
 				temp_pod.soundVolume = initial(temp_pod.soundVolume)
-				return
+				return TRUE
 			var/soundInput = input(holder, "Please pick a volume. Default is between 1 and 100 with 50 being average, but pick whatever. I'm a notification, not a cop. If you still cant hear your sound, consider turning on the Quiet effect. It will silence all pod sounds except for the custom admin ones set by the previous three buttons.", "Pick Admin Sound Volume") as null|num
 			if (isnull(soundInput))
 				return
@@ -665,7 +666,7 @@
 				startX = turf_in_area.x
 			else if (turf_in_area.x > endX) //The turf with the largest x value. This is our endX
 				endX = turf_in_area.x
-			else if (turf_in_area.y > startY) //The turf with the largest Y value. This is our startY
+			if (turf_in_area.y > startY) //The turf with the largest Y value. This is our startY
 				startY = turf_in_area.y
 			else if (turf_in_area.y < endY) //The turf with the smallest Y value. This is our endY
 				endY = turf_in_area.y
@@ -794,12 +795,15 @@
 			whomString += "[key_name(M)], "
 
 	var/msg = "launched [podString] towards [whomString]"
-	message_admins("[key_name_admin(usr)] [msg] in [ADMIN_VERBOSEJMP(specificTarget)].")
+	var/target_loc = specificTarget ? " in [ADMIN_VERBOSEJMP(specificTarget)]" : ""
+	message_admins("[key_name_admin(usr)] [msg][target_loc].")
 	if (length(whoDyin))
 		for (var/mob/living/M in whoDyin)
 			admin_ticket_log(M, "[key_name_admin(usr)] [msg]")
 
 /datum/centcom_podlauncher/proc/loadData(list/dataToLoad)
+	if (!islist(dataToLoad))
+		return
 	bayNumber = dataToLoad["bayNumber"]
 	customDropoff = dataToLoad["customDropoff"]
 	renderLighting = dataToLoad["renderLighting"]
@@ -808,10 +812,13 @@
 	launchChoice = dataToLoad["launchChoice"] //Launch turfs all at once (0), ordered (1), or randomly(1)
 	explosionChoice = dataToLoad["explosionChoice"] //An explosion that occurs when landing. Can be no explosion (0), custom explosion (1), or maxcap (2)
 	damageChoice = dataToLoad["damageChoice"] //Damage that occurs to any mob under the pod when it lands. Can be no damage (0), custom damage (1), or gib+5000dmg (2)
-	temp_pod.delays = dataToLoad["delays"]
-	temp_pod.reverse_delays = dataToLoad["rev_delays"]
+	if (islist(dataToLoad["delays"]))
+		temp_pod.delays = dataToLoad["delays"]
+	if (islist(dataToLoad["rev_delays"]))
+		temp_pod.reverse_delays = dataToLoad["rev_delays"]
 	temp_pod.custom_rev_delay = dataToLoad["custom_rev_delay"]
-	temp_pod.setStyle(dataToLoad["styleChoice"])  //Style is a variable that keeps track of what the pod is supposed to look like. It acts as an index to the GLOB.podstyles list in cargo.dm defines to get the proper icon/name/desc for the pod.
+	if (isnum(dataToLoad["styleChoice"]))
+		temp_pod.setStyle(dataToLoad["styleChoice"])  //Style is a variable that keeps track of what the pod is supposed to look like. It acts as an index to the GLOB.podstyles list in cargo.dm defines to get the proper icon/name/desc for the pod.
 	temp_pod.effectShrapnel = dataToLoad["effectShrapnel"] //If true, creates a cloud of shrapnel of a decided type and magnitude on landing
 	temp_pod.shrapnel_type = text2path(dataToLoad["shrapnelType"])
 	temp_pod.shrapnel_magnitude = dataToLoad["shrapnelMagnitude"]
@@ -825,22 +832,33 @@
 	temp_pod.effectCircle = dataToLoad["effectCircle"] //If true, allows the pod to come in at any angle. Bit of a weird feature but whatever its here
 	effectBurst = dataToLoad["effectBurst"] //IOf true, launches five pods at once (with a very small delay between for added coolness), in a 3x3 area centered around the area
 	temp_pod.reversing = dataToLoad["effectReverse"] //If true, the pod will not send any items. Instead, after opening, it will close again (picking up items/mobs) and fly back to centcom
-	temp_pod.reverse_option_list = dataToLoad["reverse_option_list"]
-	specificTarget = dataToLoad["effectTarget"] //Launches the pod at the turf of a specific mob target, rather than wherever the user clicked. Useful for smites
+	if (islist(dataToLoad["reverse_option_list"]))
+		temp_pod.reverse_option_list = dataToLoad["reverse_option_list"]
+	if (isatom(dataToLoad["effectTarget"]))
+		specificTarget = dataToLoad["effectTarget"]
+	else
+		specificTarget = null
 	temp_pod.adminNamed = dataToLoad["effectName"] //Determines whether or not the pod has been named by an admin. If true, the pod's name will not get overridden when the style of the pod changes (changing the style of the pod normally also changes the name+desc)
 	temp_pod.name = dataToLoad["podName"]
 	temp_pod.desc = dataToLoad["podDesc"]
 	effectAnnounce = dataToLoad["effectAnnounce"]
 	numTurfs = dataToLoad["numObjects"] //Counts the number of turfs that contain a launchable object in the centcom supplypod bay
-	temp_pod.fallingSound = dataToLoad["fallingSound"]//Admin sound to play as the pod falls
-	temp_pod.landingSound = dataToLoad["landingSound"]//Admin sound to play when the pod lands
-	temp_pod.openingSound = dataToLoad["openingSound"]//Admin sound to play when the pod opens
-	temp_pod.leavingSound = dataToLoad["leavingSound"]//Admin sound to play when the pod leaves
-	temp_pod.soundVolume = dataToLoad["soundVolume"] //Admin sound to play when the pod leaves
+	if (isfile(dataToLoad["fallingSound"]))
+		temp_pod.fallingSound = dataToLoad["fallingSound"]
+	else
+		temp_pod.fallingSound = initial(temp_pod.fallingSound)
+	temp_pod.landingSound = isfile(dataToLoad["landingSound"]) ? dataToLoad["landingSound"] : null
+	temp_pod.openingSound = isfile(dataToLoad["openingSound"]) ? dataToLoad["openingSound"] : null
+	temp_pod.leavingSound = isfile(dataToLoad["leavingSound"]) ? dataToLoad["leavingSound"] : null
+	if (isnum(dataToLoad["soundVolume"]))
+		temp_pod.soundVolume = dataToLoad["soundVolume"] //Admin sound to play when the pod leaves
 	picking_dropoff_turf = FALSE
 	launcherActivated = FALSE
 	updateCursor()
-	refreshView()
+	if (bayNumber && GLOB.supplypod_loading_bays[bayNumber])
+		refreshBay()
+	else
+		refreshView()
 
 GLOBAL_DATUM_INIT(podlauncher, /datum/centcom_podlauncher, new)
 //Proc for admins to enable others to use podlauncher after roundend

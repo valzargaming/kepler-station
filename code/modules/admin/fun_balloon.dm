@@ -71,7 +71,10 @@
 			group_name = params["updated_name"]
 
 		if("effect_range")
-			effect_range = params["updated_range"]
+			var/new_range = text2num(params["updated_range"])
+			if(!isnum(new_range))
+				return FALSE
+			effect_range = clamp(round(new_range), 1, 100)
 
 		if("pop")
 			if(!popped)

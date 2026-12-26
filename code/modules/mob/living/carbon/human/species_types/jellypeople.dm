@@ -285,7 +285,7 @@
 /datum/action/innate/swap_body/ui_data(mob/user)
 	var/mob/living/carbon/human/H = owner
 	if(!isslimeperson(H))
-		return
+		return list()
 
 	var/datum/species/jelly/slime/SS = H.dna.species
 

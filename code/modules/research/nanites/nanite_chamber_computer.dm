@@ -64,11 +64,18 @@
 	if(.)
 		return
 	switch(action)
+		if("connect_chamber")
+			find_chamber()
+			. = TRUE
 		if("toggle_lock")
+			if(!chamber || chamber.busy)
+				return FALSE
 			chamber.locked = !chamber.locked
 			chamber.update_icon()
 			. = TRUE
 		if("set_safety")
+			if(!chamber || !chamber.occupant || chamber.busy)
+				return FALSE
 			var/threshold = text2num(params["value"])
 			if(!isnull(threshold))
 				chamber.set_safety(clamp(round(threshold, 1),0,500))
@@ -76,22 +83,25 @@
 				chamber.occupant.investigate_log("'s nanites' safety threshold was set to [threshold] by [key_name(usr)] via [src] at [AREACOORD(src)].", INVESTIGATE_NANITES)
 			. = TRUE
 		if("set_cloud")
+			if(!chamber || !chamber.occupant || chamber.busy)
+				return FALSE
 			var/cloud_id = text2num(params["value"])
 			if(!isnull(cloud_id))
 				chamber.set_cloud(clamp(round(cloud_id, 1),0,100))
 				playsound(src, "terminal_type", 25, FALSE)
 				chamber.occupant.investigate_log("'s nanites' cloud id was set to [cloud_id] by [key_name(usr)] via [src] at [AREACOORD(src)].", INVESTIGATE_NANITES)
 			. = TRUE
-		if("connect_chamber")
-			find_chamber()
-			. = TRUE
 		if("remove_nanites")
+			if(!chamber || !chamber.occupant || chamber.busy)
+				return FALSE
 			playsound(src, 'sound/machines/terminal_prompt.ogg', 25, FALSE)
 			chamber.remove_nanites()
 			log_combat(usr, chamber.occupant, "cleared nanites from", null, "via [src]")
 			chamber.occupant.investigate_log("'s nanites were cleared by [key_name(usr)] via [src] at [AREACOORD(src)].", INVESTIGATE_NANITES)
 			. = TRUE
 		if("nanite_injection")
+			if(!chamber || !chamber.occupant || chamber.busy)
+				return FALSE
 			playsound(src, 'sound/machines/terminal_prompt.ogg', 25, FALSE)
 			chamber.inject_nanites()
 			log_combat(usr, chamber.occupant, "injected", null, "with nanites via [src]")

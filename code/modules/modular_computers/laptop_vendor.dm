@@ -177,7 +177,10 @@
 		if("pick_device")
 			if(state) // We've already picked a device type
 				return FALSE
-			devtype = text2num(params["pick"])
+			var/picked_devtype = text2num(params["pick"])
+			if(!(picked_devtype in list(1, 2)))
+				return FALSE
+			devtype = picked_devtype
 			state = 1
 			fabricate_and_recalc_price(FALSE)
 			return TRUE
@@ -187,7 +190,7 @@
 		if("purchase")
 			try_purchase()
 			return TRUE
-	if((state != 1) && devtype) // Following IFs should only be usable when in the Select Loadout mode
+	if(state != 1 || !(devtype in list(1, 2))) // Following IFs should only be usable when in the Select Loadout mode
 		return FALSE
 	switch(action)
 		if("confirm_order")
@@ -195,31 +198,52 @@
 			fabricate_and_recalc_price(FALSE)
 			return TRUE
 		if("hw_cpu")
-			dev_cpu = text2num(params["cpu"])
+			var/val = text2num(params["cpu"])
+			if(devtype != 1 || !(val in list(1, 2)))
+				return FALSE
+			dev_cpu = val
 			fabricate_and_recalc_price(FALSE)
 			return TRUE
 		if("hw_battery")
-			dev_battery = text2num(params["battery"])
+			var/val = text2num(params["battery"])
+			if(!(val in list(1, 2, 3)))
+				return FALSE
+			dev_battery = val
 			fabricate_and_recalc_price(FALSE)
 			return TRUE
 		if("hw_disk")
-			dev_disk = text2num(params["disk"])
+			var/val = text2num(params["disk"])
+			if(!(val in list(1, 2, 3)))
+				return FALSE
+			dev_disk = val
 			fabricate_and_recalc_price(FALSE)
 			return TRUE
 		if("hw_netcard")
-			dev_netcard = text2num(params["netcard"])
+			var/val = text2num(params["netcard"])
+			if(!(val in list(0, 1, 2)))
+				return FALSE
+			dev_netcard = val
 			fabricate_and_recalc_price(FALSE)
 			return TRUE
 		if("hw_tesla")
-			dev_apc_recharger = text2num(params["tesla"])
+			var/val = text2num(params["tesla"])
+			if(devtype != 1 || !(val in list(0, 1)))
+				return FALSE
+			dev_apc_recharger = val
 			fabricate_and_recalc_price(FALSE)
 			return TRUE
 		if("hw_nanoprint")
-			dev_printer = text2num(params["print"])
+			var/val = text2num(params["print"])
+			if(!(val in list(0, 1)))
+				return FALSE
+			dev_printer = val
 			fabricate_and_recalc_price(FALSE)
 			return TRUE
 		if("hw_card")
-			dev_card = text2num(params["card"])
+			var/val = text2num(params["card"])
+			if(!(val in list(0, 1)))
+				return FALSE
+			dev_card = val
 			fabricate_and_recalc_price(FALSE)
 			return TRUE
 	return FALSE
@@ -255,7 +279,13 @@
 			return
 		var/obj/item/card/id/ID = I
 		var/datum/bank_account/account = ID.registered_account
+		if(!account)
+			say("No bank account linked to this ID card!")
+			return
 		var/target_credits = total_price - credits
+		if(target_credits <= 0)
+			say("Order is already paid for.")
+			return
 		if(!account.adjust_money(-target_credits))
 			say("Insufficient credits on card to purchase!")
 			return

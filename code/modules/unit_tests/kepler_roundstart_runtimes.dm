@@ -1661,6 +1661,458 @@
 	usr = old_usr
 	qdel(vault_ui)
 
+	// 14. TGUI 5 Batch 8A, 8B, and 8C DM bug regressions
+	// 14a. religious_tool: invalid path rejected, no world broadcast, operation_flags, can_cast polarity
+	var/datum/religion_sect/saved_rel_sect = GLOB.religious_sect
+	GLOB.religious_sect = null
+	var/obj/structure/test_altar = allocate(/obj/structure/table, run_loc_floor_bottom_left)
+	var/datum/component/religious_tool/test_rtool = test_altar.AddComponent(/datum/component/religious_tool, RELIGION_TOOL_INVOKE)
+	comms_user.forceMove(run_loc_floor_bottom_left)
+	if(!comms_user.mind)
+		comms_user.mind_initialize()
+	var/saved_holy_role = comms_user.mind.holy_role
+	comms_user.mind.holy_role = HOLY_ROLE_HIGHPRIEST
+	var/datum/tgui/rtool_ui = new(comms_user, test_rtool, "ReligiousTool")
+	rtool_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_rtool.ui_act("arbitrary_world_spam", list(), rtool_ui), "religious_tool rejects unknown action without broadcasting")
+	TEST_ASSERT(!test_rtool.ui_act("sect_select", list("path" = "/datum/religion_sect/puritanism"), rtool_ui), "religious_tool rejects sect_select when RELIGION_TOOL_SECTSELECT flag is absent")
+	TEST_ASSERT(isnull(GLOB.religious_sect), "religious_tool did not instantiate sect without RELIGION_TOOL_SECTSELECT")
+	test_rtool.operation_flags = RELIGION_TOOL_SECTSELECT | RELIGION_TOOL_INVOKE
+	TEST_ASSERT(!test_rtool.ui_act("sect_select", list("path" = "/obj/item/gun/energy/e_gun"), rtool_ui), "religious_tool rejects non-sect typepath in sect_select")
+	TEST_ASSERT(isnull(GLOB.religious_sect), "religious_tool did not instantiate arbitrary typepath")
+	TEST_ASSERT(test_rtool.ui_act("sect_select", list("path" = "/datum/religion_sect/mechanical"), rtool_ui), "religious_tool accepts valid sect path")
+	TEST_ASSERT(istype(GLOB.religious_sect, /datum/religion_sect/mechanical), "religious_tool instantiated valid mechanical sect")
+	TEST_ASSERT(!test_rtool.ui_act("perform_rite", list("path" = "/obj/item/gun/energy/e_gun"), rtool_ui), "religious_tool rejects arbitrary path in perform_rite")
+	GLOB.religious_sect.favor = 0
+	var/list/rtool_rites_low = test_rtool.generate_available_rites()
+	TEST_ASSERT(length(rtool_rites_low) > 0, "mechanical sect exposes rites")
+	var/first_rite_cost = rtool_rites_low[1]["favor"]
+	if(first_rite_cost > 0)
+		TEST_ASSERT_EQUAL(rtool_rites_low[1]["can_cast"], FALSE, "religious_tool can_cast is FALSE when favor < cost")
+		GLOB.religious_sect.favor = first_rite_cost
+		var/list/rtool_rites_ok = test_rtool.generate_available_rites()
+		TEST_ASSERT_EQUAL(rtool_rites_ok[1]["can_cast"], TRUE, "religious_tool can_cast is TRUE when favor >= cost")
+	usr = old_usr
+	comms_user.mind.holy_role = saved_holy_role
+	qdel(rtool_ui)
+	qdel(GLOB.religious_sect)
+	GLOB.religious_sect = saved_rel_sect
+
+	// 14b. mech_fabricator: unresearched design rejected, Savannah-Ivanov categoryOverride, eject_sheets guards
+	var/obj/machinery/mecha_part_fabricator/maint/test_mechfab = allocate(/obj/machinery/mecha_part_fabricator/maint, run_loc_floor_bottom_left)
+	test_mechfab.set_machine_stat(NONE)
+	var/datum/techweb/test_fab_tw = new()
+	test_fab_tw.researched_designs = list("mech_drill" = TRUE)
+	test_mechfab.stored_research = test_fab_tw
+	var/list/fab_static = test_mechfab.ui_static_data(comms_user)
+	var/list/fab_buildable = fab_static["buildableParts"]
+	TEST_ASSERT(islist(fab_buildable["Savannah-Ivanov"]) && length(fab_buildable["Savannah-Ivanov"]) > 0, "mech_fabricator applies categoryOverride and maps EXOSUIT_MODULE_SAVANNAH to Savannah-Ivanov")
+	var/datum/tgui/mechfab_ui = new(comms_user, test_mechfab, "ExosuitFabricator")
+	mechfab_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_mechfab.ui_act("build_part", list("id" = "mech_hydraulic_clamp"), mechfab_ui), "mech_fabricator rejects unresearched MECHFAB design")
+	TEST_ASSERT(!test_mechfab.ui_act("build_part", list("id" = "nonexistent_design_id"), mechfab_ui), "mech_fabricator rejects nonexistent design without runtiming")
+	TEST_ASSERT(isnull(test_mechfab.being_built), "mech_fabricator did not start building unresearched design")
+	TEST_ASSERT(!test_mechfab.ui_act("remove_mat", list("ref" = "bad_ref", "amount" = 1), mechfab_ui), "mech_fabricator remove_mat rejects invalid material ref")
+	TEST_ASSERT(!test_mechfab.ui_act("remove_mat", list("ref" = REF(GET_MATERIAL_REF(/datum/material/iron)), "amount" = -5), mechfab_ui), "mech_fabricator remove_mat rejects negative amount")
+	TEST_ASSERT_EQUAL(test_mechfab.eject_sheets(null, 5), 0, "mech_fabricator eject_sheets rejects null material")
+	TEST_ASSERT_EQUAL(test_mechfab.eject_sheets(GET_MATERIAL_REF(/datum/material/iron), 0), 0, "mech_fabricator eject_sheets rejects zero amount")
+	usr = old_usr
+	test_mechfab.stored_research = SSresearch.science_tech
+	qdel(mechfab_ui)
+	qdel(test_fab_tw)
+
+	// 14c. paper: unstamped copy(), construction #FF0000 color, stamp/save permission guards
+	var/obj/item/paper/test_paper = allocate(/obj/item/paper, run_loc_floor_bottom_left)
+	test_paper.info = "Hello world"
+	test_paper.stamped = null
+	var/obj/item/paper/copied_paper = test_paper.copy(run_loc_floor_bottom_left)
+	TEST_ASSERT(istype(copied_paper) && copied_paper.info == "Hello world", "paper copy() succeeds on unstamped paper without runtiming")
+	qdel(copied_paper)
+	var/obj/item/paper/construction/test_cpaper = allocate(/obj/item/paper/construction, run_loc_floor_bottom_left)
+	TEST_ASSERT(copytext(test_cpaper.color, 1, 2) == "#", "construction paper color always starts with #")
+	var/datum/tgui/paper_ui = new(comms_user, test_paper, "PaperSheet")
+	paper_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_paper.ui_act("stamp", list("x" = 10, "y" = 10, "r" = 0), paper_ui), "paper rejects stamp when user is not holding a stamp")
+	TEST_ASSERT(!test_paper.ui_act("save", list("text" = "Forged write"), paper_ui), "paper rejects save when user is not holding a pen or crayon")
+	TEST_ASSERT_EQUAL(test_paper.info, "Hello world", "paper info unchanged after unauthorized save")
+	usr = old_usr
+	qdel(paper_ui)
+
+	// 14d. laptop_vendor: negative debit guard, null account guard, invalid devtype/hw bounds
+	var/obj/machinery/lapvend/test_lapvend = allocate(/obj/machinery/lapvend, run_loc_floor_bottom_left)
+	test_lapvend.set_machine_stat(NONE)
+	var/datum/tgui/lapvend_ui = new(comms_user, test_lapvend, "ComputerFabricator")
+	lapvend_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_lapvend.ui_act("pick_device", list("pick" = "99"), lapvend_ui), "laptop_vendor rejects invalid devtype 99")
+	TEST_ASSERT_EQUAL(test_lapvend.state, 0, "laptop_vendor stays at state 0 after invalid devtype")
+	TEST_ASSERT(!test_lapvend.ui_act("confirm_order", list(), lapvend_ui), "laptop_vendor rejects confirm_order at state 0")
+	TEST_ASSERT(test_lapvend.ui_act("pick_device", list("pick" = "1"), lapvend_ui), "laptop_vendor accepts valid devtype 1")
+	TEST_ASSERT(!test_lapvend.ui_act("hw_battery", list("battery" = "9"), lapvend_ui), "laptop_vendor rejects out-of-range hw_battery")
+	TEST_ASSERT(test_lapvend.ui_act("confirm_order", list(), lapvend_ui), "laptop_vendor advances to payment state 2")
+	var/obj/item/card/id/lap_noacc_id = allocate(/obj/item/card/id)
+	lap_noacc_id.registered_account = null
+	test_lapvend.attackby(lap_noacc_id, comms_user)
+	var/datum/bank_account/lap_acc = new("Lap Buyer", null)
+	lap_acc.account_balance = 100
+	var/obj/item/card/id/lap_id = allocate(/obj/item/card/id)
+	lap_id.registered_account = lap_acc
+	test_lapvend.credits = test_lapvend.total_price + 500
+	test_lapvend.attackby(lap_id, comms_user)
+	TEST_ASSERT_EQUAL(lap_acc.account_balance, 100, "laptop_vendor does not deposit credits into bank account when credits >= total_price")
+	usr = old_usr
+	lap_id.registered_account = null
+	qdel(lapvend_ui)
+	qdel(lap_acc)
+
+	// 14e. roulette: ghost ui_data, 0 wins straight-up & loses Even, non-owner anchor & invalid bet rejected
+	var/obj/machinery/roulette/test_roul = allocate(/obj/machinery/roulette, run_loc_floor_bottom_left)
+	test_roul.set_machine_stat(NONE)
+	var/mob/dead/observer/roul_ghost = allocate(/mob/dead/observer, run_loc_floor_bottom_left)
+	var/list/roul_ghost_data = test_roul.ui_data(roul_ghost)
+	TEST_ASSERT_EQUAL(roul_ghost_data["AccountBalance"], 0, "roulette ui_data handles observer without runtiming")
+	TEST_ASSERT(test_roul.check_win("0", 10, 0), "roulette straight-up bet on 0 wins when 0 is rolled")
+	TEST_ASSERT(!test_roul.check_win("0", 10, 2), "roulette straight-up bet on 0 loses on non-zero")
+	TEST_ASSERT(!test_roul.check_win("even", 10, 0), "roulette Even bet loses on green 0")
+	TEST_ASSERT(test_roul.check_win("even", 10, 2), "roulette Even bet wins on 2")
+	var/obj/item/card/id/roul_owner_id = allocate(/obj/item/card/id)
+	test_roul.my_card = roul_owner_id
+	test_roul.anchored = TRUE
+	var/datum/tgui/roul_ui = new(comms_user, test_roul, "Roulette")
+	roul_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_roul.ui_act("anchor", list(), roul_ui), "roulette rejects anchor toggle from non-owner")
+	TEST_ASSERT(test_roul.anchored, "roulette remains anchored after non-owner anchor attempt")
+	TEST_ASSERT(!test_roul.ui_act("ChangeBetType", list("type" = "999_invalid"), roul_ui), "roulette rejects invalid bet type")
+	TEST_ASSERT(test_roul.ui_act("ChangeBetType", list("type" = "0"), roul_ui), "roulette accepts valid bet type 0")
+	usr = old_usr
+	test_roul.my_card = null
+	qdel(roul_ui)
+
+	// 14f. skillchip actionable polarity + entrails_reader valid FA5 icon + skill_station null implant guard
+	var/obj/item/skillchip/entrails_reader/test_chip = allocate(/obj/item/skillchip/entrails_reader)
+	var/list/chip_data = test_chip.get_chip_data()
+	TEST_ASSERT_EQUAL(chip_data["actionable"], TRUE, "skillchip actionable is TRUE when not on cooldown")
+	TEST_ASSERT_EQUAL(chip_data["icon"], "heartbeat", "entrails_reader uses valid FA5 heartbeat icon")
+	var/obj/machinery/skill_station/test_sstat = allocate(/obj/machinery/skill_station, run_loc_floor_bottom_left)
+	test_sstat.occupant = null
+	test_sstat.inserted_skillchip = null
+	test_sstat.implant()
+
+	// 14g. photocopier no-toner guards on make_copy, remove_toner, ai_photo, make_paper_copy, obj_break
+	var/obj/machinery/photocopier/test_copier = allocate(/obj/machinery/photocopier, run_loc_floor_bottom_left)
+	test_copier.set_machine_stat(NONE)
+	QDEL_NULL(test_copier.toner_cartridge)
+	test_copier.paper_copy = test_paper
+	var/datum/tgui/copier_ui = new(comms_user, test_copier, "Photocopier")
+	copier_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_copier.has_enough_toner(), "photocopier has_enough_toner returns FALSE without toner_cartridge")
+	TEST_ASSERT(!test_copier.ui_act("make_copy", list(), copier_ui), "photocopier rejects make_copy without toner")
+	TEST_ASSERT(!test_copier.ui_act("remove_toner", list(), copier_ui), "photocopier rejects remove_toner without toner")
+	TEST_ASSERT(!test_copier.ui_act("ai_photo", list(), copier_ui), "photocopier rejects ai_photo from non-AI without toner")
+	test_copier.make_paper_copy()
+	test_copier.obj_break(BRUTE)
+	usr = old_usr
+	test_copier.paper_copy = null
+	qdel(copier_ui)
+
+	// 14h. ai_portrait_picker empty lists, invalid select guards, and square dimension check
+	var/list/saved_paintings_lib = SSpersistence.paintings["library"]
+	SSpersistence.paintings["library"] = null
+	var/datum/portrait_picker/test_ppicker = new(b7_admin)
+	var/list/pp_data = test_ppicker.ui_data(b7_admin)
+	TEST_ASSERT(islist(pp_data["library"]), "ai_portrait_picker sends empty list() instead of 0 for empty library")
+	var/datum/tgui/pp_ui = new(comms_user, test_ppicker, "PortraitPicker")
+	pp_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_ppicker.ui_act("select", list("tab" = 99, "selected" = 1), pp_ui), "ai_portrait_picker rejects invalid tab")
+	TEST_ASSERT(!test_ppicker.ui_act("select", list("tab" = 1, "selected" = 1), pp_ui), "ai_portrait_picker rejects empty library selection")
+	var/icon/bad_rect_icon = icon('icons/obj/items_and_weapons.dmi')
+	bad_rect_icon.Scale(23, 24)
+	var/bad_rect_path = "data/paintings/library/kepler_ut_23x24.png"
+	fcopy(bad_rect_icon, bad_rect_path)
+	SSpersistence.paintings["library"] = list(list("md5" = "kepler_ut_23x24", "title" = "RectTest"))
+	var/mob/living/silicon/ai/test_pp_ai = allocate(/mob/living/silicon/ai, run_loc_floor_bottom_left)
+	b7_client.mob = test_pp_ai
+	TEST_ASSERT(!test_ppicker.ui_act("select", list("tab" = 1, "selected" = 1), pp_ui), "ai_portrait_picker rejects non-square 23x24 portrait")
+	fdel(bad_rect_path)
+	b7_client.mob = null
+	SSpersistence.paintings["library"] = saved_paintings_lib
+	usr = old_usr
+	qdel(pp_ui)
+	qdel(test_ppicker)
+
+	// 14i. secrets: non-R_ADMIN generic buttons allowed, floorlava gated by is_funmin
+	var/datum/kepler_test_admin_holder/b8_low_holder = new()
+	b8_low_holder.rights = NONE
+	var/datum/kepler_test_admin_client/b8_low_client = new()
+	b8_low_client.holder = b8_low_holder
+	var/datum/kepler_test_admin_mob/b8_low_admin = new()
+	b8_low_admin.client = b8_low_client
+	old_usr = usr
+	usr = b8_low_admin
+	var/datum/secrets_menu/test_secrets = new(b8_low_admin)
+	var/datum/tgui/secrets_ui = new(comms_user, test_secrets, "Secrets")
+	secrets_ui.status = UI_INTERACTIVE
+	TEST_ASSERT(test_secrets.ui_act("show_admins", list(), secrets_ui), "secrets allows non-R_ADMIN to invoke generic show_admins button")
+	TEST_ASSERT(test_secrets.ui_act("admin_log", list(), secrets_ui), "secrets allows non-R_ADMIN to invoke generic admin_log button")
+	b8_low_holder.rights = R_ADMIN
+	test_secrets.is_funmin = FALSE
+	TEST_ASSERT(!test_secrets.ui_act("floorlava", list(), secrets_ui), "secrets rejects floorlava when is_funmin is FALSE")
+	usr = old_usr
+	qdel(secrets_ui)
+	qdel(test_secrets)
+	b8_low_admin.client = null
+	b8_low_client.holder = null
+	qdel(b8_low_admin)
+	qdel(b8_low_client)
+	qdel(b8_low_holder)
+
+	// 14j. mafia controller: admin/observer ui_act actions do not runtime when user_role or timer is null
+	var/datum/mafia_controller/test_mafia = new()
+	test_mafia.next_phase_timer = null
+	var/datum/tgui/mafia_ui = new(b7_admin, test_mafia, "MafiaPanel")
+	mafia_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = b7_admin
+	TEST_ASSERT(test_mafia.ui_act("next_phase", list(), mafia_ui), "mafia next_phase handles null timer cleanly")
+	TEST_ASSERT(test_mafia.ui_act("cancel_setup", list(), mafia_ui), "mafia cancel_setup returns TRUE without falling through to null user_role")
+	TEST_ASSERT(!test_mafia.ui_act("mf_lookup", list("atype" = "NonexistentRole"), mafia_ui), "mafia mf_lookup guards null helper without runtiming")
+	TEST_ASSERT(!test_mafia.ui_act("unknown_obs_action", list(), mafia_ui), "mafia unknown observer action does not dereference null user_role")
+	usr = old_usr
+	qdel(mafia_ui)
+	qdel(test_mafia)
+
+	// 14k. filterrific: default value comparison + mass_apply deep copy + layer flags dictionary
+	TEST_ASSERT(islist(GLOB.master_filter_info["layer"]["flags"]), "filters.dm layer filter defines flags dictionary")
+	var/obj/item/pen/test_filt_src = allocate(/obj/item/pen, run_loc_floor_bottom_left)
+	var/obj/item/pen/test_filt_other = allocate(/obj/item/pen, run_loc_floor_bottom_left)
+	test_filt_src.add_filter("test_blur", 10, list("type" = "blur", "size" = 5))
+	var/datum/filter_editor/test_fedit = new(test_filt_src)
+	var/datum/tgui/fedit_ui = new(b7_admin, test_fedit, "Filteriffic")
+	fedit_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = b7_admin
+	TEST_ASSERT(test_fedit.ui_act("modify_filter_value", list("name" = "test_blur", "new_data" = list("size" = 1)), fedit_ui), "filterrific modify_filter_value succeeds")
+	TEST_ASSERT(!("size" in test_filt_src.filter_data["test_blur"]), "filterrific strips entry when value equals default (1)")
+	TEST_ASSERT(!test_fedit.ui_act("rename_filter", list("name" = "test_blur", "new_name" = ""), fedit_ui), "filterrific rejects empty rename target")
+	TEST_ASSERT(test_fedit.ui_act("mass_apply", list("path" = "/obj/item/pen"), fedit_ui), "filterrific mass_apply succeeds for R_FUN admin")
+	TEST_ASSERT(islist(test_filt_other.filter_data) && test_filt_other.filter_data != test_filt_src.filter_data, "filterrific mass_apply deep-copies filter_data per atom")
+	usr = old_usr
+	qdel(fedit_ui)
+	qdel(test_fedit)
+
+	// 14l. shuttle.dm selected is null when unselected; jellypeople ui_data returns list(); fun_balloon clamps range
+	var/datum/map_template/shuttle/saved_shuttle_sel = SSshuttle.selected
+	SSshuttle.selected = null
+	var/list/shuttle_data = SSshuttle.ui_data(b7_admin)
+	TEST_ASSERT(isnull(shuttle_data["selected"]), "shuttle ui_data sends null for selected when no template is selected")
+	SSshuttle.selected = saved_shuttle_sel
+	var/datum/action/innate/swap_body/test_swap = new()
+	test_swap.owner = comms_user
+	TEST_ASSERT(islist(test_swap.ui_data(comms_user)), "jellypeople swap_body ui_data returns list() for non-slimeperson")
+	qdel(test_swap)
+	var/obj/effect/fun_balloon/sentience/test_balloon = allocate(/obj/effect/fun_balloon/sentience, run_loc_floor_bottom_left)
+	var/datum/tgui/balloon_ui = new(b7_admin, test_balloon, "SentienceFunBalloon")
+	balloon_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = b7_admin
+	TEST_ASSERT(!test_balloon.ui_act("effect_range", list("updated_range" = "abc"), balloon_ui), "fun_balloon rejects non-numeric range")
+	TEST_ASSERT(test_balloon.ui_act("effect_range", list("updated_range" = 999), balloon_ui), "fun_balloon accepts numeric range")
+	TEST_ASSERT_EQUAL(test_balloon.effect_range, 100, "fun_balloon clamps effect_range to max 100")
+	usr = old_usr
+	qdel(balloon_ui)
+
+	// 14m. training_machine empty try_attack() + non-numeric ui_act validation
+	var/obj/structure/training_machine/test_tmach = allocate(/obj/structure/training_machine, run_loc_floor_bottom_left)
+	var/obj/item/training_toolbox/test_tbox = allocate(/obj/item/training_toolbox, run_loc_floor_bottom_left)
+	test_tmach.attach_item(test_tbox)
+	comms_user.moveToNullspace()
+	test_tmach.try_attack()
+	comms_user.forceMove(run_loc_floor_bottom_left)
+	var/datum/tgui/tmach_ui = new(comms_user, test_tmach, "TrainingMachine")
+	tmach_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_tmach.ui_act("range", list("range" = "bad"), tmach_ui), "training_machine rejects non-numeric range")
+	TEST_ASSERT(!test_tmach.ui_act("movespeed", list("movespeed" = "bad"), tmach_ui), "training_machine rejects non-numeric movespeed")
+	usr = old_usr
+	qdel(tmach_ui)
+
+	// 14n. dna_console: HARD_CRIT != STATUS_TRANSFORMING, add_advinj_mut from console without occupant, makeup_injector cooldown, Quality
+	var/obj/machinery/computer/scan_consolenew/test_dnacon = allocate(/obj/machinery/computer/scan_consolenew, run_loc_floor_bottom_left)
+	test_dnacon.set_machine_stat(NONE)
+	test_dnacon.connected_scanner = null
+	test_dnacon.is_viable_occupant = TRUE
+	var/mob/living/carbon/human/dna_subj = allocate(/mob/living/carbon/human, run_loc_floor_bottom_left)
+	test_dnacon.scanner_occupant = dna_subj
+	dna_subj.stat = HARD_CRIT
+	dna_subj.transformation_timer = null
+	var/list/dna_data_crit = test_dnacon.ui_data(comms_user)
+	TEST_ASSERT_EQUAL(dna_data_crit["subjectStatus"], SOFT_CRIT, "dna_console maps HARD_CRIT to SOFT_CRIT instead of colliding with STATUS_TRANSFORMING")
+	dna_subj.transformation_timer = 1
+	var/list/dna_data_trans = test_dnacon.ui_data(comms_user)
+	TEST_ASSERT_EQUAL(dna_data_trans["subjectStatus"], 4, "dna_console reports STATUS_TRANSFORMING (4) when transforming")
+	dna_subj.transformation_timer = null
+	test_dnacon.scanner_occupant = null
+	test_dnacon.is_viable_occupant = FALSE
+	var/datum/mutation/human/antenna/test_mut = new()
+	test_dnacon.stored_mutations += test_mut
+	test_dnacon.build_mutation_list(FALSE)
+	TEST_ASSERT_EQUAL(test_dnacon.tgui_console_mutations[1]["Quality"], test_mut.quality, "dna_console populates Quality for console mutations")
+	test_dnacon.injector_selection["TestInj"] = list()
+	var/datum/tgui/dnacon_ui = new(comms_user, test_dnacon, "DnaConsole")
+	dnacon_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(test_dnacon.ui_act("add_advinj_mut", list("advinj" = "TestInj", "source" = "console", "mutref" = REF(test_mut)), dnacon_ui), "dna_console add_advinj_mut succeeds from console without scanner occupant")
+	TEST_ASSERT_EQUAL(length(test_dnacon.injector_selection["TestInj"]), 1, "dna_console added console mutation to advanced injector")
+	var/datum/mutation/human/copied_inj_mut = test_dnacon.injector_selection["TestInj"][1]
+	TEST_ASSERT(test_dnacon.ui_act("del_adv_inj", list("name" = "TestInj"), dnacon_ui), "dna_console del_adv_inj succeeds")
+	TEST_ASSERT(QDELETED(copied_inj_mut), "dna_console del_adv_inj qdels copied mutations")
+	test_dnacon.genetic_makeup_buffer[1] = list("label" = "Slot1", "UI" = dna_subj.dna.uni_identity, "UE" = dna_subj.dna.unique_enzymes, "name" = dna_subj.real_name, "blood_type" = dna_subj.dna.blood_type)
+	test_dnacon.injectorready = world.time + 1000
+	TEST_ASSERT(!test_dnacon.ui_act("makeup_injector", list("index" = "1", "type" = "ui"), dnacon_ui), "dna_console makeup_injector enforces injectorready cooldown")
+	usr = old_usr
+	test_dnacon.stored_mutations -= test_mut
+	qdel(test_mut)
+	qdel(dnacon_ui)
+
+	// 14o. exodrone: space_left() > 0 uses last slot, null launch_for and null get_adventure_data guarded
+	var/obj/item/exodrone/test_exo = allocate(/obj/item/exodrone, run_loc_floor_bottom_left)
+	test_exo.location = null
+	test_exo.launch_for(null)
+	TEST_ASSERT_EQUAL(test_exo.drone_status, EXODRONE_IDLE, "exodrone launch_for(null) from station does not launch or runtime")
+	TEST_ASSERT(isnull(test_exo.get_adventure_data()), "exodrone get_adventure_data() returns null when no adventure is active")
+	for(var/exo_i in 1 to 5)
+		var/obj/item/pen/exo_filler = allocate(/obj/item/pen, test_exo)
+		exo_filler.forceMove(test_exo)
+	TEST_ASSERT_EQUAL(test_exo.space_left(), 1, "exodrone has 1 remaining cargo slot")
+	var/obj/item/pen/exo_last = allocate(/obj/item/pen, run_loc_floor_bottom_left)
+	test_exo.try_transfer(exo_last, FALSE)
+	TEST_ASSERT_EQUAL(exo_last.loc, test_exo, "exodrone try_transfer accepts item into last remaining cargo slot (space_left() > 0)")
+
+	// 14p. scanner_array: selected_site string ref, black_hole 6 walls, deep scan reveal on completion
+	var/obj/machinery/computer/exoscanner_control/test_exocon = allocate(/obj/machinery/computer/exoscanner_control, run_loc_floor_bottom_left)
+	var/datum/exploration_site/abandoned_refueling_station/test_site = new(1)
+	test_site.revealed = FALSE
+	test_exocon.selected_site = test_site
+	var/list/exocon_data = test_exocon.ui_data(comms_user)
+	TEST_ASSERT_EQUAL(exocon_data["selected_site"], ref(test_site), "scanner_array ui_data sends string ref for selected_site")
+	var/obj/machinery/exoscanner/test_dish = allocate(/obj/machinery/exoscanner, run_loc_floor_bottom_left)
+	var/turf/bh_center = get_step(get_step(run_loc_floor_bottom_left, NORTH), EAST)
+	test_dish.forceMove(bh_center)
+	var/list/bh_saved_density = list()
+	var/list/bh_neighbors = list(
+		get_step(bh_center, NORTH),
+		get_step(bh_center, SOUTH),
+		get_step(bh_center, EAST),
+		get_step(bh_center, WEST),
+		get_step(bh_center, NORTHEAST),
+		get_step(bh_center, NORTHWEST),
+		get_step(bh_center, SOUTHEAST),
+		get_step(bh_center, SOUTHWEST),
+	)
+	for(var/turf/bh_t in bh_neighbors)
+		bh_saved_density[bh_t] = bh_t.density
+		bh_t.density = FALSE
+	for(var/bh_i in 1 to 6)
+		var/turf/bh_wall = bh_neighbors[bh_i]
+		bh_wall.density = TRUE
+	var/datum/scan_condition/black_hole/test_bh = new()
+	TEST_ASSERT_EQUAL(test_bh.check_dish(test_dish), 1, "scanner_array black_hole condition accepts exactly 6 walls")
+	var/turf/bh_sixth = bh_neighbors[6]
+	bh_sixth.density = FALSE
+	TEST_ASSERT_EQUAL(test_bh.check_dish(test_dish), 0, "scanner_array black_hole condition rejects 5 walls")
+	for(var/turf/bh_t in bh_saved_density)
+		bh_t.density = bh_saved_density[bh_t]
+	qdel(test_bh)
+	test_site.scan_conditions = null
+	GLOB.exoscanner_controller.tracked_dishes |= test_dish
+	GLOB.exoscanner_controller.scan_power_cache = list()
+	var/datum/exoscan/test_deepscan = new(EXOSCAN_DEEP, test_site)
+	TEST_ASSERT(!test_site.revealed, "scanner_array EXOSCAN_DEEP does not reveal site at scan start")
+	test_deepscan.resolve_scan()
+	TEST_ASSERT(test_site.revealed && test_site.deep_scan_complete, "scanner_array EXOSCAN_DEEP reveals site upon resolve_scan()")
+	GLOB.exoscanner_controller.tracked_dishes -= test_dish
+	GLOB.exoscanner_controller.scan_power_cache = list()
+	test_exocon.selected_site = null
+	qdel(test_site)
+
+	// 14q. nanites: number.dm accepts 0, nanite_remote locks update_name/load + validates mode, cloud controller OOB/delete_backup, programmer null program, programs missing extra setting
+	var/datum/nanite_extra_setting/number/test_numset = new(5, 0, 10)
+	test_numset.set_value(0)
+	TEST_ASSERT_EQUAL(test_numset.value, 0, "nanite extra_settings/number accepts 0")
+	test_numset.set_value("0")
+	TEST_ASSERT_EQUAL(test_numset.value, 0, "nanite extra_settings/number accepts string '0'")
+	qdel(test_numset)
+
+	var/obj/item/nanite_remote/test_nrem = allocate(/obj/item/nanite_remote, run_loc_floor_bottom_left)
+	test_nrem.current_program_name = "Initial"
+	test_nrem.saved_settings = list(list("id" = 1, "name" = "Saved", "code" = 42, "mode" = "Local", "relay_code" = 0))
+	var/datum/tgui/nrem_ui = new(comms_user, test_nrem, "NaniteRemote")
+	nrem_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_nrem.ui_act("select_mode", list("mode" = "BogusMode"), nrem_ui), "nanite_remote rejects invalid mode")
+	test_nrem.locked = TRUE
+	TEST_ASSERT(!test_nrem.ui_act("update_name", list("name" = "Hacked"), nrem_ui), "nanite_remote rejects update_name while locked")
+	TEST_ASSERT_EQUAL(test_nrem.current_program_name, "Initial", "nanite_remote preserves name while locked")
+	TEST_ASSERT(!test_nrem.ui_act("load", list("save_id" = 1), nrem_ui), "nanite_remote rejects load while locked")
+	TEST_ASSERT_EQUAL(test_nrem.code, 0, "nanite_remote preserves code on locked load attempt")
+	usr = old_usr
+	qdel(nrem_ui)
+
+	var/obj/machinery/computer/nanite_cloud_controller/test_ncloud = allocate(/obj/machinery/computer/nanite_cloud_controller, run_loc_floor_bottom_left)
+	test_ncloud.set_machine_stat(NONE)
+	test_ncloud.generate_backup(77, comms_user)
+	test_ncloud.current_view = 77
+	var/datum/tgui/ncloud_ui = new(comms_user, test_ncloud, "NaniteCloudControl")
+	ncloud_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_ncloud.ui_act("remove_program", list("program_id" = 99), ncloud_ui), "nanite_cloud_controller rejects OOB program_id")
+	TEST_ASSERT(!test_ncloud.ui_act("remove_program", list("program_id" = 0), ncloud_ui), "nanite_cloud_controller rejects program_id = 0")
+	TEST_ASSERT(!test_ncloud.ui_act("toggle_rule_logic", list("program_id" = 99), ncloud_ui), "nanite_cloud_controller toggle_rule_logic rejects OOB program_id")
+	TEST_ASSERT(test_ncloud.ui_act("update_new_backup_value", list("value" = 250), ncloud_ui), "nanite_cloud_controller update_new_backup_value clamps and returns TRUE")
+	TEST_ASSERT_EQUAL(test_ncloud.new_backup_id, 100, "nanite_cloud_controller clamped new_backup_id to 100")
+	TEST_ASSERT(test_ncloud.ui_act("delete_backup", list(), ncloud_ui), "nanite_cloud_controller delete_backup succeeds")
+	TEST_ASSERT_EQUAL(test_ncloud.current_view, 0, "nanite_cloud_controller delete_backup resets current_view to 0")
+	usr = old_usr
+	qdel(ncloud_ui)
+
+	var/obj/machinery/nanite_programmer/test_nprog = allocate(/obj/machinery/nanite_programmer, run_loc_floor_bottom_left)
+	test_nprog.set_machine_stat(NONE)
+	test_nprog.program = null
+	var/datum/tgui/nprog_ui = new(comms_user, test_nprog, "NaniteProgrammer")
+	nprog_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_nprog.ui_act("toggle_active", list(), nprog_ui), "nanite_programmer rejects toggle_active when program is null")
+	TEST_ASSERT(!test_nprog.ui_act("set_code", list("target_code" = "activation", "code" = 123), nprog_ui), "nanite_programmer rejects set_code when program is null")
+	var/datum/nanite_program/nervous/test_np = new()
+	test_np.set_extra_setting("nonexistent_setting", 123)
+	qdel(test_np)
+	usr = old_usr
+	qdel(nprog_ui)
+
+	// 14r. abductor experiment guards null mind and non-human occupant
+	var/obj/machinery/abductor/experiment/test_abd_exp = allocate(/obj/machinery/abductor/experiment, run_loc_floor_bottom_left)
+	var/mob/living/carbon/human/mindless_user = allocate(/mob/living/carbon/human, run_loc_floor_bottom_left)
+	mindless_user.mind = null
+	TEST_ASSERT_EQUAL(test_abd_exp.experiment(comms_user, 1, mindless_user), "Authorization failure. Contact mothership immediately.", "abductor experiment guards null user.mind cleanly")
+
 	b7_admin.client = null
 	b7_client.holder = null
 	qdel(b7_admin)
@@ -1675,12 +2127,14 @@
 	borg = to_borg
 
 /datum/kepler_test_admin_holder
+	var/rights = ALL
 
 /datum/kepler_test_admin_holder/proc/check_for_rights(rights_required)
-	return TRUE
+	return (rights & rights_required) != 0
 
 /datum/kepler_test_admin_client
 	var/ckey = "testadmin"
+	var/mob/mob
 	var/datum/kepler_test_admin_holder/holder
 
 /datum/kepler_test_admin_mob

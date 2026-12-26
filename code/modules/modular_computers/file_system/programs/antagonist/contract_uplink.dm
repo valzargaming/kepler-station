@@ -24,19 +24,29 @@
 		return
 
 	var/mob/living/user = usr
-	var/obj/item/computer_hardware/hard_drive/small/syndicate/hard_drive = computer.all_components[MC_HDD]
+	var/obj/item/computer_hardware/hard_drive/small/syndicate/hard_drive = computer?.all_components[MC_HDD]
 
 	switch(action)
 		if("PRG_contract-accept")
+			var/datum/contractor_hub/hub = hard_drive?.traitor_data?.contractor_hub
+			if(!hub || hub.current_contract)
+				return FALSE
 			var/contract_id = text2num(params["contract_id"])
+			if(!isnum(contract_id) || !ISINTEGER(contract_id) || contract_id < 1 || contract_id > length(hub.assigned_contracts))
+				return FALSE
+			var/datum/syndicate_contract/contract = hub.assigned_contracts[contract_id]
+			if(!contract || contract.status != CONTRACT_STATUS_INACTIVE)
+				return FALSE
 
 			// Set as the active contract
-			hard_drive.traitor_data.contractor_hub.assigned_contracts[contract_id].status = CONTRACT_STATUS_ACTIVE
-			hard_drive.traitor_data.contractor_hub.current_contract = hard_drive.traitor_data.contractor_hub.assigned_contracts[contract_id]
+			contract.status = CONTRACT_STATUS_ACTIVE
+			hub.current_contract = contract
 
 			program_icon_state = "single_contract"
 			return TRUE
 		if("PRG_login")
+			if(!istype(hard_drive) || !user?.mind)
+				return FALSE
 			var/datum/antagonist/traitor/traitor_data = user.mind.has_antag_datum(/datum/antagonist/traitor)
 
 			// Bake their data right into the hard drive, or we don't allow non-antags gaining access to an unused
@@ -61,10 +71,13 @@
 				error = "UNAUTHORIZED USER"
 			return TRUE
 		if("PRG_call_extraction")
-			if (hard_drive.traitor_data.contractor_hub.current_contract.status != CONTRACT_STATUS_EXTRACTING)
-				if (hard_drive.traitor_data.contractor_hub.current_contract.handle_extraction(user))
+			var/datum/contractor_hub/hub = hard_drive?.traitor_data?.contractor_hub
+			if(!hub?.current_contract)
+				return FALSE
+			if (hub.current_contract.status != CONTRACT_STATUS_EXTRACTING)
+				if (hub.current_contract.handle_extraction(user))
 					user.playsound_local(user, 'sound/effects/confirmdropoff.ogg', 100, TRUE)
-					hard_drive.traitor_data.contractor_hub.current_contract.status = CONTRACT_STATUS_EXTRACTING
+					hub.current_contract.status = CONTRACT_STATUS_EXTRACTING
 
 					program_icon_state = "extracted"
 				else
@@ -76,18 +89,23 @@
 
 			return TRUE
 		if("PRG_contract_abort")
-			var/contract_id = hard_drive.traitor_data.contractor_hub.current_contract.id
+			var/datum/contractor_hub/hub = hard_drive?.traitor_data?.contractor_hub
+			if(!hub?.current_contract || hub.current_contract.status == CONTRACT_STATUS_EXTRACTING)
+				return FALSE
 
-			hard_drive.traitor_data.contractor_hub.current_contract = null
-			hard_drive.traitor_data.contractor_hub.assigned_contracts[contract_id].status = CONTRACT_STATUS_ABORTED
+			hub.current_contract.status = CONTRACT_STATUS_ABORTED
+			hub.current_contract = null
 
 			program_icon_state = "contracts"
 
 			return TRUE
 		if("PRG_redeem_TC")
-			if (hard_drive.traitor_data.contractor_hub.contract_TC_to_redeem)
+			var/datum/contractor_hub/hub = hard_drive?.traitor_data?.contractor_hub
+			if(!hub)
+				return FALSE
+			if (hub.contract_TC_to_redeem)
 				var/obj/item/stack/telecrystal/crystals = new /obj/item/stack/telecrystal(get_turf(user),
-															hard_drive.traitor_data.contractor_hub.contract_TC_to_redeem)
+															hub.contract_TC_to_redeem)
 				if(ishuman(user))
 					var/mob/living/carbon/human/H = user
 					if(H.put_in_hands(crystals))
@@ -95,8 +113,8 @@
 					else
 						to_chat(user, "<span class='notice'>Your payment materializes onto the floor.</span>")
 
-				hard_drive.traitor_data.contractor_hub.contract_TC_payed_out += hard_drive.traitor_data.contractor_hub.contract_TC_to_redeem
-				hard_drive.traitor_data.contractor_hub.contract_TC_to_redeem = 0
+				hub.contract_TC_payed_out += hub.contract_TC_to_redeem
+				hub.contract_TC_to_redeem = 0
 				return TRUE
 			else
 				user.playsound_local(user, 'sound/machines/uplinkerror.ogg', 50)
@@ -111,25 +129,30 @@
 			info_screen = !info_screen
 			return TRUE
 		if ("buy_hub")
-			if (hard_drive.traitor_data.owner.current == user)
+			var/datum/contractor_hub/hub = hard_drive?.traitor_data?.contractor_hub
+			if(!hub)
+				return FALSE
+			if (hard_drive.traitor_data.owner?.current == user)
 				var/item = params["item"]
 
-				for (var/datum/contractor_item/hub_item in hard_drive.traitor_data.contractor_hub.hub_items)
+				for (var/datum/contractor_item/hub_item in hub.hub_items)
 					if (hub_item.name == item)
-						hub_item.handle_purchase(hard_drive.traitor_data.contractor_hub, user)
+						hub_item.handle_purchase(hub, user)
 			else
 				error = "Invalid user... You weren't recognised as the user of this system."
+			return TRUE
 
 /datum/computer_file/program/contract_uplink/ui_data(mob/user)
 	var/list/data = list()
-	var/obj/item/computer_hardware/hard_drive/small/syndicate/hard_drive = computer.all_components[MC_HDD]
+	var/obj/item/computer_hardware/hard_drive/small/syndicate/hard_drive = computer?.all_components[MC_HDD]
 	var/screen_to_be = null
 
+	data += get_header_data()
 	data["first_load"] = first_load
+	data["error"] = error
 
-	if (hard_drive && hard_drive.traitor_data != null)
+	if (hard_drive && hard_drive.traitor_data?.contractor_hub)
 		var/datum/antagonist/traitor/traitor_data = hard_drive.traitor_data
-		data += get_header_data()
 
 		if (traitor_data.contractor_hub.current_contract)
 			data["ongoing_contract"] = TRUE
@@ -151,8 +174,6 @@
 		data["contract_rep"] = traitor_data.contractor_hub.contract_rep
 
 		data["info_screen"] = info_screen
-
-		data["error"] = error
 
 		for (var/datum/contractor_item/hub_item in traitor_data.contractor_hub.hub_items)
 			data["contractor_hub_items"] += list(list(
@@ -181,12 +202,13 @@
 			var/turf/dropoff_turf
 			data["current_location"] = "[get_area_name(curr, TRUE)]"
 
-			for (var/turf/content in traitor_data.contractor_hub.current_contract.contract.dropoff.contents)
-				if (isturf(content))
-					dropoff_turf = content
-					break
+			if (traitor_data.contractor_hub.current_contract.contract?.dropoff)
+				for (var/turf/content in traitor_data.contractor_hub.current_contract.contract.dropoff.contents)
+					if (isturf(content))
+						dropoff_turf = content
+						break
 
-			if(curr.z == dropoff_turf.z) //Direction calculations for same z-level only
+			if(curr && dropoff_turf && curr.z == dropoff_turf.z) //Direction calculations for same z-level only
 				direction = uppertext(dir2text(get_dir(curr, dropoff_turf))) //Direction text (East, etc). Not as precise, but still helpful.
 				if(get_area(user) == traitor_data.contractor_hub.current_contract.contract.dropoff)
 					direction = "LOCATION CONFIRMED"

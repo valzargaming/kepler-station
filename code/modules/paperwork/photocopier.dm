@@ -92,6 +92,9 @@
 			if(busy)
 				to_chat(usr, "<span class='warning'>[src] is currently busy copying something. Please wait until it is finished.</span>")
 				return FALSE
+			if(!toner_cartridge || !has_enough_toner())
+				to_chat(usr, "<span class='warning'>[src] does not have enough toner.</span>")
+				return FALSE
 			if(paper_copy)
 				if(!length(paper_copy.info))
 					to_chat(usr, "<span class='warning'>An error message flashes across [src]'s screen: \"The supplied paper is blank. Aborting.\"</span>")
@@ -130,14 +133,21 @@
 
 		// AI printing photos from their saved images.
 		if("ai_photo")
+			if(!isAI(usr))
+				return FALSE
 			if(busy)
 				to_chat(usr, "<span class='warning'>[src] is currently busy copying something. Please wait until it is finished.</span>")
 				return FALSE
+			if(!toner_cartridge || toner_cartridge.charges < PHOTO_TONER_USE)
+				to_chat(usr, "<span class='warning'>[src] does not have enough toner.</span>")
+				return FALSE
 			var/mob/living/silicon/ai/tempAI = usr
-			if(!length(tempAI.aicamera.stored))
+			if(!tempAI.aicamera || !length(tempAI.aicamera.stored))
 				to_chat(usr, "<span class='boldannounce'>No images saved.</span>")
-				return
+				return FALSE
 			var/datum/picture/selection = tempAI.aicamera.selectpicture(usr)
+			if(!selection || !toner_cartridge || toner_cartridge.charges < PHOTO_TONER_USE)
+				return FALSE
 			var/obj/item/photo/photo = new(loc, selection) // AI prints color photos only.
 			give_pixel_offset(photo)
 			toner_cartridge.charges -= PHOTO_TONER_USE
@@ -151,6 +161,8 @@
 
 		// Remove the toner cartridge from the copier.
 		if("remove_toner")
+			if(!toner_cartridge)
+				return FALSE
 			if(issilicon(usr) || (ishuman(usr) && !usr.put_in_hands(toner_cartridge)))
 				toner_cartridge.forceMove(drop_location())
 			toner_cartridge = null
@@ -158,13 +170,18 @@
 
 		// Set the number of copies to be printed with 1 click of the "copy" button.
 		if("set_copies")
-			num_copies = clamp(text2num(params["num_copies"]), 1, MAX_COPIES_AT_ONCE)
+			var/copies = text2num(params["num_copies"])
+			if(!isnum(copies))
+				return FALSE
+			num_copies = clamp(round(copies), 1, MAX_COPIES_AT_ONCE)
 			return TRUE
 
 /**
  * Determines if the photocopier has enough toner to create `num_copies` amount of copies of the currently inserted item.
  */
 /obj/machinery/photocopier/proc/has_enough_toner()
+	if(!toner_cartridge)
+		return FALSE
 	if(paper_copy)
 		return toner_cartridge.charges >= (PAPER_TONER_USE * num_copies)
 	else if(document_copy)
@@ -228,7 +245,7 @@
  * Checks first if `paper_copy` exists. Since this proc is called from a timer, it's possible that it was removed.
  */
 /obj/machinery/photocopier/proc/make_paper_copy()
-	if(!paper_copy)
+	if(!paper_copy || !toner_cartridge || toner_cartridge.charges < PAPER_TONER_USE)
 		return
 	var/obj/item/paper/copied_paper = new(loc)
 	give_pixel_offset(copied_paper)
@@ -244,7 +261,7 @@
 	copied_paper.info += "</font>"
 	copied_paper.name = paper_copy.name
 	copied_paper.update_icon()
-	copied_paper.stamps = paper_copy.stamps
+	copied_paper.stamps = paper_copy.stamps?.Copy()
 	if(paper_copy.stamped)
 		copied_paper.stamped = paper_copy.stamped.Copy()
 	copied_paper.copy_overlays(paper_copy, TRUE)
@@ -256,7 +273,7 @@
  * Checks first if `photo_copy` exists. Since this proc is called from a timer, it's possible that it was removed.
  */
 /obj/machinery/photocopier/proc/make_photo_copy()
-	if(!photo_copy)
+	if(!photo_copy || !toner_cartridge || toner_cartridge.charges < PHOTO_TONER_USE)
 		return
 	var/obj/item/photo/copied_pic = new(loc, photo_copy.picture.Copy(color_mode == PHOTO_GREYSCALE ? TRUE : FALSE))
 	give_pixel_offset(copied_pic)
@@ -268,7 +285,7 @@
  * Checks first if `document_copy` exists. Since this proc is called from a timer, it's possible that it was removed.
  */
 /obj/machinery/photocopier/proc/make_document_copy()
-	if(!document_copy)
+	if(!document_copy || !toner_cartridge || toner_cartridge.charges < DOCUMENT_TONER_USE)
 		return
 	var/obj/item/documents/photocopy/copied_doc = new(loc, document_copy)
 	give_pixel_offset(copied_doc)
@@ -281,7 +298,7 @@
  * Additionally checks that the mob has their clothes off.
  */
 /obj/machinery/photocopier/proc/make_ass_copy()
-	if(!check_ass())
+	if(!check_ass() || !toner_cartridge || toner_cartridge.charges < ASS_TONER_USE)
 		return
 	if(ishuman(ass) && (ass.get_item_by_slot(ITEM_SLOT_ICLOTHING) || ass.get_item_by_slot(ITEM_SLOT_OCLOTHING)))
 		to_chat(usr, "<span class='notice'>You feel kind of silly, copying [ass == usr ? "your" : ass][ass == usr ? "" : "\'s"] ass with [ass == usr ? "your" : "[ass.p_their()]"] clothes on.</span>" )
@@ -386,7 +403,7 @@
 
 /obj/machinery/photocopier/obj_break(damage_flag)
 	. = ..()
-	if(. && toner_cartridge.charges)
+	if(. && toner_cartridge?.charges)
 		new /obj/effect/decal/cleanable/oil(get_turf(src))
 		toner_cartridge.charges = 0
 
