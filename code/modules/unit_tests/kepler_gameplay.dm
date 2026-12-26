@@ -87,3 +87,89 @@
 	TEST_ASSERT(isnull(test_ferry.destination_zone), "complete_transit() clears destination_zone")
 	TEST_ASSERT_EQUAL(test_ferry.transit_eta, 0, "complete_transit() clears transit_eta")
 	qdel(test_ferry)
+
+	// 6. RomulusFacility.dmm KSCC13 machinery placements (static DMM contract + live world check when Romulus Facility is loaded)
+	var/dmm_path = "_maps/map_files/RomulusFacility/RomulusFacility.dmm"
+	TEST_ASSERT(fexists(dmm_path), "RomulusFacility.dmm exists")
+	var/dmm_text = file2text(dmm_path)
+	TEST_ASSERT(length(dmm_text) > 0, "RomulusFacility.dmm is readable")
+	TEST_ASSERT(count_occurrences(dmm_text, "/obj/machinery/kepler/reality_anchor") >= 1, "RomulusFacility.dmm places at least 1 reality_anchor")
+	TEST_ASSERT(count_occurrences(dmm_text, "/obj/machinery/kepler/drill_site") >= 1, "RomulusFacility.dmm places at least 1 drill_site")
+	TEST_ASSERT(count_occurrences(dmm_text, "/obj/machinery/kepler/dealernet_terminal") >= 2, "RomulusFacility.dmm places at least 2 dealernet_terminal instances")
+	TEST_ASSERT(findtextEx(dmm_text, "zone_id = \"[KEPLER_ZONE_SURFACE]\"") || findtextEx(dmm_text, "zone_id = \"[KEPLER_ZONE_RUINS]\""), "RomulusFacility.dmm configures an exterior Dealernet terminal zone_id")
+	TEST_ASSERT(count_occurrences(dmm_text, "/obj/machinery/kepler/ferry_console") >= 1, "RomulusFacility.dmm places at least 1 ferry_console")
+	TEST_ASSERT(count_occurrences(dmm_text, "/obj/machinery/kepler/nuclear_silo") >= 1, "RomulusFacility.dmm places at least 1 nuclear_silo")
+	TEST_ASSERT(count_occurrences(dmm_text, "/obj/machinery/kepler/anti_air") >= 1, "RomulusFacility.dmm places at least 1 anti_air")
+	TEST_ASSERT(count_occurrences(dmm_text, "/obj/machinery/status_display/kepler_stability") >= 3, "RomulusFacility.dmm places at least 3 kepler_stability status displays")
+
+	if(SSmapping?.config?.map_name == "Romulus Facility")
+		var/anchors = 0
+		var/drills = 0
+		var/dealernets_bunker = 0
+		var/dealernets_exterior = 0
+		var/ferries = 0
+		var/silos = 0
+		var/anti_airs = 0
+		var/displays = 0
+		var/test_z = run_loc_floor_bottom_left.z
+
+		for(var/obj/machinery/M in GLOB.machines)
+			if(QDELETED(M) || M.z == test_z || !is_station_level(M.z))
+				continue
+			if(istype(M, /obj/machinery/kepler/reality_anchor))
+				TEST_ASSERT(isfloorturf(get_turf(M)), "Mapped reality_anchor at [AREACOORD(M)] must sit on an open floor")
+				TEST_ASSERT(M.powered() && !(M.machine_stat & NOPOWER), "Mapped reality_anchor at [AREACOORD(M)] must be powered")
+				anchors++
+			else if(istype(M, /obj/machinery/kepler/drill_site))
+				TEST_ASSERT(isfloorturf(get_turf(M)), "Mapped drill_site at [AREACOORD(M)] must sit on an open floor")
+				TEST_ASSERT(M.powered() && !(M.machine_stat & NOPOWER), "Mapped drill_site at [AREACOORD(M)] must be powered")
+				drills++
+			else if(istype(M, /obj/machinery/kepler/dealernet_terminal))
+				var/obj/machinery/kepler/dealernet_terminal/DT = M
+				TEST_ASSERT(isfloorturf(get_turf(DT)), "Mapped dealernet_terminal at [AREACOORD(DT)] must sit on an open floor")
+				TEST_ASSERT(DT.powered() && !(DT.machine_stat & NOPOWER), "Mapped dealernet_terminal at [AREACOORD(DT)] must be powered")
+				if(DT.zone_id == KEPLER_ZONE_BUNKER)
+					dealernets_bunker++
+				else if(DT.zone_id == KEPLER_ZONE_SURFACE || DT.zone_id == KEPLER_ZONE_RUINS)
+					dealernets_exterior++
+			else if(istype(M, /obj/machinery/kepler/ferry_console))
+				TEST_ASSERT(isfloorturf(get_turf(M)), "Mapped ferry_console at [AREACOORD(M)] must sit on an open floor")
+				TEST_ASSERT(M.powered() && !(M.machine_stat & NOPOWER), "Mapped ferry_console at [AREACOORD(M)] must be powered")
+				ferries++
+			else if(istype(M, /obj/machinery/kepler/nuclear_silo))
+				TEST_ASSERT(isfloorturf(get_turf(M)), "Mapped nuclear_silo at [AREACOORD(M)] must sit on an open floor")
+				TEST_ASSERT(M.powered() && !(M.machine_stat & NOPOWER), "Mapped nuclear_silo at [AREACOORD(M)] must be powered")
+				silos++
+			else if(istype(M, /obj/machinery/kepler/anti_air))
+				TEST_ASSERT(isfloorturf(get_turf(M)), "Mapped anti_air at [AREACOORD(M)] must sit on an open floor")
+				TEST_ASSERT(M.powered() && !(M.machine_stat & NOPOWER), "Mapped anti_air at [AREACOORD(M)] must be powered")
+				anti_airs++
+			else if(istype(M, /obj/machinery/status_display/kepler_stability))
+				TEST_ASSERT(isfloorturf(get_turf(M)), "Mapped kepler_stability display at [AREACOORD(M)] must sit on an open floor")
+				TEST_ASSERT(M.powered() && !(M.machine_stat & NOPOWER), "Mapped kepler_stability display at [AREACOORD(M)] must be powered")
+				TEST_ASSERT(M.pixel_x != 0 || M.pixel_y != 0, "Mapped kepler_stability display at [AREACOORD(M)] must use wall-mount pixel offset")
+				TEST_ASSERT(M in SSsociostatic.wall_displays, "Mapped kepler_stability display at [AREACOORD(M)] must register in SSsociostatic.wall_displays")
+				displays++
+
+		TEST_ASSERT(anchors >= 1, "Romulus Facility instantiated at least 1 reality_anchor")
+		TEST_ASSERT(drills >= 1, "Romulus Facility instantiated at least 1 drill_site")
+		TEST_ASSERT(dealernets_bunker >= 1, "Romulus Facility instantiated at least 1 bunker dealernet_terminal")
+		TEST_ASSERT(dealernets_exterior >= 1, "Romulus Facility instantiated at least 1 exterior (surface/ruins) dealernet_terminal")
+		TEST_ASSERT(ferries >= 1, "Romulus Facility instantiated at least 1 ferry_console")
+		TEST_ASSERT(silos >= 1, "Romulus Facility instantiated at least 1 nuclear_silo")
+		TEST_ASSERT(anti_airs >= 1, "Romulus Facility instantiated at least 1 anti_air")
+		TEST_ASSERT(displays >= 3, "Romulus Facility instantiated at least 3 kepler_stability displays")
+
+/datum/unit_test/kepler_gameplay_integration/proc/count_occurrences(haystack, needle)
+	if(!istext(haystack) || !istext(needle) || !length(needle))
+		return 0
+	var/count = 0
+	var/pos = 1
+	var/step = length(needle)
+	while(TRUE)
+		pos = findtextEx(haystack, needle, pos)
+		if(!pos)
+			break
+		count++
+		pos += step
+	return count
