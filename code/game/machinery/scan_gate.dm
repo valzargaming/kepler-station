@@ -177,7 +177,7 @@
 	set_scanline("alarm", 20)
 
 /obj/machinery/scanner_gate/can_interact(mob/user)
-	if(locked)
+	if(locked && !issilicon(user))
 		return FALSE
 	return ..()
 
@@ -187,9 +187,10 @@
 		ui = new(user, src, "ScannerGate", name)
 		ui.open()
 
-/obj/machinery/scanner_gate/ui_data()
+/obj/machinery/scanner_gate/ui_data(mob/user)
 	var/list/data = list()
 	data["locked"] = locked
+	data["siliconUser"] = issilicon(user)
 	data["scan_mode"] = scangate_mode
 	data["reverse"] = reverse
 	data["nanite_cloud"] = nanite_cloud
@@ -203,6 +204,9 @@
 	if(.)
 		return
 
+	if(action != "toggle_lock" && locked)
+		return
+
 	switch(action)
 		if("set_mode")
 			var/new_mode = params["new_mode"]
@@ -214,13 +218,15 @@
 		if("toggle_lock")
 			if(allowed(usr))
 				locked = !locked
-			. = TRUE
+				. = TRUE
 		if("set_disease_threshold")
 			var/new_threshold = params["new_threshold"]
 			disease_threshold = new_threshold
 			. = TRUE
 		if("set_nanite_cloud")
 			var/new_cloud = text2num(params["new_cloud"])
+			if(!isnum(new_cloud))
+				return
 			nanite_cloud = clamp(round(new_cloud, 1), 1, 100)
 			. = TRUE
 		//Some species are not scannable, like abductors (too unknown), androids (too artificial) or skeletons (too magic)

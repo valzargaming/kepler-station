@@ -53,8 +53,8 @@ GLOBAL_LIST(labor_sheet_values)
 		data["emagged"] = TRUE
 		can_go_home = TRUE
 	var/obj/item/card/id/I
-	if(isliving(usr))
-		var/mob/living/L = usr
+	if(isliving(user))
+		var/mob/living/L = user
 		I = L.get_idcard(TRUE)
 	if(istype(I, /obj/item/card/id/prisoner))
 		var/obj/item/card/id/prisoner/P = I
@@ -82,6 +82,8 @@ GLOBAL_LIST(labor_sheet_values)
 	var/mob/M = usr
 	switch(action)
 		if("claim_points")
+			if(!stacking_machine)
+				return
 			var/obj/item/card/id/I
 			if(isliving(M))
 				var/mob/living/L = M
@@ -95,6 +97,15 @@ GLOBAL_LIST(labor_sheet_values)
 			else
 				to_chat(M, "<span class='alert'>No valid id for point transfer detected.</span>")
 		if("move_shuttle")
+			var/can_go_home = !!(obj_flags & EMAGGED)
+			if(!can_go_home && isliving(M))
+				var/mob/living/L = M
+				var/obj/item/card/id/prisoner/P = L.get_idcard(TRUE)
+				if(istype(P) && P.points >= P.goal)
+					can_go_home = TRUE
+			if(!can_go_home)
+				to_chat(M, "<span class='alert'>Point goal not met.</span>")
+				return
 			if(!alone_in_area(get_area(src), M))
 				to_chat(M, "<span class='alert'>Prisoners are only allowed to be released while alone.</span>")
 				return

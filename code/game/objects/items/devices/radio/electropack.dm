@@ -115,8 +115,8 @@
 		if("freq")
 			var/value = unformat_frequency(params["freq"])
 			if(value)
-				frequency = sanitize_frequency(value, TRUE)
-				set_frequency(frequency)
+				var/new_freq = sanitize_frequency(value, TRUE)
+				set_frequency(new_freq)
 				. = TRUE
 		if("code")
 			var/value = text2num(params["code"])
@@ -126,7 +126,7 @@
 				. = TRUE
 		if("reset")
 			if(params["reset"] == "freq")
-				frequency = initial(frequency)
+				set_frequency(initial(frequency))
 				. = TRUE
 			else if(params["reset"] == "code")
 				code = initial(code)

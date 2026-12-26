@@ -127,6 +127,7 @@ GLOBAL_LIST_EMPTY(announcement_systems)
 			if(NewMessage)
 				arrival = NewMessage
 				log_game("The arrivals announcement was updated: [NewMessage] by:[key_name(usr)]")
+				. = TRUE
 		if("NewheadText")
 			var/NewMessage = trim(html_encode(param["newText"]), MAX_MESSAGE_LEN)
 			if(!usr.canUseTopic(src, !issilicon(usr)))
@@ -134,12 +135,15 @@ GLOBAL_LIST_EMPTY(announcement_systems)
 			if(NewMessage)
 				newhead = NewMessage
 				log_game("The head announcement was updated: [NewMessage] by:[key_name(usr)]")
+				. = TRUE
 		if("NewheadToggle")
 			newheadToggle = !newheadToggle
 			update_icon()
+			. = TRUE
 		if("ArrivalToggle")
 			arrivalToggle = !arrivalToggle
 			update_icon()
+			. = TRUE
 	add_fingerprint(usr)
 
 /obj/machinery/announcement_system/attack_robot(mob/living/silicon/user)

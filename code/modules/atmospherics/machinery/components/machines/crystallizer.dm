@@ -323,8 +323,11 @@
 			investigate_log("was set to recipe [recipe_name ? recipe_name : "null"] by [key_name(usr)]", INVESTIGATE_ATMOS)
 			. = TRUE
 		if("gas_input")
-			var/_gas_input = params["gas_input"]
+			var/_gas_input = text2num(params["gas_input"])
+			if(isnull(_gas_input) || _gas_input < 0)
+				return
 			gas_input = clamp(_gas_input, 0, 500)
+			. = TRUE
 	update_icon()
 
 #undef MIN_PROGRESS_AMOUNT

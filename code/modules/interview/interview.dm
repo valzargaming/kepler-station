@@ -80,7 +80,7 @@
 	GLOB.interviews.cooldown_ckeys |= owner_ckey
 	log_admin_private("[key_name(denied_by)] has denied interview #[id] for [owner_ckey][!owner ? "(DC)": ""].")
 	message_admins("<span class='adminnotice'>[key_name(denied_by)] has denied interview #[id] for [owner_ckey][!owner ? "(DC)": ""].</span>")
-	addtimer(CALLBACK(GLOB.interviews, /datum/interview_manager.proc/release_from_cooldown, owner_ckey), 180)
+	addtimer(CALLBACK(GLOB.interviews, /datum/interview_manager.proc/release_from_cooldown, owner_ckey), 3 MINUTES)
 	if (owner)
 		SEND_SOUND(owner, sound('sound/effects/adminhelp.ogg'))
 		to_chat(owner, "<font color='red' size='4'><b>-- Interview Update --</b></font>" \
@@ -125,7 +125,10 @@
 	switch(action)
 		if ("update_answer")
 			if (!read_only)
-				responses[text2num(params["qidx"])] = copytext_char(params["answer"], 1, 501) // byond indexing moment
+				var/qidx = text2num(params["qidx"])
+				if (!isnum(qidx) || qidx != round(qidx) || qidx < 1 || qidx > length(responses))
+					return
+				responses[qidx] = copytext_char(params["answer"], 1, 501) // byond indexing moment
 				. = TRUE
 		if ("submit")
 			if (!read_only)
@@ -133,15 +136,15 @@
 				GLOB.interviews.enqueue(src)
 				. = TRUE
 		if ("approve")
-			if (usr.client?.holder && status == INTERVIEW_PENDING)
-				src.approve(usr)
+			if (usr?.client?.holder && status == INTERVIEW_PENDING)
+				src.approve(usr.client)
 				. = TRUE
 		if ("deny")
-			if (usr.client?.holder && status == INTERVIEW_PENDING)
-				src.deny(usr)
+			if (usr?.client?.holder && status == INTERVIEW_PENDING)
+				src.deny(usr.client)
 				. = TRUE
 		if ("adminpm")
-			if (usr.client?.holder && owner)
+			if (usr?.client?.holder && owner)
 				usr.client.cmd_admin_pm(owner, null)
 
 /datum/interview/ui_data(mob/user)

@@ -116,6 +116,12 @@
 				return FALSE
 			var/x = text2num(params["x"])
 			var/y = text2num(params["y"])
+			if(!isnum(x) || !isnum(y) || x != round(x) || y != round(y))
+				return FALSE
+			if(x < 1 || x > width || y < 1 || y > height)
+				return FALSE
+			if(!islist(grid) || x > length(grid) || !islist(grid[x]) || y > length(grid[x]))
+				return FALSE
 			grid[x][y] = color
 			used = TRUE
 			update_icon()

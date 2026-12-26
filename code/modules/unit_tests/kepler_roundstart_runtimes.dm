@@ -1134,6 +1134,539 @@
 	test_rods.reactor = null
 	qdel(rods_ui)
 
+	// 13. TGUI 5 Batch 7A & 7B DM bug regressions
+	// 13a. abductor/console Initialize populates possible_gear and returns LATELOAD (no duplicate overwrite)
+	var/obj/machinery/abductor/console/test_abd_con = allocate(/obj/machinery/abductor/console)
+	TEST_ASSERT(islist(test_abd_con.possible_gear) && length(test_abd_con.possible_gear) > 0, "abductor/console Initialize populates possible_gear")
+	var/list/abd_static = test_abd_con.ui_static_data(comms_user)
+	TEST_ASSERT(islist(abd_static["categories"]) && length(abd_static["categories"]) > 0, "abductor/console ui_static_data exposes gear categories")
+
+	// 13b. achievement_data ui_data sends user_ckey
+	var/datum/kepler_test_admin_holder/b7_holder = new()
+	var/datum/kepler_test_admin_client/b7_client = new()
+	b7_client.holder = b7_holder
+	var/datum/kepler_test_admin_mob/b7_admin = new()
+	b7_admin.client = b7_client
+	var/datum/achievement_data/test_ach = new("testadmin")
+	var/list/ach_data = test_ach.ui_data(b7_admin)
+	TEST_ASSERT_EQUAL(ach_data["user_ckey"], "testadmin", "achievement_data ui_data sends user_ckey")
+	qdel(test_ach)
+
+	// 13c. aquarium ui_act("remove") returns TRUE when removing contents
+	var/obj/structure/aquarium/test_aq = allocate(/obj/structure/aquarium)
+	test_aq.forceMove(run_loc_floor_bottom_left)
+	var/obj/item/aq_item = allocate(/obj/item/pen)
+	aq_item.forceMove(test_aq)
+	var/datum/tgui/aq_ui = new(comms_user, test_aq, "Aquarium")
+	aq_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_aq.ui_act("remove", list("ref" = "invalid_ref"), aq_ui), "aquarium remove returns FALSE for missing ref")
+	TEST_ASSERT(test_aq.ui_act("remove", list("ref" = ref(aq_item)), aq_ui), "aquarium remove returns TRUE when item removed")
+	TEST_ASSERT(aq_item.loc != test_aq, "aquarium removed item from contents")
+	comms_user.dropItemToGround(aq_item, TRUE)
+	usr = old_usr
+	qdel(aq_ui)
+
+	// 13d. bepis rejects negative/null amount and rejects non-positive withdrawal
+	var/obj/machinery/rnd/bepis/test_bepis = allocate(/obj/machinery/rnd/bepis)
+	test_bepis.forceMove(run_loc_floor_bottom_left)
+	test_bepis.set_machine_stat(NONE)
+	test_bepis.use_power = ACTIVE_POWER_USE
+	test_bepis.banking_amount = 100
+	test_bepis.banked_cash = 500
+	var/datum/tgui/bepis_ui = new(comms_user, test_bepis, "Bepis")
+	bepis_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_bepis.ui_act("amount", list("amount" = -500), bepis_ui), "bepis rejects negative amount")
+	TEST_ASSERT_EQUAL(test_bepis.banking_amount, 100, "bepis preserves banking_amount after negative amount")
+	TEST_ASSERT(!test_bepis.ui_act("amount", list("amount" = "not_a_num"), bepis_ui), "bepis rejects non-numeric amount")
+	TEST_ASSERT(test_bepis.ui_act("amount", list("amount" = 250.6), bepis_ui), "bepis accepts valid positive amount")
+	TEST_ASSERT_EQUAL(test_bepis.banking_amount, 250, "bepis rounds positive banking_amount to integer")
+	test_bepis.banking_amount = -200
+	test_bepis.withdrawcash()
+	TEST_ASSERT_EQUAL(test_bepis.banked_cash, 500, "bepis withdrawcash rejects negative banking_amount without minting credits")
+	test_bepis.banking_amount = 0
+	test_bepis.withdrawcash()
+	TEST_ASSERT_EQUAL(test_bepis.banked_cash, 500, "bepis withdrawcash rejects zero banking_amount")
+	usr = old_usr
+	qdel(bepis_ui)
+
+	// 13e. artstuff canvas bounds-checks paint coordinates
+	var/obj/item/canvas/test_b7_canvas = allocate(/obj/item/canvas)
+	var/obj/item/pen/test_art_pen = allocate(/obj/item/pen)
+	TEST_ASSERT(comms_user.put_in_active_hand(test_art_pen), "Test user holds pen for canvas paint test")
+	var/datum/tgui/canvas_ui = new(comms_user, test_b7_canvas, "Canvas")
+	canvas_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_b7_canvas.ui_act("paint", list("x" = 0, "y" = 1), canvas_ui), "canvas rejects x = 0")
+	TEST_ASSERT(!test_b7_canvas.ui_act("paint", list("x" = -1, "y" = 1), canvas_ui), "canvas rejects negative x")
+	TEST_ASSERT(!test_b7_canvas.ui_act("paint", list("x" = 999, "y" = 1), canvas_ui), "canvas rejects x > width")
+	TEST_ASSERT(!test_b7_canvas.ui_act("paint", list("x" = 1, "y" = 999), canvas_ui), "canvas rejects y > height")
+	TEST_ASSERT(!test_b7_canvas.ui_act("paint", list("x" = "abc", "y" = 1), canvas_ui), "canvas rejects non-numeric x")
+	TEST_ASSERT(!test_b7_canvas.ui_act("paint", list("x" = 1.5, "y" = 1), canvas_ui), "canvas rejects non-integer x")
+	TEST_ASSERT(test_b7_canvas.ui_act("paint", list("x" = 1, "y" = 1), canvas_ui), "canvas accepts valid in-bounds coordinates")
+	TEST_ASSERT_EQUAL(test_b7_canvas.grid[1][1], "#000000", "canvas painted valid cell")
+	usr = old_usr
+	comms_user.dropItemToGround(test_art_pen, TRUE)
+	qdel(canvas_ui)
+
+	// 13f. cellular_emporium returns TRUE on handled readapt and evolve actions
+	if(!comms_user.mind)
+		comms_user.mind_initialize()
+	var/datum/antagonist/changeling/test_ling = new()
+	test_ling.owner = comms_user.mind
+	test_ling.canrespec = TRUE
+	var/datum/cellular_emporium/test_emp = new(test_ling)
+	var/datum/tgui/emp_ui = new(comms_user, test_emp, "CellularEmporium")
+	emp_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(test_emp.ui_act("readapt", list(), emp_ui), "cellular_emporium readapt returns TRUE when canrespec")
+	TEST_ASSERT(!test_ling.canrespec, "cellular_emporium readapt consumed canrespec")
+	TEST_ASSERT(!test_emp.ui_act("readapt", list(), emp_ui), "cellular_emporium readapt returns FALSE when cannot respec")
+	TEST_ASSERT(test_emp.ui_act("evolve", list("name" = "NonexistentPower"), emp_ui), "cellular_emporium evolve returns TRUE on handled action")
+	usr = old_usr
+	qdel(emp_ui)
+	qdel(test_emp)
+	qdel(test_ling)
+
+	// 13g. airlock_painter/decal validates decal, color, and direction against allowlists
+	var/obj/item/airlock_painter/decal/test_dpaint = allocate(/obj/item/airlock_painter/decal)
+	var/datum/tgui/dpaint_ui = new(comms_user, test_dpaint, "DecalPainter")
+	dpaint_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_dpaint.ui_act("select decal", list("decals" = "evil_state"), dpaint_ui), "decal painter rejects invalid decal")
+	TEST_ASSERT_EQUAL(test_dpaint.stored_decal, "warningline", "decal painter preserves stored_decal on invalid decal")
+	TEST_ASSERT(test_dpaint.ui_act("select decal", list("decals" = "caution"), dpaint_ui), "decal painter accepts valid decal")
+	TEST_ASSERT_EQUAL(test_dpaint.stored_decal, "caution", "decal painter updates stored_decal")
+	TEST_ASSERT(!test_dpaint.ui_act("select color", list("colors" = "neon_purple"), dpaint_ui), "decal painter rejects invalid color")
+	TEST_ASSERT_EQUAL(test_dpaint.stored_color, "", "decal painter preserves stored_color on invalid color")
+	TEST_ASSERT(test_dpaint.ui_act("select color", list("colors" = "red"), dpaint_ui), "decal painter accepts valid color")
+	TEST_ASSERT_EQUAL(test_dpaint.stored_color, "red", "decal painter updates stored_color")
+	TEST_ASSERT(test_dpaint.ui_act("select color", list("colors" = ""), dpaint_ui), "decal painter accepts empty string yellow color")
+	TEST_ASSERT(!test_dpaint.ui_act("selected direction", list("dirs" = 99), dpaint_ui), "decal painter rejects invalid dir")
+	TEST_ASSERT(!test_dpaint.ui_act("selected direction", list("dirs" = "north"), dpaint_ui), "decal painter rejects non-numeric dir")
+	TEST_ASSERT_EQUAL(test_dpaint.stored_dir, 2, "decal painter preserves stored_dir on invalid dir")
+	TEST_ASSERT(test_dpaint.ui_act("selected direction", list("dirs" = 4), dpaint_ui), "decal painter accepts valid dir")
+	TEST_ASSERT_EQUAL(test_dpaint.stored_dir, 4, "decal painter updates stored_dir")
+	usr = old_usr
+	qdel(dpaint_ui)
+
+	// 13h. eightball/haunted counts integer votes and sets boolean per-answer selected
+	var/obj/item/toy/eightball/haunted/test_8ball = allocate(/obj/item/toy/eightball/haunted)
+	test_8ball.votes["yes"] = 0
+	test_8ball.votes["maybe"] = 0
+	test_8ball.votes["no"] = 3
+	test_8ball.voted["testadmin"] = "no"
+	var/list/eb_data = test_8ball.ui_data(b7_admin)
+	var/eb_selected_yes = null
+	var/eb_selected_no = null
+	for(var/list/ans in eb_data["answers"])
+		if(ans["answer"] == "yes")
+			eb_selected_yes = ans["selected"]
+		if(ans["answer"] == "no")
+			eb_selected_no = ans["selected"]
+	TEST_ASSERT_EQUAL(eb_selected_yes, FALSE, "eightball ui_data marks non-voted answer selected = FALSE")
+	TEST_ASSERT_EQUAL(eb_selected_no, TRUE, "eightball ui_data marks voted answer selected = TRUE")
+	TEST_ASSERT_EQUAL(test_8ball.get_answer(), "no", "eightball get_answer compares integer vote counts directly")
+
+	// 13i. eldritch_book validates heretic user and charge cost without datum leaks
+	var/mob/living/carbon/human/heretic_user = allocate(/mob/living/carbon/human)
+	heretic_user.mind_initialize()
+	var/datum/antagonist/heretic/test_heretic = new()
+	test_heretic.owner = heretic_user.mind
+	LAZYADD(heretic_user.mind.antag_datums, test_heretic)
+	test_heretic.gain_knowledge(/datum/eldritch_knowledge/spell/basic)
+	var/obj/item/forbidden_book/test_book = allocate(/obj/item/forbidden_book)
+	test_book.last_user = heretic_user
+	test_book.charge = 0
+	var/list/book_data = test_book.ui_data(heretic_user)
+	var/found_void = FALSE
+	for(var/list/entry in book_data["to_know"])
+		if(entry["type"] == /datum/eldritch_knowledge/base_void)
+			found_void = TRUE
+			TEST_ASSERT_EQUAL(entry["name"], "Glimmer of Winter", "eldritch_book ui_data reads initial name")
+			TEST_ASSERT_EQUAL(entry["cost"], 1, "eldritch_book ui_data reads initial cost")
+			TEST_ASSERT_EQUAL(entry["disabled"], TRUE, "eldritch_book ui_data marks unaffordable knowledge disabled")
+	TEST_ASSERT(found_void, "eldritch_book ui_data includes researchable base_void entry")
+	var/datum/tgui/book_ui = new(heretic_user, test_book, "ForbiddenLore")
+	book_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	test_book.charge = 5
+	TEST_ASSERT(!test_book.ui_act("research", list("name" = "Glimmer of Winter"), book_ui), "eldritch_book rejects non-heretic usr even when last_user is heretic")
+	TEST_ASSERT_EQUAL(test_book.charge, 5, "eldritch_book preserves charge after non-heretic rejection")
+	usr = heretic_user
+	test_book.charge = 0
+	TEST_ASSERT(!test_book.ui_act("research", list("name" = "Glimmer of Winter"), book_ui), "eldritch_book rejects research when charge < cost")
+	TEST_ASSERT_EQUAL(test_book.charge, 0, "eldritch_book does not go negative on insufficient charge")
+	TEST_ASSERT(!test_heretic.get_knowledge(/datum/eldritch_knowledge/base_void), "eldritch_book does not grant knowledge on insufficient charge")
+	test_book.charge = 1
+	TEST_ASSERT(test_book.ui_act("research", list("name" = "Glimmer of Winter"), book_ui), "eldritch_book allows research when charge >= cost")
+	TEST_ASSERT_EQUAL(test_book.charge, 0, "eldritch_book deducts knowledge cost")
+	TEST_ASSERT(test_heretic.get_knowledge(/datum/eldritch_knowledge/base_void), "eldritch_book grants researched knowledge")
+	usr = old_usr
+	qdel(book_ui)
+	qdel(test_heretic)
+
+	// 13j. ghost_pool_protection returns TRUE on handled ui_act actions
+	var/saved_ghost_role_flags = GLOB.ghost_role_flags
+	var/datum/ghost_pool_menu/test_gpm = new(b7_admin)
+	var/datum/tgui/gpm_ui = new(comms_user, test_gpm, "GhostPoolProtection")
+	gpm_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(test_gpm.ui_act("no_roles", list(), gpm_ui), "ghost_pool_protection no_roles returns TRUE")
+	TEST_ASSERT_EQUAL(test_gpm.new_role_flags, NONE, "ghost_pool_protection sets NONE")
+	TEST_ASSERT(test_gpm.ui_act("toggle_minigames", list(), gpm_ui), "ghost_pool_protection toggle_minigames returns TRUE")
+	TEST_ASSERT_EQUAL(test_gpm.new_role_flags, GHOSTROLE_MINIGAME, "ghost_pool_protection toggles minigame flag")
+	TEST_ASSERT(test_gpm.ui_act("apply_settings", list(), gpm_ui), "ghost_pool_protection apply_settings returns TRUE")
+	TEST_ASSERT_EQUAL(GLOB.ghost_role_flags, GHOSTROLE_MINIGAME, "ghost_pool_protection applies flags to GLOB")
+	usr = old_usr
+	GLOB.ghost_role_flags = saved_ghost_role_flags
+	qdel(gpm_ui)
+	qdel(test_gpm)
+
+	// 13k. abductor/dispenser rejects OOB and non-integer gland_id
+	var/obj/machinery/abductor/gland_dispenser/test_gdisp = allocate(/obj/machinery/abductor/gland_dispenser)
+	test_gdisp.forceMove(run_loc_floor_bottom_left)
+	var/datum/tgui/gdisp_ui = new(comms_user, test_gdisp, "GlandDispenser")
+	gdisp_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_gdisp.ui_act("dispense", list("gland_id" = 0), gdisp_ui), "gland_dispenser rejects gland_id = 0")
+	TEST_ASSERT(!test_gdisp.ui_act("dispense", list("gland_id" = -1), gdisp_ui), "gland_dispenser rejects negative gland_id")
+	TEST_ASSERT(!test_gdisp.ui_act("dispense", list("gland_id" = 999), gdisp_ui), "gland_dispenser rejects OOB gland_id")
+	TEST_ASSERT(!test_gdisp.ui_act("dispense", list("gland_id" = 1.5), gdisp_ui), "gland_dispenser rejects non-integer gland_id")
+	TEST_ASSERT(!test_gdisp.ui_act("dispense", list("gland_id" = "bad"), gdisp_ui), "gland_dispenser rejects non-numeric gland_id")
+	var/before_gland_amt = test_gdisp.amounts[1]
+	TEST_ASSERT(test_gdisp.ui_act("dispense", list("gland_id" = 1), gdisp_ui), "gland_dispenser accepts valid gland_id = 1")
+	TEST_ASSERT_EQUAL(test_gdisp.amounts[1], max(0, before_gland_amt - 1), "gland_dispenser decremented valid gland amount")
+	usr = old_usr
+	qdel(gdisp_ui)
+
+	// 13l. interview bounds-checks qidx, passes usr.client to approve/deny, and uses 3 MINUTES cooldown
+	var/datum/kepler_test_admin_client/interviewee_client = new()
+	interviewee_client.ckey = "b7interviewee"
+	var/datum/interview/test_iv = new(interviewee_client)
+	test_iv.questions = list("Q1", "Q2")
+	test_iv.responses = new/list(2)
+	test_iv.owner = null
+	var/datum/tgui/iv_ui = new(comms_user, test_iv, "Interview")
+	iv_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_iv.ui_act("update_answer", list("qidx" = 0, "answer" = "bad"), iv_ui), "interview rejects qidx = 0")
+	TEST_ASSERT(!test_iv.ui_act("update_answer", list("qidx" = -1, "answer" = "bad"), iv_ui), "interview rejects negative qidx")
+	TEST_ASSERT(!test_iv.ui_act("update_answer", list("qidx" = 99, "answer" = "bad"), iv_ui), "interview rejects OOB qidx")
+	TEST_ASSERT(!test_iv.ui_act("update_answer", list("qidx" = 1.5, "answer" = "bad"), iv_ui), "interview rejects non-integer qidx")
+	TEST_ASSERT(!test_iv.ui_act("update_answer", list("qidx" = "bad", "answer" = "bad"), iv_ui), "interview rejects non-numeric qidx")
+	TEST_ASSERT(test_iv.ui_act("update_answer", list("qidx" = 1, "answer" = "Hello"), iv_ui), "interview accepts valid qidx = 1")
+	TEST_ASSERT_EQUAL(test_iv.responses[1], "Hello", "interview stored valid answer")
+	TEST_ASSERT(!test_iv.ui_act("approve", list(), iv_ui), "interview approve rejects clientless usr cleanly")
+	TEST_ASSERT(!test_iv.ui_act("deny", list(), iv_ui), "interview deny rejects clientless usr cleanly")
+	test_iv.deny(b7_client)
+	TEST_ASSERT_EQUAL(test_iv.status, INTERVIEW_DENIED, "interview status set to INTERVIEW_DENIED")
+	TEST_ASSERT("b7interviewee" in GLOB.interviews.cooldown_ckeys, "interview deny added owner_ckey to cooldown_ckeys")
+	var/datum/timedevent/iv_cd_timer = null
+	for(var/datum/timedevent/te in SStimer.second_queue)
+		if(te.callBack?.object == GLOB.interviews && length(te.callBack.arguments) && te.callBack.arguments[1] == "b7interviewee")
+			iv_cd_timer = te
+			break
+	TEST_ASSERT(istype(iv_cd_timer), "interview deny scheduled cooldown timer in SStimer.second_queue")
+	if(iv_cd_timer)
+		TEST_ASSERT_EQUAL(iv_cd_timer.wait, 3 MINUTES, "interview deny cooldown timer is 3 MINUTES (1800ds)")
+		qdel(iv_cd_timer)
+	usr = old_usr
+	GLOB.interviews.cooldown_ckeys -= "b7interviewee"
+	GLOB.interviews.closed_interviews -= test_iv
+	qdel(iv_ui)
+	qdel(test_iv)
+	qdel(interviewee_client)
+
+	// 13m. aux_base uses base_turret.max_integrity and guards divide-by-zero
+	var/obj/machinery/computer/auxiliary_base/test_aux = allocate(/obj/machinery/computer/auxiliary_base)
+	var/obj/machinery/porta_turret/aux_base/test_aux_turret = allocate(/obj/machinery/porta_turret/aux_base)
+	test_aux.max_integrity = 200
+	test_aux_turret.max_integrity = 160
+	test_aux_turret.obj_integrity = 160
+	test_aux_turret.integrity_failure = 0.5
+	test_aux.turrets = list(test_aux_turret)
+	var/list/aux_data = test_aux.ui_data(comms_user)
+	TEST_ASSERT_EQUAL(aux_data["turrets"][1]["integrity"], 100, "aux_base computes 100% turret integrity using base_turret.max_integrity")
+	test_aux_turret.max_integrity = 100
+	test_aux_turret.integrity_failure = 1
+	aux_data = test_aux.ui_data(comms_user)
+	TEST_ASSERT_EQUAL(aux_data["turrets"][1]["integrity"], 0, "aux_base guards zero denominator without runtiming")
+	test_aux.turrets = list()
+
+	// 13n. teleportation locator skips tracking implants in nullspace without runtiming
+	var/obj/item/locator/test_loc = allocate(/obj/item/locator)
+	test_loc.forceMove(run_loc_floor_bottom_left)
+	var/mob/living/carbon/human/null_implanted = allocate(/mob/living/carbon/human)
+	null_implanted.moveToNullspace()
+	var/obj/item/implant/tracking/test_track_imp = allocate(/obj/item/implant/tracking)
+	test_track_imp.imp_in = null_implanted
+	test_track_imp.forceMove(null_implanted)
+	GLOB.tracked_implants |= test_track_imp
+	var/list/loc_data = test_loc.ui_data(comms_user)
+	TEST_ASSERT(islist(loc_data["trackimplants"]), "locator ui_data handles nullspace tracking implant without runtiming")
+	GLOB.tracked_implants -= test_track_imp
+	test_track_imp.imp_in = null
+
+	// 13o. electropack updates SSradio listeners cleanly on freq change and reset
+	var/obj/item/electropack/test_epack = allocate(/obj/item/electropack)
+	var/epack_init_freq = initial(test_epack.frequency)
+	var/datum/radio_frequency/epack_rf_init = SSradio.return_frequency(epack_init_freq)
+	TEST_ASSERT(test_epack in epack_rf_init.devices[RADIO_SIGNALER], "electropack registered on initial frequency")
+	var/datum/tgui/epack_ui = new(comms_user, test_epack, "Electropack")
+	epack_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(test_epack.ui_act("freq", list("freq" = 135.9), epack_ui), "electropack freq change returns TRUE")
+	TEST_ASSERT_EQUAL(test_epack.frequency, 1359, "electropack updated frequency to 1359")
+	var/datum/radio_frequency/epack_rf_new = SSradio.return_frequency(1359)
+	TEST_ASSERT(!(test_epack in epack_rf_init.devices[RADIO_SIGNALER]), "electropack removed from old frequency listener list")
+	TEST_ASSERT(test_epack in epack_rf_new.devices[RADIO_SIGNALER], "electropack added to new frequency listener list")
+	TEST_ASSERT(test_epack.ui_act("reset", list("reset" = "freq"), epack_ui), "electropack reset freq returns TRUE")
+	TEST_ASSERT_EQUAL(test_epack.frequency, epack_init_freq, "electropack restored initial frequency")
+	TEST_ASSERT(!(test_epack in epack_rf_new.devices[RADIO_SIGNALER]), "electropack reset removed listener from old frequency")
+	TEST_ASSERT(test_epack in epack_rf_init.devices[RADIO_SIGNALER], "electropack reset re-registered listener on initial frequency")
+	usr = old_usr
+	qdel(epack_ui)
+
+	// 13p. laborstacker ui_data uses user (not usr), guards null stacking_machine, and gates move_shuttle
+	var/turf/labor_console_turf = get_step(run_loc_floor_bottom_left, NORTH)
+	var/obj/machinery/mineral/stacking_machine/laborstacker/test_lstack = allocate(/obj/machinery/mineral/stacking_machine/laborstacker, run_loc_floor_bottom_left)
+	var/obj/machinery/mineral/labor_claim_console/test_lcon = allocate(/obj/machinery/mineral/labor_claim_console, labor_console_turf)
+	test_lcon.set_machine_stat(NONE)
+	test_lcon.obj_flags &= ~EMAGGED
+	var/obj/item/card/id/prisoner/test_pid = allocate(/obj/item/card/id/prisoner)
+	test_pid.points = 25
+	test_pid.goal = 100
+	TEST_ASSERT(comms_user.put_in_active_hand(test_pid), "Test user holds prisoner ID for laborstacker test")
+	old_usr = usr
+	usr = null
+	var/list/labor_data = test_lcon.ui_data(comms_user)
+	TEST_ASSERT_EQUAL(labor_data["id_points"], 25, "laborstacker ui_data reads prisoner ID from user arg even when usr is null")
+	TEST_ASSERT_EQUAL(labor_data["can_go_home"], FALSE, "laborstacker ui_data reports can_go_home = FALSE below goal")
+	var/datum/tgui/labor_ui = new(comms_user, test_lcon, "LaborClaimConsole")
+	labor_ui.status = UI_INTERACTIVE
+	usr = comms_user
+	TEST_ASSERT(!test_lcon.ui_act("move_shuttle", list(), labor_ui), "laborstacker rejects move_shuttle when goal not met and not emagged")
+	test_lcon.stacking_machine = null
+	TEST_ASSERT(!test_lcon.ui_act("claim_points", list(), labor_ui), "laborstacker claim_points guards null stacking_machine without runtiming")
+	test_lcon.stacking_machine = test_lstack
+	test_lstack.points = 10
+	TEST_ASSERT(test_lcon.ui_act("claim_points", list(), labor_ui), "laborstacker claim_points transfers points with valid stacking_machine")
+	TEST_ASSERT_EQUAL(test_pid.points, 35, "laborstacker added claimed points to prisoner ID")
+	usr = old_usr
+	comms_user.dropItemToGround(test_pid, TRUE)
+	qdel(labor_ui)
+
+	// 13q. gulag_teleporter guards null contained_id, teleporter, beacon, and prisoner
+	var/obj/machinery/computer/prisoner/gulag_teleporter_computer/test_gulag = allocate(/obj/machinery/computer/prisoner/gulag_teleporter_computer)
+	test_gulag.set_machine_stat(NONE)
+	test_gulag.req_access = null
+	test_gulag.contained_id = null
+	test_gulag.teleporter = null
+	test_gulag.beacon = null
+	test_gulag.prisoner = null
+	var/datum/tgui/gulag_ui = new(comms_user, test_gulag, "GulagTeleporterConsole")
+	gulag_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_gulag.ui_act("set_goal", list("value" = 300), gulag_ui), "gulag_teleporter set_goal guards null contained_id")
+	TEST_ASSERT(!test_gulag.ui_act("toggle_open", list(), gulag_ui), "gulag_teleporter toggle_open guards null teleporter")
+	TEST_ASSERT(!test_gulag.ui_act("teleporter_lock", list(), gulag_ui), "gulag_teleporter teleporter_lock guards null teleporter")
+	TEST_ASSERT(!test_gulag.ui_act("teleport", list(), gulag_ui), "gulag_teleporter teleport guards null teleporter/beacon/prisoner")
+	test_gulag.teleport(comms_user)
+	usr = old_usr
+	qdel(gulag_ui)
+
+	// 13r. bsa_control guards null cannon, unlock state, and target
+	var/obj/machinery/computer/bsa_control/test_bsa = allocate(/obj/machinery/computer/bsa_control)
+	test_bsa.set_machine_stat(NONE)
+	test_bsa.cannon = null
+	test_bsa.target = null
+	var/datum/tgui/bsa_ui = new(comms_user, test_bsa, "BluespaceArtillery")
+	bsa_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_bsa.ui_act("fire", list(), bsa_ui), "bsa_control ui_act('fire') rejects null cannon without runtiming")
+	test_bsa.fire(comms_user)
+	usr = old_usr
+	qdel(bsa_ui)
+
+	// 13s. hypertorus interface sends "id" = "" (not "path") for Nothing filter_types entry
+	var/obj/machinery/atmospherics/components/unary/hypertorus/core/test_hfr_core = allocate(/obj/machinery/atmospherics/components/unary/hypertorus/core)
+	var/obj/machinery/hypertorus/interface/test_hfr_ui_obj = allocate(/obj/machinery/hypertorus/interface)
+	test_hfr_ui_obj.connected_core = test_hfr_core
+	var/list/hfr_data = test_hfr_ui_obj.ui_data()
+	var/list/hfr_nothing = hfr_data["filter_types"][1]
+	TEST_ASSERT_EQUAL(hfr_nothing["name"], "Nothing", "hypertorus first filter_types entry is Nothing")
+	TEST_ASSERT("id" in hfr_nothing, "hypertorus Nothing filter entry uses 'id' key")
+	TEST_ASSERT_EQUAL(hfr_nothing["id"], "", "hypertorus Nothing filter entry has empty string id")
+	TEST_ASSERT(!("path" in hfr_nothing), "hypertorus Nothing filter entry omits legacy 'path' key")
+	test_hfr_ui_obj.connected_core = null
+
+	// 13t. portable_turret enforces locked state, hack_software on manual, and lasertag restrictions
+	var/obj/machinery/porta_turret/test_turret = allocate(/obj/machinery/porta_turret, run_loc_floor_bottom_left)
+	test_turret.set_machine_stat(NONE)
+	test_turret.anchored = TRUE
+	test_turret.locked = TRUE
+	test_turret.on = TRUE
+	var/saved_turret_flags = test_turret.turret_flags
+	var/datum/tgui/pturret_ui = new(comms_user, test_turret, "PortableTurret")
+	pturret_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_turret.ui_act("power", list(), pturret_ui), "portable_turret rejects power toggle while locked")
+	TEST_ASSERT(test_turret.on, "portable_turret stays on after locked power attempt")
+	TEST_ASSERT(!test_turret.ui_act("shootall", list(), pturret_ui), "portable_turret rejects shootall while locked")
+	TEST_ASSERT_EQUAL(test_turret.turret_flags, saved_turret_flags, "portable_turret preserves flags after locked attempt")
+	var/datum/tgui/pturret_borg_ui = new(test_borg, test_turret, "PortableTurret")
+	pturret_borg_ui.status = UI_INTERACTIVE
+	var/saved_borg_hack = test_borg.hack_software
+	test_borg.hack_software = FALSE
+	usr = test_borg
+	TEST_ASSERT(!test_turret.ui_act("manual", list(), pturret_borg_ui), "portable_turret rejects manual control without hack_software")
+	test_borg.hack_software = saved_borg_hack
+	usr = comms_user
+	test_turret.locked = FALSE
+	TEST_ASSERT(test_turret.ui_act("power", list(), pturret_ui), "portable_turret allows power toggle when unlocked")
+	TEST_ASSERT(!test_turret.on, "portable_turret toggled off when unlocked")
+	var/obj/machinery/porta_turret/lasertag/red/test_ltag = allocate(/obj/machinery/porta_turret/lasertag/red, run_loc_floor_bottom_left)
+	test_ltag.set_machine_stat(NONE)
+	test_ltag.anchored = TRUE
+	test_ltag.locked = FALSE
+	test_ltag.on = TRUE
+	var/datum/tgui/ltag_ui = new(comms_user, test_ltag, "PortableTurret")
+	ltag_ui.status = UI_INTERACTIVE
+	TEST_ASSERT(!test_ltag.ui_act("shootall", list(), ltag_ui), "lasertag turret rejects targeting flag changes even when unlocked")
+	TEST_ASSERT(test_ltag.ui_act("power", list(), ltag_ui), "lasertag turret allows power toggle when unlocked")
+	usr = old_usr
+	qdel(ltag_ui)
+	qdel(pturret_borg_ui)
+	qdel(pturret_ui)
+
+	// 13u. scan_gate sends siliconUser and enforces locked guard on non-toggle_lock actions
+	var/obj/machinery/scanner_gate/test_gate = allocate(/obj/machinery/scanner_gate, run_loc_floor_bottom_left)
+	test_gate.set_machine_stat(NONE)
+	test_gate.locked = TRUE
+	test_gate.req_access = list(ACCESS_SECURITY)
+	test_gate.scangate_mode = "Off"
+	TEST_ASSERT_EQUAL(test_gate.ui_data(comms_user)["siliconUser"], FALSE, "scan_gate reports siliconUser = FALSE for human")
+	TEST_ASSERT_EQUAL(test_gate.ui_data(test_borg)["siliconUser"], TRUE, "scan_gate reports siliconUser = TRUE for silicon")
+	var/datum/tgui/gate_human_ui = new(comms_user, test_gate, "ScannerGate")
+	gate_human_ui.status = UI_INTERACTIVE
+	var/datum/tgui/gate_borg_ui = new(test_borg, test_gate, "ScannerGate")
+	gate_borg_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_gate.ui_act("set_mode", list("new_mode" = "Guns"), gate_human_ui), "scan_gate rejects set_mode while locked")
+	TEST_ASSERT_EQUAL(test_gate.scangate_mode, "Off", "scan_gate preserves scangate_mode while locked")
+	TEST_ASSERT(!test_gate.ui_act("toggle_lock", list(), gate_human_ui), "scan_gate rejects toggle_lock from human without access")
+	TEST_ASSERT(test_gate.locked, "scan_gate remains locked after unauthorized toggle_lock")
+	usr = test_borg
+	TEST_ASSERT(test_gate.ui_act("toggle_lock", list(), gate_borg_ui), "scan_gate allows silicon to toggle_lock")
+	TEST_ASSERT(!test_gate.locked, "scan_gate unlocked by silicon")
+	usr = comms_user
+	TEST_ASSERT(test_gate.ui_act("set_mode", list("new_mode" = "Guns"), gate_human_ui), "scan_gate allows set_mode when unlocked")
+	TEST_ASSERT_EQUAL(test_gate.scangate_mode, "Guns", "scan_gate updated scangate_mode when unlocked")
+	usr = old_usr
+	qdel(gate_borg_ui)
+	qdel(gate_human_ui)
+
+	// 13v. announcement_system returns TRUE on all 4 handled ui_act actions
+	var/obj/machinery/announcement_system/test_aas = allocate(/obj/machinery/announcement_system, run_loc_floor_bottom_left)
+	test_aas.set_machine_stat(NONE)
+	var/datum/tgui/aas_ui = new(comms_user, test_aas, "AutomatedAnnouncement")
+	aas_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(test_aas.ui_act("ArrivalText", list("newText" = "Welcome %PERSON"), aas_ui), "announcement_system ArrivalText returns TRUE")
+	TEST_ASSERT_EQUAL(test_aas.arrival, "Welcome %PERSON", "announcement_system updated arrival text")
+	TEST_ASSERT(test_aas.ui_act("NewheadText", list("newText" = "Hail %PERSON"), aas_ui), "announcement_system NewheadText returns TRUE")
+	TEST_ASSERT_EQUAL(test_aas.newhead, "Hail %PERSON", "announcement_system updated newhead text")
+	TEST_ASSERT(test_aas.ui_act("ArrivalToggle", list(), aas_ui), "announcement_system ArrivalToggle returns TRUE")
+	TEST_ASSERT(test_aas.ui_act("NewheadToggle", list(), aas_ui), "announcement_system NewheadToggle returns TRUE")
+	usr = old_usr
+	qdel(aas_ui)
+
+	// 13w. crystallizer gas_input parses via text2num, guards null/negative, clamps, and returns TRUE
+	var/obj/machinery/atmospherics/components/binary/crystallizer/test_cryst = allocate(/obj/machinery/atmospherics/components/binary/crystallizer)
+	test_cryst.set_machine_stat(NONE)
+	test_cryst.gas_input = 10
+	var/datum/tgui/cryst_ui = new(comms_user, test_cryst, "Crystallizer")
+	cryst_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_cryst.ui_act("gas_input", list(), cryst_ui), "crystallizer rejects missing gas_input")
+	TEST_ASSERT(!test_cryst.ui_act("gas_input", list("gas_input" = "abc"), cryst_ui), "crystallizer rejects non-numeric gas_input")
+	TEST_ASSERT(!test_cryst.ui_act("gas_input", list("gas_input" = -15), cryst_ui), "crystallizer rejects negative gas_input")
+	TEST_ASSERT_EQUAL(test_cryst.gas_input, 10, "crystallizer preserves gas_input on invalid input")
+	TEST_ASSERT(test_cryst.ui_act("gas_input", list("gas_input" = "750"), cryst_ui), "crystallizer parses string gas_input and returns TRUE")
+	TEST_ASSERT_EQUAL(test_cryst.gas_input, 500, "crystallizer clamps gas_input to max 500")
+	TEST_ASSERT(test_cryst.ui_act("gas_input", list("gas_input" = 0), cryst_ui), "crystallizer accepts 0 gas_input and returns TRUE")
+	TEST_ASSERT_EQUAL(test_cryst.gas_input, 0, "crystallizer sets gas_input to 0")
+	usr = old_usr
+	qdel(cryst_ui)
+
+	// 13x. robot_suit rename returns TRUE when clearing designation to empty string
+	var/obj/item/robot_suit/test_rsuit = allocate(/obj/item/robot_suit)
+	test_rsuit.created_name = "Beepsky II"
+	var/datum/tgui/rsuit_ui = new(comms_user, test_rsuit, "CyborgBootDebug")
+	rsuit_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(test_rsuit.ui_act("rename", list("new_name" = ""), rsuit_ui), "robot_suit rename returns TRUE when clearing name")
+	TEST_ASSERT_EQUAL(test_rsuit.created_name, "", "robot_suit cleared created_name")
+	usr = old_usr
+	qdel(rsuit_ui)
+
+	// 13y. smoke_machine returns TRUE on power toggle
+	var/obj/machinery/smoke_machine/test_smoke = allocate(/obj/machinery/smoke_machine, run_loc_floor_bottom_left)
+	test_smoke.set_machine_stat(NONE)
+	test_smoke.anchored = TRUE
+	test_smoke.on = FALSE
+	var/datum/tgui/smoke_ui = new(comms_user, test_smoke, "SmokeMachine")
+	smoke_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(test_smoke.ui_act("power", list(), smoke_ui), "smoke_machine power toggle returns TRUE")
+	TEST_ASSERT(test_smoke.on, "smoke_machine turned on")
+	TEST_ASSERT(test_smoke.ui_act("power", list(), smoke_ui), "smoke_machine power toggle off returns TRUE")
+	TEST_ASSERT(!test_smoke.on, "smoke_machine turned off")
+	usr = old_usr
+	qdel(smoke_ui)
+
+	// 13z. TheDerelict vaultcontroller guards null doors in lock_vault/unlock_vault and returns TRUE on togglelock
+	var/obj/machinery/computer/vaultcontroller/test_vault = allocate(/obj/machinery/computer/vaultcontroller)
+	test_vault.set_machine_stat(NONE)
+	test_vault.door1 = null
+	test_vault.door2 = null
+	test_vault.siphoned_power = 0
+	test_vault.lock_vault()
+	test_vault.unlock_vault()
+	var/datum/tgui/vault_ui = new(comms_user, test_vault, "VaultController")
+	vault_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(test_vault.ui_act("togglelock", list(), vault_ui), "vaultcontroller togglelock returns TRUE")
+	usr = old_usr
+	qdel(vault_ui)
+
+	b7_admin.client = null
+	b7_client.holder = null
+	qdel(b7_admin)
+	qdel(b7_client)
+	qdel(b7_holder)
+
 /obj/machinery/computer/holodeck/kepler_test/LateInitialize()
 	return
 
@@ -1151,4 +1684,5 @@
 	var/datum/kepler_test_admin_holder/holder
 
 /datum/kepler_test_admin_mob
+	var/ckey = "testadmin"
 	var/datum/kepler_test_admin_client/client

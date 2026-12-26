@@ -166,8 +166,9 @@
 			var/obj/item/clothing/suit/suit = drip.suit
 			if(suit)
 				suit = new suit //initial() doesn't like lists
-				options = suit.allowed
-			if(!options.len) //nothing will happen, but don't let the user think it's broken
+				options = islist(suit.allowed) ? suit.allowed.Copy() : list()
+				qdel(suit)
+			if(!length(options)) //nothing will happen, but don't let the user think it's broken
 				to_chat(owner, "<span class='warning'>No options available for the current suit.</span>")
 
 		if("belt")

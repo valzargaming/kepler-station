@@ -398,7 +398,7 @@
 			var/new_name = reject_bad_name(html_encode(params["new_name"]), TRUE)
 			if(!new_name)
 				created_name = ""
-				return
+				return TRUE
 			created_name = new_name
 			log_game("[key_name(user)] have set \"[new_name]\" as a cyborg shell name at [loc_name(user)]")
 			return TRUE

@@ -90,6 +90,8 @@
 				id_insert(usr)
 			return TRUE
 		if("set_goal")
+			if(!contained_id)
+				return
 			var/new_goal = text2num(params["value"])
 			if(!isnum(new_goal))
 				return
@@ -98,20 +100,25 @@
 			contained_id.goal = clamp(new_goal, 0, 1000) //maximum 1000 points
 			return TRUE
 		if("toggle_open")
+			if(!teleporter)
+				return
 			if(teleporter.locked)
 				to_chat(usr, "<span class='alert'>The teleporter must be unlocked first.</span>")
 				return
 			teleporter.toggle_open()
 			return TRUE
 		if("teleporter_lock")
+			if(!teleporter)
+				return
 			if(teleporter.state_open)
 				to_chat(usr, "<span class='alert'>The teleporter must be closed first.</span>")
 				return
 			teleporter.locked = !teleporter.locked
 			return TRUE
 		if("teleport")
-			if(!teleporter || !beacon)
+			if(!teleporter || !beacon || !contained_id || !ishuman(teleporter.occupant))
 				return
+			prisoner = teleporter.occupant
 			addtimer(CALLBACK(src, .proc/teleport, usr), 5)
 			return TRUE
 
@@ -131,8 +138,16 @@
 	return locate(/obj/structure/gulag_beacon)
 
 /obj/machinery/computer/prisoner/gulag_teleporter_computer/proc/teleport(mob/user)
+	if(!teleporter || !beacon)
+		return
 	if(!contained_id) //incase the ID was removed after the transfer timer was set.
 		say("Warning: Unable to transfer prisoner without a valid Prisoner ID inserted!")
+		return
+	if(ishuman(teleporter.occupant))
+		prisoner = teleporter.occupant
+	else
+		prisoner = null
+	if(!prisoner)
 		return
 	var/id_goal_not_set
 	if(!contained_id.goal)
@@ -152,3 +167,4 @@
 	teleporter.toggle_open()
 	contained_id = null
 	temporary_record = null
+	prisoner = null

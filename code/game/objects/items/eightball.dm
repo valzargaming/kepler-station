@@ -169,7 +169,7 @@
 	var/top_vote
 
 	for(var/vote in votes)
-		var/amount_of_votes = length(votes[vote])
+		var/amount_of_votes = votes[vote]
 		if(amount_of_votes > top_amount)
 			top_vote = vote
 			top_amount = amount_of_votes
@@ -207,7 +207,7 @@
 		var/list/L = list()
 		L["answer"] = pa
 		L["amount"] = votes[pa]
-		L["selected"] = voted[user.ckey]
+		L["selected"] = user?.ckey ? (voted[user.ckey] == pa) : FALSE
 
 		data["answers"] += list(L)
 	return data
