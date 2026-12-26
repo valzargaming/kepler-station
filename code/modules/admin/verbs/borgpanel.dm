@@ -82,22 +82,30 @@
 	. = ..()
 	if(.)
 		return
+	if(QDELETED(borg))
+		return
 	switch (action)
 		if ("set_charge")
+			if (!borg.cell)
+				return
 			var/newcharge = input("New charge (0-[borg.cell.maxcharge]):", borg.name, borg.cell.charge) as num|null
-			if (newcharge)
+			if (!isnull(newcharge) && borg.cell)
 				borg.cell.charge = clamp(newcharge, 0, borg.cell.maxcharge)
+				borg.diag_hud_set_borgcell()
 				message_admins("[key_name_admin(user)] set the charge of [ADMIN_LOOKUPFLW(borg)] to [borg.cell.charge].")
 				log_admin("[key_name(user)] set the charge of [key_name(borg)] to [borg.cell.charge].")
 		if ("remove_cell")
+			if (!borg.cell)
+				return
 			QDEL_NULL(borg.cell)
+			borg.diag_hud_set_borgcell()
 			message_admins("[key_name_admin(user)] deleted the cell of [ADMIN_LOOKUPFLW(borg)].")
 			log_admin("[key_name(user)] deleted the cell of [key_name(borg)].")
 		if ("change_cell")
 			var/chosen = pick_closest_path(null, make_types_fancy(typesof(/obj/item/stock_parts/cell)))
 			if (!ispath(chosen))
 				chosen = text2path(chosen)
-			if (chosen)
+			if (ispath(chosen, /obj/item/stock_parts/cell) && !QDELETED(borg))
 				if (borg.cell)
 					QDEL_NULL(borg.cell)
 				var/new_cell = new chosen(borg)

@@ -137,7 +137,7 @@
 
 /obj/machinery/door_timer/proc/set_timer(value)
 	var/new_time = clamp(value,0,MAX_TIMER)
-	. = new_time == timer_duration //return 1 on no change
+	. = new_time != timer_duration //return 1 on change
 	timer_duration = new_time
 
 /obj/machinery/door_timer/ui_interact(mob/user, datum/tgui/ui)
@@ -219,6 +219,8 @@
 			var/value = text2num(params["adjust"])
 			if(value)
 				. = set_timer(time_left()+value)
+			else
+				. = FALSE
 		if("start")
 			timer_start()
 		if("stop")

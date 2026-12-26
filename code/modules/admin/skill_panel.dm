@@ -22,7 +22,7 @@
 
 /datum/skill_panel/ui_data(mob/user) //Sends info about the skills to UI
 	. = list()
-	if(user?.mind)
+	if(targetmind)
 		for (var/type in GLOB.skill_types)
 			var/datum/skill/S = GetSkillRef(type)
 			var/lvl_num = targetmind.get_skill_level(type)
@@ -39,20 +39,31 @@
 	. = ..()
 	if(.)
 		return
+	if(!targetmind)
+		return
 	switch (action)
 		if ("adj_exp")
 			var/skill = text2path(params["skill"])
+			if (!ispath(skill, /datum/skill))
+				return
 			var/number = input("Please insert the amount of experience you'd like to add/subtract:") as num|null
 			if (number)
 				targetmind.adjust_experience(skill, number)
+				. = TRUE
 		if ("set_exp")
 			var/skill = text2path(params["skill"])
+			if (!ispath(skill, /datum/skill))
+				return
 			var/number = input("Please insert the number you want to set the player's exp to:") as num|null
-			if (number)
+			if (!isnull(number))
 				targetmind.set_experience(skill, number)
+				. = TRUE
 		if ("set_lvl")
 			var/skill = text2path(params["skill"])
+			if (!ispath(skill, /datum/skill))
+				return
 			var/max_skill = length(SKILL_EXP_LIST)
 			var/number = input("Please insert a whole number between 1 (NONE) and [max_skill] (LEGENDARY) corresponding to the level you'd like to set the player to.") as num|null
-			if (number > 0 && number <= max_skill )
-				targetmind.set_level(skill, number)
+			if (!isnull(number) && number > 0 && number <= max_skill)
+				targetmind.set_level(skill, round(number))
+				. = TRUE

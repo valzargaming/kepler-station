@@ -450,6 +450,268 @@
 	usr = old_usr
 	qdel(pc_ui)
 
+	// 11. TGUI 5 Batch 5 DM bug regressions
+	// 11a. telecomms if("freq") adds tempfreq without double-multiplying by 10
+	var/obj/machinery/telecomms/relay/test_tcomms = allocate(/obj/machinery/telecomms/relay)
+	test_tcomms.forceMove(run_loc_floor_bottom_left)
+	test_tcomms.set_machine_stat(NONE)
+	test_tcomms.freq_listening = list()
+	test_tcomms.tempfreq = FREQ_COMMON
+	var/obj/item/multitool/test_multi = allocate(/obj/item/multitool)
+	TEST_ASSERT(comms_user.put_in_active_hand(test_multi), "Test user holds multitool for telecomms interaction")
+	var/datum/tgui/tcomms_ui = new(comms_user, test_tcomms, "Telecomms")
+	tcomms_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(test_tcomms.ui_act("freq", list(), tcomms_ui), "telecomms ui_act('freq') accepts FREQ_COMMON")
+	TEST_ASSERT(FREQ_COMMON in test_tcomms.freq_listening, "telecomms freq_listening contains FREQ_COMMON (not FREQ_COMMON * 10)")
+	TEST_ASSERT_EQUAL(length(test_tcomms.freq_listening), 1, "telecomms freq_listening has 1 entry after first add")
+	test_tcomms.ui_act("tempfreq", list("value" = FREQ_SECURITY / 10), tcomms_ui)
+	TEST_ASSERT_EQUAL(test_tcomms.tempfreq, FREQ_SECURITY, "telecomms tempfreq converts GHz input to scaled frequency")
+	test_tcomms.ui_act("freq", list(), tcomms_ui)
+	TEST_ASSERT(FREQ_SECURITY in test_tcomms.freq_listening, "telecomms freq_listening adds updated tempfreq cleanly")
+	TEST_ASSERT_EQUAL(length(test_tcomms.freq_listening), 2, "telecomms freq_listening has 2 entries after second add")
+	test_tcomms.tempfreq = FREQ_SYNDICATE
+	test_tcomms.ui_act("freq", list(), tcomms_ui)
+	TEST_ASSERT(!(FREQ_SYNDICATE in test_tcomms.freq_listening), "telecomms refuses FREQ_SYNDICATE")
+	usr = old_usr
+	comms_user.dropItemToGround(test_multi, TRUE)
+	qdel(tcomms_ui)
+
+	// 11b. skill_panel ui_data populates skills when viewer has no mind and targetmind is valid
+	TEST_ASSERT(isnull(test_ghost.mind), "Observer viewer has no mind")
+	var/datum/mind/skill_target_mind = new("unit_test_skill_target")
+	var/datum/skill_panel/test_skill_panel = new(test_ghost, skill_target_mind)
+	var/list/sp_data = test_skill_panel.ui_data(test_ghost)
+	TEST_ASSERT(islist(sp_data["skills"]) && length(sp_data["skills"]) == length(GLOB.skill_types), "skill_panel ui_data populates skills for mindless observer when targetmind is valid")
+	test_skill_panel.targetmind = null
+	var/list/sp_empty = test_skill_panel.ui_data(test_ghost)
+	TEST_ASSERT(!length(sp_empty["skills"]), "skill_panel ui_data returns no skills when targetmind is null")
+	qdel(test_skill_panel)
+	qdel(skill_target_mind)
+
+	// 11c. borgpanel set_charge and remove_cell guard null borg.cell without runtiming
+	var/mob/living/silicon/robot/test_borg = allocate(/mob/living/silicon/robot)
+	QDEL_NULL(test_borg.cell)
+	var/datum/borgpanel/kepler_test/test_bp = new(comms_user, test_borg)
+	var/datum/tgui/bp_ui = new(comms_user, test_bp, "BorgPanel")
+	bp_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_bp.ui_act("set_charge", list(), bp_ui), "borgpanel set_charge returns FALSE without runtiming when borg.cell is null")
+	TEST_ASSERT(!test_bp.ui_act("remove_cell", list(), bp_ui), "borgpanel remove_cell returns FALSE when borg.cell is already null")
+	usr = old_usr
+	qdel(bp_ui)
+	qdel(test_bp)
+
+	// 11d. space_heater enforces cell and panel_open guards server-side
+	var/obj/machinery/space_heater/test_heater = allocate(/obj/machinery/space_heater)
+	test_heater.set_machine_stat(NONE)
+	test_heater.panel_open = FALSE
+	test_heater.on = FALSE
+	var/datum/tgui/heater_ui = new(comms_user, test_heater, "SpaceHeater")
+	heater_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_heater.ui_act("mode", list("mode" = "heat"), heater_ui), "space_heater rejects mode change while hatch is closed")
+	TEST_ASSERT_EQUAL(test_heater.setMode, "auto", "space_heater keeps auto mode while hatch is closed")
+	test_heater.panel_open = TRUE
+	TEST_ASSERT(!test_heater.ui_act("mode", list("mode" = "bogus"), heater_ui), "space_heater rejects invalid mode string")
+	TEST_ASSERT(test_heater.ui_act("mode", list("mode" = "heat"), heater_ui), "space_heater accepts valid mode when hatch is open")
+	TEST_ASSERT_EQUAL(test_heater.setMode, "heat", "space_heater updates setMode to heat")
+	QDEL_NULL(test_heater.cell)
+	TEST_ASSERT(!test_heater.ui_act("power", list(), heater_ui), "space_heater cannot be powered on without a power cell")
+	TEST_ASSERT(!test_heater.on, "space_heater remains off without a power cell")
+	test_heater.cell = new(test_heater)
+	TEST_ASSERT(test_heater.ui_act("power", list(), heater_ui), "space_heater turns on when cell is installed")
+	TEST_ASSERT(test_heater.on, "space_heater on becomes TRUE with cell installed")
+	TEST_ASSERT(test_heater.ui_act("power", list(), heater_ui), "space_heater turns back off")
+	TEST_ASSERT(!test_heater.on, "space_heater on becomes FALSE")
+	usr = old_usr
+	qdel(heater_ui)
+
+	// 11e. robotics console killdrone handles invalid/deleted and non-drone refs without runtiming
+	var/obj/machinery/computer/robotics/test_robo = allocate(/obj/machinery/computer/robotics)
+	test_robo.set_machine_stat(NONE)
+	test_robo.req_access = null
+	var/datum/tgui/robo_ui = new(comms_user, test_robo, "RoboticsControlConsole")
+	robo_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_robo.ui_act("killdrone", list("ref" = "deleted_drone_ref"), robo_ui), "robotics killdrone ignores deleted/invalid ref without runtiming")
+	TEST_ASSERT(!test_robo.ui_act("killdrone", list("ref" = REF(comms_user)), robo_ui), "robotics killdrone rejects non-drone mob ref")
+	usr = old_usr
+	qdel(robo_ui)
+
+	// 11f. turretid enforces lock server-side for non-silicons and allows changes when unlocked
+	var/obj/machinery/turretid/test_turretid = allocate(/obj/machinery/turretid)
+	test_turretid.set_machine_stat(NONE)
+	test_turretid.locked = TRUE
+	test_turretid.enabled = TRUE
+	test_turretid.lethal = FALSE
+	test_turretid.shoot_cyborgs = FALSE
+	var/datum/tgui/turret_ui = new(comms_user, test_turretid, "TurretControl")
+	turret_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_turretid.ui_act("power", list(), turret_ui), "Locked turretid rejects power toggle from normal human")
+	TEST_ASSERT(test_turretid.enabled, "Locked turretid enabled stays TRUE")
+	TEST_ASSERT(!test_turretid.ui_act("mode", list(), turret_ui), "Locked turretid rejects lethal mode toggle from normal human")
+	TEST_ASSERT(!test_turretid.lethal, "Locked turretid lethal stays FALSE")
+	TEST_ASSERT(!test_turretid.ui_act("shoot_silicons", list(), turret_ui), "Locked turretid rejects shoot_silicons toggle from normal human")
+	TEST_ASSERT(!test_turretid.shoot_cyborgs, "Locked turretid shoot_cyborgs stays FALSE")
+	test_turretid.locked = FALSE
+	TEST_ASSERT(test_turretid.ui_act("power", list(), turret_ui), "Unlocked turretid accepts power toggle")
+	TEST_ASSERT(!test_turretid.enabled, "Unlocked turretid enabled toggles to FALSE")
+	TEST_ASSERT(test_turretid.ui_act("mode", list(), turret_ui), "Unlocked turretid accepts mode toggle")
+	TEST_ASSERT(test_turretid.lethal, "Unlocked turretid lethal toggles to TRUE")
+	TEST_ASSERT(test_turretid.ui_act("shoot_silicons", list(), turret_ui), "Unlocked turretid accepts shoot_silicons toggle")
+	TEST_ASSERT(test_turretid.shoot_cyborgs, "Unlocked turretid shoot_cyborgs toggles to TRUE")
+	usr = old_usr
+	qdel(turret_ui)
+
+	// 11g. displaycase/forsale Adjust without ID card does not runtime; Register updates and returns TRUE
+	var/obj/structure/displaycase/forsale/test_tray = allocate(/obj/structure/displaycase/forsale)
+	test_tray.forceMove(run_loc_floor_bottom_left)
+	TEST_ASSERT(isnull(comms_user.get_idcard(hand_first = TRUE)), "Test user has no ID card for vend-a-tray Adjust test")
+	var/datum/tgui/tray_ui = new(comms_user, test_tray, "Vendatray")
+	tray_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_tray.ui_act("Adjust", list(), tray_ui), "displaycase/forsale Adjust without ID card returns FALSE without runtiming")
+	var/datum/bank_account/tray_acc = new("Vend Owner", null)
+	var/obj/item/card/id/tray_id = allocate(/obj/item/card/id)
+	tray_id.registered_account = tray_acc
+	TEST_ASSERT(comms_user.put_in_active_hand(tray_id), "Test user holds ID card for vend-a-tray Register")
+	TEST_ASSERT(test_tray.ui_act("Register", list(), tray_ui), "displaycase/forsale Register returns TRUE")
+	TEST_ASSERT_EQUAL(test_tray.payments_acc, tray_acc, "displaycase/forsale Register records payments_acc")
+	comms_user.dropItemToGround(tray_id, TRUE)
+	TEST_ASSERT(!test_tray.ui_act("Adjust", list(), tray_ui), "Registered displaycase/forsale Adjust without ID card returns FALSE without runtiming")
+	usr = old_usr
+	test_tray.payments_acc = null
+	tray_id.registered_account = null
+	qdel(tray_ui)
+	qdel(tray_acc)
+
+	// 11h. market_uplink buy returns TRUE and resets buying/selected_item
+	var/obj/item/market_uplink/test_uplink = allocate(/obj/item/market_uplink)
+	var/datum/tgui/uplink_ui = new(comms_user, test_uplink, "BlackMarketUplink")
+	uplink_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(!test_uplink.ui_act("buy", list("method" = SHIPPING_METHOD_LAUNCH), uplink_ui), "market_uplink buy returns FALSE when no item selected")
+	test_uplink.selected_item = /datum/market_item
+	test_uplink.buying = TRUE
+	TEST_ASSERT(test_uplink.ui_act("buy", list("method" = SHIPPING_METHOD_LAUNCH), uplink_ui), "market_uplink buy returns TRUE after purchase attempt")
+	TEST_ASSERT(!test_uplink.buying, "market_uplink clears buying after buy")
+	TEST_ASSERT(isnull(test_uplink.selected_item), "market_uplink clears selected_item after buy")
+	usr = old_usr
+	qdel(uplink_ui)
+
+	// 11i. signaler reset freq re-registers via set_frequency and code clamps to 1..100
+	var/obj/item/assembly/signaler/test_sig = allocate(/obj/item/assembly/signaler)
+	test_sig.secured = TRUE
+	var/datum/tgui/sig_ui = new(comms_user, test_sig, "Signaler")
+	sig_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(test_sig.ui_act("freq", list("freq" = 135.9), sig_ui), "signaler accepts valid frequency")
+	TEST_ASSERT_EQUAL(test_sig.frequency, 1359, "signaler frequency updated to 1359")
+	TEST_ASSERT_EQUAL(test_sig.radio_connection, SSradio.return_frequency(1359), "signaler radio_connection updated to 1359")
+	TEST_ASSERT(test_sig.ui_act("reset", list("reset" = "freq"), sig_ui), "signaler reset freq returns TRUE")
+	TEST_ASSERT_EQUAL(test_sig.frequency, initial(test_sig.frequency), "signaler reset freq restores initial frequency")
+	TEST_ASSERT_EQUAL(test_sig.radio_connection, SSradio.return_frequency(initial(test_sig.frequency)), "signaler reset freq re-registers radio_connection via set_frequency")
+	TEST_ASSERT(test_sig.ui_act("code", list("code" = 0), sig_ui), "signaler code accepts 0 and clamps")
+	TEST_ASSERT_EQUAL(test_sig.code, 1, "signaler clamps code 0 to 1")
+	TEST_ASSERT(test_sig.ui_act("code", list("code" = -25), sig_ui), "signaler code accepts negative and clamps")
+	TEST_ASSERT_EQUAL(test_sig.code, 1, "signaler clamps negative code to 1")
+	TEST_ASSERT(test_sig.ui_act("code", list("code" = 999), sig_ui), "signaler code accepts >100 and clamps")
+	TEST_ASSERT_EQUAL(test_sig.code, 100, "signaler clamps code >100 to 100")
+	TEST_ASSERT(test_sig.ui_act("code", list("code" = 42), sig_ui), "signaler code accepts in-range value")
+	TEST_ASSERT_EQUAL(test_sig.code, 42, "signaler sets in-range code to 42")
+	TEST_ASSERT(!test_sig.ui_act("code", list("code" = "invalid"), sig_ui), "signaler rejects non-numeric code")
+	TEST_ASSERT_EQUAL(test_sig.code, 42, "signaler preserves valid code after invalid input")
+	usr = old_usr
+	qdel(sig_ui)
+
+	// 11j. door_timer ui_act("time") and ui_act("preset") return TRUE on change, FALSE on no change
+	var/obj/machinery/door_timer/test_timer = allocate(/obj/machinery/door_timer)
+	test_timer.set_machine_stat(NONE)
+	test_timer.req_access = null
+	test_timer.timer_duration = 0
+	var/datum/tgui/timer_ui = new(comms_user, test_timer, "BrigTimer")
+	timer_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+	TEST_ASSERT(test_timer.ui_act("time", list("adjust" = 100), timer_ui), "door_timer ui_act('time') returns TRUE when timer changes")
+	TEST_ASSERT_EQUAL(test_timer.timer_duration, 100, "door_timer updates timer_duration to 100")
+	TEST_ASSERT(test_timer.ui_act("time", list("adjust" = -100), timer_ui), "door_timer ui_act('time') returns TRUE when decrementing back to 0")
+	TEST_ASSERT_EQUAL(test_timer.timer_duration, 0, "door_timer updates timer_duration to 0")
+	TEST_ASSERT(!test_timer.ui_act("time", list("adjust" = -100), timer_ui), "door_timer ui_act('time') returns FALSE when clamped with no change")
+	TEST_ASSERT(test_timer.ui_act("preset", list("preset" = "short"), timer_ui), "door_timer ui_act('preset') returns TRUE when preset changes duration")
+	TEST_ASSERT(!test_timer.ui_act("preset", list("preset" = "short"), timer_ui), "door_timer ui_act('preset') returns FALSE when duration unchanged")
+	usr = old_usr
+	qdel(timer_ui)
+
+	// 11k. bounty_board (machine & NTOS) prevents duplicate applications and guards null targets
+	var/list/saved_requests = GLOB.request_list.Copy()
+	var/datum/bank_account/bb_owner = new("Bounty Owner", null)
+	bb_owner.account_balance = 500
+	var/datum/bank_account/bb_applicant = new("Bounty Applicant", null)
+	bb_applicant.account_balance = 0
+	var/datum/station_request/bb_req = new(bb_owner.account_holder, 50, "Test bounty", bb_owner.account_id, bb_owner)
+	GLOB.request_list += bb_req
+
+	var/obj/machinery/bounty_board/test_bb = allocate(/obj/machinery/bounty_board)
+	test_bb.set_machine_stat(NONE)
+	var/datum/tgui/bb_ui = new(comms_user, test_bb, "RequestKiosk")
+	bb_ui.status = UI_INTERACTIVE
+	var/datum/computer_file/program/bounty_board/test_ntos_bb = new(test_tablet)
+	var/datum/tgui/ntos_bb_ui = new(comms_user, test_ntos_bb, "NtosRequestKiosk")
+	ntos_bb_ui.status = UI_INTERACTIVE
+	old_usr = usr
+	usr = comms_user
+
+	test_bb.current_user = bb_applicant
+	TEST_ASSERT(test_bb.ui_act("apply", list("request" = bb_req.req_number), bb_ui), "bounty_board machine accepts first application")
+	TEST_ASSERT_EQUAL(length(bb_req.applicants), 1, "bounty_board records first applicant")
+	TEST_ASSERT(!test_bb.ui_act("apply", list("request" = bb_req.req_number), bb_ui), "bounty_board machine rejects duplicate application")
+	TEST_ASSERT_EQUAL(length(bb_req.applicants), 1, "bounty_board does not add duplicate applicant")
+	test_ntos_bb.current_user = bb_applicant
+	TEST_ASSERT(!test_ntos_bb.ui_act("apply", list("request" = bb_req.req_number), ntos_bb_ui), "bounty_board NTOS rejects duplicate application")
+	TEST_ASSERT_EQUAL(length(bb_req.applicants), 1, "bounty_board NTOS keeps single applicant entry")
+
+	test_bb.current_user = bb_owner
+	TEST_ASSERT(!test_bb.ui_act("payApplicant", list("request" = 9999999, "applicant" = 9999999), bb_ui), "bounty_board machine payApplicant handles missing request without runtiming")
+	TEST_ASSERT(!test_bb.ui_act("payApplicant", list("request" = bb_req.req_number, "applicant" = 9999999), bb_ui), "bounty_board machine payApplicant handles missing applicant without runtiming")
+	TEST_ASSERT(!test_bb.ui_act("deleteRequest", list("request" = 9999999), bb_ui), "bounty_board machine deleteRequest handles missing request without runtiming")
+
+	test_ntos_bb.current_user = bb_owner
+	TEST_ASSERT(!test_ntos_bb.ui_act("payApplicant", list("request" = 9999999, "applicant" = 9999999), ntos_bb_ui), "bounty_board NTOS payApplicant handles missing request without runtiming")
+	TEST_ASSERT(!test_ntos_bb.ui_act("payApplicant", list("request" = bb_req.req_number, "applicant" = 9999999), ntos_bb_ui), "bounty_board NTOS payApplicant handles missing applicant without runtiming")
+	TEST_ASSERT(!test_ntos_bb.ui_act("deleteRequest", list("request" = 9999999), ntos_bb_ui), "bounty_board NTOS deleteRequest handles missing request without runtiming")
+	TEST_ASSERT(test_ntos_bb.ui_act("payApplicant", list("request" = bb_req.req_number, "applicant" = bb_applicant.account_id), ntos_bb_ui), "bounty_board NTOS payApplicant pays valid applicant")
+	TEST_ASSERT_EQUAL(bb_applicant.account_balance, 50, "bounty_board NTOS transfers bounty credits to applicant")
+	TEST_ASSERT(test_ntos_bb.ui_act("deleteRequest", list("request" = bb_req.req_number), ntos_bb_ui), "bounty_board NTOS deleteRequest deletes valid request")
+	TEST_ASSERT(!(bb_req in GLOB.request_list), "bounty_board NTOS removes deleted request from GLOB.request_list")
+
+	usr = old_usr
+	test_bb.current_user = null
+	test_bb.active_request = null
+	test_ntos_bb.current_user = null
+	test_ntos_bb.active_request = null
+	GLOB.request_list = saved_requests
+	qdel(ntos_bb_ui)
+	qdel(test_ntos_bb)
+	qdel(bb_ui)
+	qdel(bb_req)
+	qdel(bb_owner)
+	qdel(bb_applicant)
+
+/datum/borgpanel/kepler_test/New(to_user, mob/living/silicon/robot/to_borg)
+	user = to_user
+	borg = to_borg
+
 /datum/kepler_test_admin_holder
 
 /datum/kepler_test_admin_holder/proc/check_for_rights(rights_required)
