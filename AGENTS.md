@@ -37,6 +37,7 @@ Kepler Station Close Combat 13 (KSCC13 / Project Kepler Station / Airstrip 13) i
 ## Agent skills
 
 - Repository-specific verification guide: `.agents/skills/kepler-dev-verification/SKILL.md` (TGUI 5.0.3 build/typecheck, BYOND 516 runtime traps, `live_ecosystem_smoke.py`, focused `/datum/unit_test` runs, and `civ13-core` convergence boundaries).
+- Player wiki maintenance: `.agents/skills/kepler-wiki-maintenance/SKILL.md` (update `wiki/src/` and `wiki/src/SUMMARY.md` in the same PR whenever player-visible gameplay, Romulus Facility, factions/roles, TGUI 5, 2.5D `free_view` controls, Sociostatic Stability/Bleach Protocol, Dealernet, Dynamic Director, or how-to-play/Discord Activity flows change; verify with `mdbook build wiki`, internal HTML link check, and `node --check wiki/scripts/nav-additions.js`).
 
 ## Verification before pushing
 
