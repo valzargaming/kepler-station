@@ -146,10 +146,11 @@ def main() -> int:
                 last_lc_err = exc
             time.sleep(1.5)
         report["checks"]["host_lifecycle_status"] = {
-            "ok": bool(lc.get("ok") and lc.get("ready") and lc.get("revision") == lifecycle_rev and lc.get("session")),
+            "ok": bool(lc.get("ok") and lc.get("ready") and lc.get("revision") == lifecycle_rev and lc.get("session") and lc.get("persistence_mode") in (False, 0)),
             "ready": bool(lc.get("ready")),
             "revision_match": lc.get("revision") == lifecycle_rev,
             "has_session": bool(lc.get("session")),
+            "persistence_mode": lc.get("persistence_mode"),
             "actions": lc.get("actions"),
             "last_error": str(last_lc_err) if last_lc_err and not (lc.get("ok") and lc.get("ready")) else None,
         }

@@ -7,6 +7,7 @@
 	state["map_name"] = SSmapping?.config?.map_name || "Loading..."
 	state["round_id"] = GLOB.round_id
 	state["gamestate"] = SSticker?.current_state
+	state["persistence_mode"] = FALSE
 
 /datum/host_lifecycle/kepler/world_ready()
 	return Master && Master.current_runlevel && Master.current_runlevel != RUNLEVEL_INIT
