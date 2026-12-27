@@ -1,0 +1,347 @@
+<!DOCTYPE HTML>
+<html lang="en" class="navy sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Kepler Station Wiki - Kepler Station (KSCC13) Wiki</title>
+
+
+        <!-- Custom HTML head -->
+        <meta name="theme-color" content="#090e17">
+        <meta property="og:site_name" content="Kepler Station (KSCC13) Wiki">
+        <meta property="og:type" content="website">
+        <meta name="color-scheme" content="dark light">
+
+        <meta name="description" content="Player guide and tactical reference for Kepler Station Close Combat 13 (KSCC13 / Airstrip 13).">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon.svg">
+        <link rel="shortcut icon" href="favicon.png">
+        <link rel="stylesheet" href="css/variables.css">
+        <link rel="stylesheet" href="css/general.css">
+        <link rel="stylesheet" href="css/chrome.css">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="highlight-css" href="highlight.css">
+        <link rel="stylesheet" id="tomorrow-night-css" href="tomorrow-night.css">
+        <link rel="stylesheet" id="ayu-highlight-css" href="ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="theme/kepler.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "navy";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('navy')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Kepler Station (KSCC13) Wiki</h1>
+
+                    <div class="right-buttons">
+                        <a href="https://github.com/valzargaming/kepler-station" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+                        <a href="https://github.com/valzargaming/kepler-station/edit/master/wiki/src/index.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <i id="git-edit-button" class="fa fa-edit"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <i class="fa fa-spinner fa-spin"></i>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <div class="wiki-hero">
+  <p class="wiki-kicker">KSCC13 &bull; Airstrip 13 Tactical Codex</p>
+  <h1 id="kepler-station-wiki"><a class="header" href="#kepler-station-wiki">Kepler Station Wiki</a></h1>
+  <p>
+    <strong>Kepler Station Close Combat 13 (KSCC13)</strong> is a round-based sci-fi survival and tactical
+    roleplaying game set on a nuclear-winter alien world. Hold the underground bunker at
+    <strong>Airstrip 13</strong>, maintain <strong>Sociostatic Stability</strong>, coordinate with the
+    orbital Battlecruiser, and survive raiders, saboteurs, and anomalies from beyond the veil.
+  </p>
+  <div class="wiki-status-strip">
+    <span class="wiki-pill">BYOND 516.1694</span>
+    <span class="wiki-pill">100% TGUI 5 (219 UIs)</span>
+    <span class="wiki-pill">2.5D free_view Renderer</span>
+    <span class="wiki-pill">Discord Activity Play</span>
+  </div>
+  <div class="wiki-actions">
+    <a class="wiki-button" href="getting-started/how-to-play.html">Start Playing</a>
+    <a class="wiki-button wiki-button-secondary" href="world/romulus-facility.html">Romulus Facility Guide</a>
+    <a class="wiki-button wiki-button-secondary" href="mechanics/sociostatic-stability.html">Sociostatic Stability</a>
+  </div>
+</div>
+<h2 id="deploy-in-three-steps"><a class="header" href="#deploy-in-three-steps">Deploy in Three Steps</a></h2>
+<ol class="wiki-steps">
+  <li>
+    <strong>Connect to the Outpost</strong>
+    <p>Join via <a href="getting-started/how-to-play.html">BYOND 516 Dream Seeker</a>, the BYOND Server Manager launcher, or play directly in your browser/Discord via <code>discord-app.valzargaming.com</code>.</p>
+  </li>
+  <li>
+    <strong>Build Your Operative</strong>
+    <p>Choose a <a href="world/factions-and-roles.html">faction &amp; role</a>, pair an <a href="mechanics/character-and-skills.html">Origin and Background</a>, and review your soft skill ratings before taking the shuttle down.</p>
+  </li>
+  <li>
+    <strong>Hold Airstrip 13</strong>
+    <p>Keep <a href="mechanics/sociostatic-stability.html">Sociostatic Stability</a> above critical, tune the <a href="mechanics/outpost-systems.html">Reality Anchor</a>, and use <a href="getting-started/controls-and-25d-view.html">2.5D Tilted View</a> and TGUI 5 consoles to stay ahead of the storm.</p>
+  </li>
+</ol>
+<h2 id="explore-the-wiki"><a class="header" href="#explore-the-wiki">Explore the Wiki</a></h2>
+<h3 id="getting-started"><a class="header" href="#getting-started">Getting Started</a></h3>
+<div class="wiki-card-grid">
+  <a class="wiki-card" href="getting-started/how-to-play.html">
+    <span class="wiki-card-tag">Onboarding</span>
+    <span class="wiki-card-title">How to Play &amp; Connect</span>
+    <p class="wiki-card-desc">BYOND 516 setup, BSM launcher, browser &amp; Discord Activity play, and immersion-first conduct.</p>
+  </a>
+  <a class="wiki-card" href="getting-started/controls-and-25d-view.html">
+    <span class="wiki-card-tag">Camera &amp; Input</span>
+    <span class="wiki-card-title">Controls &amp; 2.5D Tilted View</span>
+    <p class="wiki-card-desc">Core SS13 controls plus the shared civ13-core 2.5D free_view renderer, rotation verbs, and depth ordering.</p>
+  </a>
+  <a class="wiki-card" href="getting-started/tgui5-interface.html">
+    <span class="wiki-card-tag">UI Reference</span>
+    <span class="wiki-card-title">TGUI 5 Interface Guide</span>
+    <p class="wiki-card-desc">All 219 interfaces ported to React 19 / WebView2, KSCC13 tactical consoles, and legacy bridge retirement.</p>
+  </a>
+</div>
+<h3 id="world-map--roles"><a class="header" href="#world-map--roles">World, Map &amp; Roles</a></h3>
+<div class="wiki-card-grid">
+  <a class="wiki-card" href="world/lore-and-overview.html">
+    <span class="wiki-card-tag">Setting</span>
+    <span class="wiki-card-title">Lore &amp; Overview</span>
+    <p class="wiki-card-desc">The Industrial District Heathen (IDH) nuclear winter, Airstrip 13, the orbital Battlecruiser, and Sazhin's order.</p>
+  </a>
+  <a class="wiki-card" href="world/romulus-facility.html">
+    <span class="wiki-card-tag">Primary Map</span>
+    <span class="wiki-card-title">Romulus Facility Guide</span>
+    <p class="wiki-card-desc">Layout, zones, shuttle ferry, subzero survival, and pure-DM mapgen &amp; HUD improvements.</p>
+  </a>
+  <a class="wiki-card" href="world/factions-and-roles.html">
+    <span class="wiki-card-tag">5 Factions &bull; 18 Roles</span>
+    <span class="wiki-card-title">Factions, Roles &amp; Departments</span>
+    <p class="wiki-card-desc">Romulus Military, Operational Mainframe, Bunker Crew, Solarian Peacekeepers, and Outsiders.</p>
+  </a>
+</div>
+<h3 id="core-mechanics--survival"><a class="header" href="#core-mechanics--survival">Core Mechanics &amp; Survival</a></h3>
+<div class="wiki-card-grid">
+  <a class="wiki-card" href="mechanics/character-and-skills.html">
+    <span class="wiki-card-tag">Progression</span>
+    <span class="wiki-card-title">Origins, Species &amp; Soft Skills</span>
+    <p class="wiki-card-desc">Settler, Orbitalist, and Offworlder traits, castes, bounded custom species, and non-blocking soft skills.</p>
+  </a>
+  <a class="wiki-card" href="mechanics/sociostatic-stability.html">
+    <span class="wiki-card-tag">Core Pillar</span>
+    <span class="wiki-card-title">Sociostatic Stability &amp; Bleach Protocol</span>
+    <p class="wiki-card-desc">The 0&ndash;1000 control meter, band effects, spawn locks, triggers, and the 5-minute Bleach Protocol.</p>
+  </a>
+  <a class="wiki-card" href="mechanics/outpost-systems.html">
+    <span class="wiki-card-tag">Infrastructure</span>
+    <span class="wiki-card-title">Outpost Systems &amp; Machinery</span>
+    <p class="wiki-card-desc">Reality Stabilization Field Generator, Drill Site, Anti-Air Battery, Nuclear Silo, and Shuttle Ferry.</p>
+  </a>
+  <a class="wiki-card" href="mechanics/dealernet-and-economy.html">
+    <span class="wiki-card-tag">Logistics</span>
+    <span class="wiki-card-title">Dealernet &amp; Dead Drops</span>
+    <p class="wiki-card-desc">Encrypted marketplace pricing, randomized drop coordinates, anti-theft windows, and smuggling contracts.</p>
+  </a>
+  <a class="wiki-card" href="mechanics/dynamic-director.html">
+    <span class="wiki-card-tag">Round Pacing</span>
+    <span class="wiki-card-title">Dynamic Director &amp; Modifiers</span>
+    <p class="wiki-card-desc">Adaptive threat scaling and Outpost Modifiers replacing rigid legacy gamemodes.</p>
+  </a>
+  <a class="wiki-card" href="dev/contributing.html">
+    <span class="wiki-card-tag">Open Source</span>
+    <span class="wiki-card-title">Contributing &amp; Dev Links</span>
+    <p class="wiki-card-desc">Build instructions, civ13-core architecture, BSM &amp; Rigmesh ecosystem, and editing this wiki.</p>
+  </a>
+</div>
+<h2 id="recent-platform-milestones"><a class="header" href="#recent-platform-milestones">Recent Platform Milestones</a></h2>
+<div class="callout callout-info">
+  <p class="callout-title">Latest Engine &amp; Gameplay Updates</p>
+  <ul>
+    <li><strong>Shared 2.5D <code>free_view</code> Renderer (PR #64):</strong> Kepler Station now runs the shared <code>civ13-core</code> arbitrary-angle 2.5D renderer with tilted walls, doors, furniture, stairs/ladders, dynamic lighting, and creature depth ordering.</li>
+    <li><strong>Romulus Facility Pure-DM Mapgen &amp; HUD Fixes (PR #63):</strong> Eliminated ungenerated genturfs on Romulus Facility via pure-DM mapgen fallbacks alongside crisp HUD maptext and playtest stability fixes.</li>
+    <li><strong>100% TGUI 5.0.3 Port Complete (PRs #52&ndash;#62):</strong> All 219 station and KSCC13 interfaces run natively on React 19 / SWC / WebView2, and the legacy TGUI 3/4 compatibility bridge has been fully retired.</li>
+  </ul>
+</div>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+
+                            <a rel="next prefetch" href="getting-started/how-to-play.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+
+                    <a rel="next prefetch" href="getting-started/how-to-play.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr.min.js"></script>
+        <script src="mark.min.js"></script>
+        <script src="searcher.js"></script>
+
+        <script src="clipboard.min.js"></script>
+        <script src="highlight.js"></script>
+        <script src="book.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="scripts/nav-additions.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

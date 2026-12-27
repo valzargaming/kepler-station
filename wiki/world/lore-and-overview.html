@@ -1,0 +1,265 @@
+<!DOCTYPE HTML>
+<html lang="en" class="navy sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Lore &amp; Overview - Kepler Station (KSCC13) Wiki</title>
+
+
+        <!-- Custom HTML head -->
+        <meta name="theme-color" content="#090e17">
+        <meta property="og:site_name" content="Kepler Station (KSCC13) Wiki">
+        <meta property="og:type" content="website">
+        <meta name="color-scheme" content="dark light">
+
+        <meta name="description" content="Player guide and tactical reference for Kepler Station Close Combat 13 (KSCC13 / Airstrip 13).">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon.svg">
+        <link rel="shortcut icon" href="../favicon.png">
+        <link rel="stylesheet" href="../css/variables.css">
+        <link rel="stylesheet" href="../css/general.css">
+        <link rel="stylesheet" href="../css/chrome.css">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="highlight-css" href="../highlight.css">
+        <link rel="stylesheet" id="tomorrow-night-css" href="../tomorrow-night.css">
+        <link rel="stylesheet" id="ayu-highlight-css" href="../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../theme/kepler.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "navy";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('navy')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Kepler Station (KSCC13) Wiki</h1>
+
+                    <div class="right-buttons">
+                        <a href="https://github.com/valzargaming/kepler-station" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+                        <a href="https://github.com/valzargaming/kepler-station/edit/master/wiki/src/world/lore-and-overview.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <i id="git-edit-button" class="fa fa-edit"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <i class="fa fa-spinner fa-spin"></i>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="lore--overview"><a class="header" href="#lore--overview">Lore &amp; Overview</a></h1>
+<p><strong>Kepler Station Close Combat 13 (KSCC13)</strong>—also known as <strong>Project Kepler Station</strong> and <strong>Airstrip 13</strong>—takes place in the <strong>Industrial District Heathen (IDH)</strong> expanded universe: a harsh, industrialized alien world locked in a permanent nuclear winter.</p>
+<h2 id="the-world-of-idh"><a class="header" href="#the-world-of-idh">The World of IDH</a></h2>
+<p>Recent nuclear devastation has choked the atmosphere in ash and debris. Sunlight no longer reaches the frozen surface. Outside fortified walls, the landscape is a dark, subzero wasteland of shattered infrastructure, scavenging profiteers, desperate refugees, and organized raider bands.</p>
+<p>The defining theme of the era is <strong>science and martial discipline confronting outdated arcane magic and occult threats</strong> leaking through a weakened veil of sanity. The Romulus Federation relies on steel, logistics, and Reality Stabilization fields to hold back both mundane insurgents and eldritch anomalies.</p>
+<h2 id="key-locations"><a class="header" href="#key-locations">Key Locations</a></h2>
+<h3 id="airstrip-13-romulus-facility"><a class="header" href="#airstrip-13-romulus-facility">Airstrip 13 (Romulus Facility)</a></h3>
+<p>A low-priority, hardened military outpost that survived the initial nuclear exchange. Most surviving staff and refugees retreated into the <strong>underground bunker</strong> beneath the airstrip, relying on surface installations (the <strong>Drill Site</strong>, <strong>Anti-Air Battery</strong>, and <strong>Reality Stabilization Field Generator</strong>) to stay supplied and alive.</p>
+<h3 id="the-orbital-battlecruiser"><a class="header" href="#the-orbital-battlecruiser">The Orbital Battlecruiser</a></h3>
+<p>A Romulus Federation battlecruiser remains locked in orbit above the planet, unable to land safely in the ash-choked atmosphere.</p>
+<ul>
+<li>High command (<strong>Commanding Officer</strong>, <strong>MILNET AI</strong>) and <strong>Solarian Government Peacekeepers</strong> operate from orbit, issuing orders, faxes, and warrants.</li>
+<li>Freshly deployed troops and personnel socialize and pre-plan aboard the battlecruiser before riding the <strong>shuttle ferry</strong> down to Airstrip 13.</li>
+</ul>
+<h3 id="the-surface--frozen-ruins"><a class="header" href="#the-surface--frozen-ruins">The Surface &amp; Frozen Ruins</a></h3>
+<p>Beyond the bunker bulkheads lie snow-drifted ruins, dead-drop coordinates, resource veins, and ambush corridors. Refugees seek shelter here; <strong>Dealers / Scavengers</strong> loot and smuggle through Dealernet; <strong>Raiders</strong> probe the perimeter for weak points.</p>
+<h2 id="sazhins-standing-order"><a class="header" href="#sazhins-standing-order">Sazhin’s Standing Order</a></h2>
+<div class="callout callout-warning">
+  <p class="callout-title">Standing Directive &mdash; Series Inductor Rory William Sazhin</p>
+  <p>Airstrip 13 houses an active <strong>Second-Strike Nuclear Silo</strong>, but Series Inductor <strong>Rory William Sazhin</strong> has strictly forbidden launching a retaliatory nuclear strike. Firing the silo compromises the outpost's concealed position—even though a launch immediately restores Sociostatic Stability to maximum at catastrophic strategic cost.</p>
+</div>
+<h2 id="chain-of-command--tone"><a class="header" href="#chain-of-command--tone">Chain of Command &amp; Tone</a></h2>
+<ul>
+<li><strong>Fragmented leadership:</strong> Orbit-to-surface command is under-resourced and sometimes contradictory. Local officers (<strong>Platoon Commander</strong>, <strong>Staff Officers</strong>, <strong>Rear Echelon Officer</strong>) must interpret orders under live fire.</li>
+<li><strong>Solarian oversight:</strong> The <strong>Solarian Government Peacekeepers</strong> (led by the <strong>Observer</strong>) hold absolute legal authority over Romulus forces—creating tense jurisdiction clashes when military necessity collides with Solarian edicts.</li>
+<li><strong>No rigid gamemodes:</strong> Rounds are shaped organically by the <strong>Dynamic Director</strong>, <strong>Outpost Modifiers</strong>, and the ever-visible <strong>Sociostatic Stability</strong> meter rather than scripted single-antagonist modes.</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../getting-started/tgui5-interface.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../world/romulus-facility.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../getting-started/tgui5-interface.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../world/romulus-facility.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr.min.js"></script>
+        <script src="../mark.min.js"></script>
+        <script src="../searcher.js"></script>
+
+        <script src="../clipboard.min.js"></script>
+        <script src="../highlight.js"></script>
+        <script src="../book.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../scripts/nav-additions.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

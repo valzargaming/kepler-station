@@ -1,0 +1,291 @@
+<!DOCTYPE HTML>
+<html lang="en" class="navy sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Character Creation, Origins &amp; Soft Skills - Kepler Station (KSCC13) Wiki</title>
+
+
+        <!-- Custom HTML head -->
+        <meta name="theme-color" content="#090e17">
+        <meta property="og:site_name" content="Kepler Station (KSCC13) Wiki">
+        <meta property="og:type" content="website">
+        <meta name="color-scheme" content="dark light">
+
+        <meta name="description" content="Player guide and tactical reference for Kepler Station Close Combat 13 (KSCC13 / Airstrip 13).">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon.svg">
+        <link rel="shortcut icon" href="../favicon.png">
+        <link rel="stylesheet" href="../css/variables.css">
+        <link rel="stylesheet" href="../css/general.css">
+        <link rel="stylesheet" href="../css/chrome.css">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="highlight-css" href="../highlight.css">
+        <link rel="stylesheet" id="tomorrow-night-css" href="../tomorrow-night.css">
+        <link rel="stylesheet" id="ayu-highlight-css" href="../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../theme/kepler.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "navy";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('navy')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Kepler Station (KSCC13) Wiki</h1>
+
+                    <div class="right-buttons">
+                        <a href="https://github.com/valzargaming/kepler-station" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+                        <a href="https://github.com/valzargaming/kepler-station/edit/master/wiki/src/mechanics/character-and-skills.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <i id="git-edit-button" class="fa fa-edit"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <i class="fa fa-spinner fa-spin"></i>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="character-creation-origins--soft-skills"><a class="header" href="#character-creation-origins--soft-skills">Character Creation, Origins &amp; Soft Skills</a></h1>
+<p>KSCC13 encourages flavorful, asymmetrical characters with real strengths and trade-offs—without ever hard-locking you out of attempting an action.</p>
+<h2 id="origins"><a class="header" href="#origins">Origins</a></h2>
+<p>Every operative selects one of three <strong>Origins</strong> (defaulting to <strong>Settler</strong>), granting skill modifiers, a bonus trait, and a malus trait:</p>
+<div class="table-wrapper"><table><thead><tr><th>Origin</th><th>Lore</th><th>Skill Modifiers</th><th>Bonus Trait</th><th>Malus Trait</th></tr></thead><tbody>
+<tr><td><strong>Settler</strong></td><td>Raised on IDH’s frozen, ash-choked surface.</td><td><code>Engineering +1</code>, <code>Logistics +1</code>, <code>Occult Lore -1</code></td><td><code>kepler_cold_adapted</code></td><td><code>kepler_lowg_clumsy</code></td></tr>
+<tr><td><strong>Orbitalist</strong></td><td>Born aboard Romulus battlecruisers and orbital docks.</td><td><code>Firearms +1</code>, <code>Medical +1</code>, <code>Melee -1</code></td><td><code>kepler_zero_g_trained</code></td><td><code>kepler_ash_sensitive</code></td></tr>
+<tr><td><strong>Offworlder</strong></td><td>Transferred from another theatre of war.</td><td><code>Occult Lore +1</code>, <code>Melee +1</code>, <code>Logistics -1</code></td><td><code>kepler_broad_training</code></td><td><code>kepler_outsider_stigma</code></td></tr>
+</tbody></table>
+</div>
+<h2 id="backgrounds--castes"><a class="header" href="#backgrounds--castes">Backgrounds / Castes</a></h2>
+<p>You may optionally pair your Origin with a <strong>Background</strong> for sharper specialization and combat multipliers:</p>
+<div class="table-wrapper"><table><thead><tr><th>Background</th><th>Description</th><th>Skill Modifiers</th><th>Special Multipliers</th></tr></thead><tbody>
+<tr><td><strong>Federation Warrior Caste</strong></td><td>Bred and drilled for close combat; poor at bureaucracy.</td><td><code>Melee +2</code>, <code>Firearms +1</code>, <code>Logistics -2</code>, <code>Medical -1</code></td><td><code>1.25x</code> Melee damage</td></tr>
+<tr><td><strong>Filtered Genepool Reject</strong></td><td>Relegated to mines and bunker repairs; tough and resourceful.</td><td><code>Engineering +2</code>, <code>Logistics +1</code>, <code>Firearms -1</code>, <code>Occult Lore -1</code></td><td>Standard (<code>1.0x</code>)</td></tr>
+<tr><td><strong>Homeworld Blade Champion</strong></td><td>Unmatched close-quarters duelist, but dangerously flammable.</td><td><code>Melee +3</code>, <code>Medical -1</code></td><td><code>1.35x</code> Melee, <strong><code>2.0x</code> Flammability</strong></td></tr>
+</tbody></table>
+</div>
+<h2 id="bounded-custom-species"><a class="header" href="#bounded-custom-species">Bounded Custom Species</a></h2>
+<p>KSCC13 supports bounded custom species authoring with a <strong>0-point balance budget</strong> and a maximum of <strong>6 traits</strong> (<code>KEPLER_CUSTOM_SPECIES_MAX_TRAITS</code>). Positive traits cost points; you must pair them with vulnerabilities (negative point cost) so total points are <code>&lt;= 0</code>.</p>
+<div class="table-wrapper"><table><thead><tr><th>Trait</th><th style="text-align: right">Cost</th><th>Effect</th></tr></thead><tbody>
+<tr><td><strong>Predator Reflexes</strong> (<code>apex_melee</code>)</td><td style="text-align: right"><code>+3</code></td><td>Exceptional close-combat speed and strike control.</td></tr>
+<tr><td><strong>Subzero Hide</strong> (<code>cold_resilience</code>)</td><td style="text-align: right"><code>+2</code></td><td>Thrives in Airstrip 13’s nuclear winter.</td></tr>
+<tr><td><strong>Industrial Metabolism</strong> (<code>iron_gut</code>)</td><td style="text-align: right"><code>+1</code></td><td>Handles low-grade bunker rations and toxins better.</td></tr>
+<tr><td><strong>Veil-Touched</strong> (<code>occult_sensitivity</code>)</td><td style="text-align: right"><code>-1</code></td><td>Suffers harsher effects when the Reality Anchor is offline.</td></tr>
+<tr><td><strong>Hollow Frame</strong> (<code>fragile_bones</code>)</td><td style="text-align: right"><code>-2</code></td><td>More prone to blunt trauma and fractures.</td></tr>
+<tr><td><strong>Combustible Physiology</strong> (<code>hyper_flammable</code>)</td><td style="text-align: right"><code>-3</code></td><td>Ignites rapidly and takes heavy burn damage from fire.</td></tr>
+</tbody></table>
+</div>
+<hr />
+<h2 id="soft-skill-system"><a class="header" href="#soft-skill-system">Soft Skill System</a></h2>
+<p>All characters have <strong>6 core skills</strong>, each rated from <strong><code>0</code> to <code>5</code></strong> (baseline default <strong><code>2</code></strong> before Origin and Background modifiers):</p>
+<ul>
+<li><code>medical</code></li>
+<li><code>engineering</code></li>
+<li><code>firearms</code></li>
+<li><code>melee</code></li>
+<li><code>logistics</code></li>
+<li><code>occult_lore</code></li>
+</ul>
+<div class="callout callout-tip">
+  <p class="callout-title">Soft Locks Only &mdash; Never Hard-Blocked</p>
+  <p><code>can_attempt()</code> is always true at every skill level, including <code>0</code>. Low skill makes tasks slower, lower-yield, and more prone to mishaps—so an untrained Soldier can still attempt emergency field triage or patch a generator in a crisis, just less reliably than a Doctor or Bunker Technician.</p>
+</div>
+<h3 id="scaling-curve-by-skill-level"><a class="header" href="#scaling-curve-by-skill-level">Scaling Curve by Skill Level</a></h3>
+<div class="table-wrapper"><table><thead><tr><th style="text-align: right">Level</th><th style="text-align: right">Action Delay Multiplier</th><th style="text-align: right">Output Quality / Yield</th><th style="text-align: right">Failure / Mishap Chance</th></tr></thead><tbody>
+<tr><td style="text-align: right"><strong>0</strong></td><td style="text-align: right"><code>1.60x</code> (slowest)</td><td style="text-align: right"><code>0.60x</code></td><td style="text-align: right"><code>35%</code></td></tr>
+<tr><td style="text-align: right"><strong>1</strong></td><td style="text-align: right"><code>1.40x</code></td><td style="text-align: right"><code>0.75x</code></td><td style="text-align: right"><code>28%</code></td></tr>
+<tr><td style="text-align: right"><strong>2</strong> <em>(Default)</em></td><td style="text-align: right"><code>1.20x</code></td><td style="text-align: right"><code>0.90x</code></td><td style="text-align: right"><code>21%</code></td></tr>
+<tr><td style="text-align: right"><strong>3</strong></td><td style="text-align: right"><code>1.00x</code></td><td style="text-align: right"><code>1.05x</code></td><td style="text-align: right"><code>14%</code></td></tr>
+<tr><td style="text-align: right"><strong>4</strong></td><td style="text-align: right"><code>0.80x</code></td><td style="text-align: right"><code>1.20x</code></td><td style="text-align: right"><code>7%</code></td></tr>
+<tr><td style="text-align: right"><strong>5</strong> <em>(Master)</em></td><td style="text-align: right"><code>0.60x</code> (fastest)</td><td style="text-align: right"><code>1.35x</code></td><td style="text-align: right"><code>0%</code></td></tr>
+</tbody></table>
+</div>
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../world/factions-and-roles.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../mechanics/sociostatic-stability.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../world/factions-and-roles.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../mechanics/sociostatic-stability.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr.min.js"></script>
+        <script src="../mark.min.js"></script>
+        <script src="../searcher.js"></script>
+
+        <script src="../clipboard.min.js"></script>
+        <script src="../highlight.js"></script>
+        <script src="../book.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../scripts/nav-additions.js"></script>
+
+
+
+    </div>
+    </body>
+</html>
