@@ -1,10 +1,15 @@
 {
   "schema": 1,
+  "base_url": null,
   "starter_pack": "starter",
+  "pack_subdir": "packs",
+  "ui_subdir": "ui",
+  "max_pack_bytes": 52428800,
   "packs": {
     "starter": {
       "priority": 100,
       "keep_time": -1,
+      "max_bytes": 5242880,
       "include": [
         "icons/turf/floors.dmi",
         "icons/turf/walls.dmi",
@@ -16,6 +21,85 @@
         "sound/effects/footstep/floor1.ogg"
       ]
     },
+    "world_effects": {
+      "priority": 90,
+      "keep_time": 600,
+      "selectors": {
+        "rulesets": ["outpost", "bleach", "total_war"]
+      },
+      "include": [
+        "icons/effects/**/*.dmi",
+        "icons/mecha/**/*.dmi",
+        "icons/misc/**/*.dmi",
+        "icons/*.dmi",
+        "icons/UI_Icons/**/*.dmi",
+        "icons/pda_icons/**/*.dmi",
+        "icons/stamp_icons/**/*.dmi",
+        "icons/ass/**/*.dmi",
+        "icons/blanks/**/*.dmi",
+        "icons/materials/**/*.dmi",
+        "icons/Testing/**/*.dmi",
+        "icons/runtime/**/*.dmi"
+      ]
+    },
+    "world_hud": {
+      "priority": 88,
+      "keep_time": 600,
+      "selectors": {
+        "rulesets": ["outpost", "bleach", "total_war"]
+      },
+      "include": [
+        "icons/hud/**/*.dmi"
+      ],
+      "exclude": [
+        "icons/hud/screen_midnight.dmi"
+      ]
+    },
+    "world_mobs": {
+      "priority": 86,
+      "keep_time": 600,
+      "selectors": {
+        "rulesets": ["outpost", "bleach", "total_war"]
+      },
+      "include": [
+        "icons/mob/**/*.dmi"
+      ],
+      "exclude": [
+        "icons/mob/human.dmi"
+      ]
+    },
+    "world_objs": {
+      "priority": 84,
+      "keep_time": 600,
+      "selectors": {
+        "rulesets": ["outpost", "bleach", "total_war"]
+      },
+      "include": [
+        "icons/obj/**/*.dmi"
+      ],
+      "exclude": [
+        "icons/obj/doors/airlocks/station/public.dmi"
+      ]
+    },
+    "world_turfs": {
+      "priority": 82,
+      "keep_time": 600,
+      "selectors": {
+        "rulesets": ["outpost", "bleach", "total_war"]
+      },
+      "include": [
+        "icons/turf/**/*.dmi"
+      ],
+      "exclude": [
+        "icons/turf/floors.dmi",
+        "icons/turf/walls.dmi",
+        "icons/turf/snow.dmi",
+        "icons/turf/space.dmi",
+        "icons/turf/shuttle.dmi",
+        "icons/turf/mining.dmi",
+        "icons/turf/smoothrocks.dmi"
+      ]
+    },
     "outpost": {
       "priority": 80,
       "keep_time": 600,
@@ -24,7 +108,8 @@
         "zones": ["outpost"]
       },
       "include": [
-        "ModularBungalow/project_kepler/*.dmi",
+        "ModularBungalow/**/*.dmi",
+        "ModularBungalow/zbungalowsounds/**/*.ogg",
         "icons/turf/snow.dmi",
         "sound/machines/airlockopen.ogg",
         "sound/machines/airlockclose.ogg",
@@ -53,7 +138,8 @@
       "include": [
         "icons/turf/mining.dmi",
         "icons/turf/smoothrocks.dmi",
-        "sound/ambience/ambicave.ogg"
+        "sound/ambience/ambicave.ogg",
+        "sound/lavaland/**/*.ogg"
       ]
     },
     "combat": {
@@ -66,6 +152,69 @@
         "sound/weapons/beam_sniper.ogg",
         "sound/weapons/batonextend.ogg",
         "sound/weapons/armbomb.ogg"
+      ]
+    },
+    "audio_ambience": {
+      "priority": 55,
+      "keep_time": 600,
+      "selectors": {
+        "rulesets": ["outpost", "bleach", "total_war"]
+      },
+      "include": [
+        "sound/ambience/**/*.ogg",
+        "sound/weather/**/*.ogg",
+        "sound/hallucinations/**/*.ogg",
+        "sound/roundend/**/*.ogg",
+        "sound/spookoween/**/*.ogg"
+      ],
+      "exclude": [
+        "sound/ambience/shipambience.ogg",
+        "sound/ambience/ambiatm1.ogg",
+        "sound/ambience/ambicave.ogg"
+      ]
+    },
+    "audio_world": {
+      "priority": 50,
+      "keep_time": 600,
+      "selectors": {
+        "rulesets": ["outpost", "bleach", "total_war"]
+      },
+      "include": [
+        "sound/machines/**/*.ogg",
+        "sound/effects/**/*.ogg",
+        "sound/items/**/*.ogg",
+        "sound/misc/**/*.ogg",
+        "sound/voice/**/*.ogg",
+        "sound/magic/**/*.ogg",
+        "sound/creatures/**/*.ogg",
+        "sound/health/**/*.ogg",
+        "sound/vehicles/**/*.ogg",
+        "sound/mecha/**/*.ogg",
+        "sound/arcade/**/*.ogg",
+        "sound/chemistry/**/*.ogg",
+        "sound/weapons/**/*.ogg"
+      ],
+      "exclude": [
+        "sound/machines/airlock.ogg",
+        "sound/machines/airlockopen.ogg",
+        "sound/machines/airlockclose.ogg",
+        "sound/machines/alarm.ogg",
+        "sound/effects/footstep/floor1.ogg",
+        "sound/weapons/beam_sniper.ogg",
+        "sound/weapons/batonextend.ogg",
+        "sound/weapons/armbomb.ogg"
+      ]
+    },
+    "audio_voice": {
+      "priority": 48,
+      "keep_time": 600,
+      "selectors": {
+        "rulesets": ["outpost", "bleach", "total_war"]
+      },
+      "include": [
+        "sound/ai/**/*.ogg",
+        "sound/runtime/**/*.ogg",
+        "sound/vox_fem/[a-zA-Z0-9]*.ogg"
       ]
     }
   },

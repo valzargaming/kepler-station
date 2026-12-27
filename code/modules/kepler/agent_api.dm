@@ -47,5 +47,6 @@
 	out["round_id"] = GLOB.round_id
 	out["gamestate"] = SSticker?.current_state
 	out["mode"] = GLOB.master_mode
+	out["assets"] = kepler_asset_telemetry()
 	if(SSsociostatic)
 		out["sociostatic_stability"] = SSsociostatic.export_status()
