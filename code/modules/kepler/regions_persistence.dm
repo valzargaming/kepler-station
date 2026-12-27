@@ -3,10 +3,25 @@
 
 /datum/region_directory/kepler
 	var/config_path = "config/regions.json"
+	var/shard_config_path = "config/shard_region.json"
 	var/unloaded_store_url = null
 	var/unloaded_store_token_env = "KEPLER_UNLOADED_STORE_TOKEN"
 
+/datum/region_directory/kepler/describe_game(list/answer)
+	answer["map"] = SSmapping?.config?.map_name || "Loading..."
+
 /datum/region_directory/kepler/proc/load_regions_file()
+	if(fexists(shard_config_path))
+		var/shard_raw = file2text(shard_config_path)
+		if(istext(shard_raw) && length(shard_raw))
+			var/list/shard_data
+			try
+				shard_data = json_decode(shard_raw)
+			catch
+				core_hooks().log_core("kepler regions: invalid JSON in [shard_config_path]")
+				shard_data = null
+			if(islist(shard_data) && shard_data["group"] && shard_data["region"] && islist(shard_data["regions"]))
+				return configure(shard_data)
 	if(!fexists(config_path))
 		return FALSE
 	var/raw = file2text(config_path)

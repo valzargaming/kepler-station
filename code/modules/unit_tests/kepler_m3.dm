@@ -108,6 +108,21 @@
 	TEST_ASSERT(istype(host_lifecycle(), /datum/host_lifecycle/kepler), "Kepler host lifecycle installed")
 	var/list/lc_snap = host_lifecycle().snapshot()
 	TEST_ASSERT_EQUAL(lc_snap["persistence_mode"], FALSE, "Kepler host lifecycle reports unsaved persistence_mode")
+	var/datum/region_directory/kepler/RD = new
+	var/list/rd_cfg = list(
+		"group" = "kepler-station",
+		"region" = "station",
+		"regions" = list(list(
+			"id" = "station",
+			"name" = "Kepler Station",
+			"kind" = "KEPLER_STATION",
+			"address" = "127.0.0.1:1925",
+		)),
+	)
+	TEST_ASSERT(RD.configure(rd_cfg), "Kepler region_directory configures from shard_region shape")
+	TEST_ASSERT(RD.enabled, "Kepler region_directory enabled after configure")
+	TEST_ASSERT_EQUAL(RD.group, "kepler-station", "Kepler region_directory group")
+	TEST_ASSERT_EQUAL(RD.region, "station", "Kepler region_directory region")
 	var/datum/agent_api/kepler/API = agent_api()
 	TEST_ASSERT(istype(API, /datum/agent_api/kepler), "Kepler agent API installed")
 	var/list/scopes = API.scopes()
