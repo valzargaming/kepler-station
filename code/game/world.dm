@@ -33,6 +33,7 @@ GLOBAL_VAR(restart_counter)
 	host_lifecycle_type = /datum/host_lifecycle/kepler
 	host_countdown_type = /datum/host_countdown/kepler
 	launcher_presence_type = /datum/launcher_presence/kepler
+	region_directory_type = /datum/region_directory/kepler
 	agent_api_type = /datum/agent_api/kepler
 	discord_activity_type = /datum/discord_activity/kepler
 	enable_debugger()
@@ -55,6 +56,9 @@ GLOBAL_VAR(restart_counter)
 	var/datum/agent_api/kepler/KAPI = agent_api()
 	if(istype(KAPI))
 		KAPI.load_config_file((config && config.directory) ? "[config.directory]/agent-control.txt" : KAPI.config_path)
+	var/datum/region_directory/kepler/KRD = region_directory()
+	if(istype(KRD))
+		KRD.load_regions_file()
 
 	//SetupLogs depends on the RoundID, so lets check
 	//DB schema and set RoundID if we can
