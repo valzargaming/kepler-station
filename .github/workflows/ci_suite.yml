@@ -31,12 +31,15 @@ jobs:
           python3 -m json.tool tools/byond/version.json > /dev/null
           python3 -m json.tool config/rigmesh.example.json > /dev/null
           python3 -m json.tool rigmesh/jobs.manifest.json > /dev/null
+          python3 -m json.tool config/assets.json > /dev/null
       - name: Run Rigmesh sync offline unit tests
         run: |
           python3 -m unittest tools/build/test_rigmesh_build_sync.py -v
           python3 tools/build/rigmesh_build_sync.py --dry-run status > /dev/null
       - name: Run unloaded store gateway offline unit tests
         run: python3 -m unittest tools/storage/test_unloaded_store_gateway.py -v
+      - name: Run asset streaming offline unit tests
+        run: python3 -m unittest tools/build/test_asset_streaming.py -v
 
   compile_linux:
     name: Compile (Linux)

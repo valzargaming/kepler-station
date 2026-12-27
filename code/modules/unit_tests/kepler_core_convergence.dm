@@ -130,6 +130,107 @@
 	SH.disable()
 	qdel(HT)
 
+	// 8. civ13-core asset streaming (asset_manifest, asset_ui, asset_streamer, Kepler hooks)
+	TEST_ASSERT_EQUAL(kepler_asset_zone_for_area(/area/shuttle), "shuttle", "shuttle area maps to shuttle zone")
+	TEST_ASSERT_EQUAL(kepler_asset_zone_for_area(/area/centcom), "orbit", "centcom area maps to orbit zone")
+	TEST_ASSERT_EQUAL(kepler_asset_zone_for_area(/area/space), "space", "space area maps to space zone")
+	TEST_ASSERT_EQUAL(kepler_asset_zone_for_area(/area/ruin), "expedition", "ruin area maps to expedition zone")
+	TEST_ASSERT_EQUAL(kepler_asset_zone_for_area(/area), "outpost", "default area maps to outpost zone")
+
+	var/datum/asset_manifest/AM = asset_manifest()
+	AM.reset()
+	var/sample_manifest = json_encode(list(
+		"schema" = ASSET_MANIFEST_SCHEMA,
+		"base_url" = "https://cdn.example.invalid/kepler",
+		"starter_pack" = "starter",
+		"packs" = list(
+			"starter" = list(
+				"file" = "packs/starter_11223344.zip",
+				"priority" = 100,
+				"keep_time" = -1,
+			),
+			"outpost" = list(
+				"file" = "packs/outpost_55667788.zip",
+				"priority" = 80,
+				"keep_time" = 600,
+				"selectors" = list("regions" = list("airstrip-13"), "zones" = list("outpost")),
+			),
+			"orbit" = list(
+				"file" = "packs/orbit_99aabbcc.zip",
+				"priority" = 70,
+				"keep_time" = 600,
+				"selectors" = list("zones" = list("orbit")),
+			),
+		),
+		"ui_groups" = list(
+			"tgui" = list(
+				"version" = "deadbeef",
+				"files" = list("tgui.html" = "ui/tgui/tgui.deadbeef.html"),
+			),
+		),
+	))
+	TEST_ASSERT(AM.load_json(sample_manifest), "asset_manifest loads valid Kepler manifest")
+	TEST_ASSERT_EQUAL(AM.starter_pack_url(), "https://cdn.example.invalid/kepler/packs/starter_11223344.zip", "starter_pack_url resolves content-hashed zip")
+	TEST_ASSERT(!AM.load_json("{\"schema\":1,\"packs\":{\"bad\":{\"file\":\"../escape.zip\"}}}"), "asset_manifest rejects path traversal atomically")
+	TEST_ASSERT(AM.loaded, "failed reload preserves valid loaded manifest")
+
+	var/datum/kepler_ut_asset_client/MC = new
+	var/datum/kepler_ut_asset_ui/UI = new
+	UI.register_files("tgui", list("tgui.html" = 'tgui/public/tgui.html'), "deadbeef")
+	TEST_ASSERT_EQUAL(UI.delivery_mode(MC, "tgui"), ASSET_UI_MODE_WEBROOT, "asset_ui selects webroot when manifest CDN is active")
+	TEST_ASSERT_EQUAL(UI.url_for(MC, "tgui", "tgui.html"), "https://cdn.example.invalid/kepler/ui/tgui/tgui.deadbeef.html", "asset_ui resolves webroot URL")
+	TEST_ASSERT_EQUAL(UI.ensure_group(MC, "tgui"), 0, "webroot mode emits 0 browse_rsc transfers")
+
+	var/datum/kepler_ut_asset_streamer/ST = new
+	ST.per_tick_client = 2
+	ST.min_interval_ds = 0
+	var/list/sync1 = ST.sync_client(MC, list(ASSET_CTX_REGION = "airstrip-13", ASSET_CTX_ZONE = "outpost"))
+	TEST_ASSERT_EQUAL(sync1["preload_rsc"], "https://cdn.example.invalid/kepler/packs/starter_11223344.zip", "initial sync applies starter pack URL")
+	TEST_ASSERT(sync1["queued"] > 0, "initial sync queues starter/outpost compiled resource prefetches")
+	var/sent1 = ST.process_queue()
+	TEST_ASSERT_EQUAL(sent1, 2, "process_queue enforces per_tick_client throttle")
+	var/list/sync2 = ST.on_zone_change(MC, "orbit")
+	TEST_ASSERT_EQUAL(sync2["preload_rsc"], "https://cdn.example.invalid/kepler/packs/orbit_99aabbcc.zip", "zone change switches preload_rsc to matching pack URL")
+	ST.clear_client(MC)
+	TEST_ASSERT(isnull(ST.state_for(MC, FALSE)), "clear_client releases per-client state")
+
+	AM.reset()
+	qdel(ST)
+	qdel(UI)
+	qdel(MC)
+
+/datum/kepler_ut_asset_client
+	var/last_preload_rsc = null
+	var/list/loaded_resources = list()
+	var/list/browsed = list()
+
+/datum/kepler_ut_asset_ui
+	parent_type = /datum/asset_ui_registry
+
+/datum/kepler_ut_asset_ui/send_browse_rsc(C, file_ref, filename)
+	var/datum/kepler_ut_asset_client/MC = C
+	if(!istype(MC))
+		return FALSE
+	MC.browsed += filename
+	return TRUE
+
+/datum/kepler_ut_asset_streamer
+	parent_type = /datum/asset_streamer
+
+/datum/kepler_ut_asset_streamer/apply_preload_rsc(C, value)
+	var/datum/kepler_ut_asset_client/MC = C
+	if(!istype(MC))
+		return FALSE
+	MC.last_preload_rsc = value
+	return TRUE
+
+/datum/kepler_ut_asset_streamer/send_load_resource(C, file_ref, keep_time = ASSET_PREFETCH_DEFAULT_KEEP)
+	var/datum/kepler_ut_asset_client/MC = C
+	if(!istype(MC) || !file_ref)
+		return FALSE
+	MC.loaded_resources += "[file_ref]"
+	return TRUE
+
 /datum/kepler_ut_sidecar_http_transport
 	var/expected_token = ""
 	var/last_target_url = ""
