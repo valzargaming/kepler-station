@@ -106,6 +106,8 @@
 /datum/unit_test/kepler_core_api/Run()
 	TEST_ASSERT(istype(core_hooks(), /datum/core_hooks/kepler), "Kepler core hooks installed")
 	TEST_ASSERT(istype(host_lifecycle(), /datum/host_lifecycle/kepler), "Kepler host lifecycle installed")
+	var/list/lc_snap = host_lifecycle().snapshot()
+	TEST_ASSERT_EQUAL(lc_snap["persistence_mode"], FALSE, "Kepler host lifecycle reports unsaved persistence_mode")
 	var/datum/agent_api/kepler/API = agent_api()
 	TEST_ASSERT(istype(API, /datum/agent_api/kepler), "Kepler agent API installed")
 	var/list/scopes = API.scopes()
