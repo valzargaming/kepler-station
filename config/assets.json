@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "starter_pack": "starter",
+  "packs": {
+    "starter": {
+      "priority": 100,
+      "keep_time": -1,
+      "include": [
+        "icons/turf/floors.dmi",
+        "icons/turf/walls.dmi",
+        "icons/mob/human.dmi",
+        "icons/hud/screen_midnight.dmi",
+        "icons/obj/doors/airlocks/station/public.dmi",
+        "sound/ambience/shipambience.ogg",
+        "sound/machines/airlock.ogg",
+        "sound/effects/footstep/floor1.ogg"
+      ]
+    },
+    "outpost": {
+      "priority": 80,
+      "keep_time": 600,
+      "selectors": {
+        "regions": ["airstrip-13"],
+        "zones": ["outpost"]
+      },
+      "include": [
+        "ModularBungalow/project_kepler/*.dmi",
+        "icons/turf/snow.dmi",
+        "sound/machines/airlockopen.ogg",
+        "sound/machines/airlockclose.ogg",
+        "sound/machines/alarm.ogg"
+      ]
+    },
+    "orbit": {
+      "priority": 70,
+      "keep_time": 600,
+      "selectors": {
+        "regions": ["battlecruiser"],
+        "zones": ["orbit", "shuttle", "space"]
+      },
+      "include": [
+        "icons/turf/space.dmi",
+        "icons/turf/shuttle.dmi",
+        "sound/ambience/ambiatm1.ogg"
+      ]
+    },
+    "expedition": {
+      "priority": 60,
+      "keep_time": 300,
+      "selectors": {
+        "zones": ["expedition"]
+      },
+      "include": [
+        "icons/turf/mining.dmi",
+        "icons/turf/smoothrocks.dmi",
+        "sound/ambience/ambicave.ogg"
+      ]
+    },
+    "combat": {
+      "priority": 75,
+      "keep_time": 300,
+      "selectors": {
+        "rulesets": ["total_war", "bleach"]
+      },
+      "include": [
+        "sound/weapons/beam_sniper.ogg",
+        "sound/weapons/batonextend.ogg",
+        "sound/weapons/armbomb.ogg"
+      ]
+    }
+  },
+  "ui_groups": {
+    "tgui": {
+      "include": [
+        "tgui/public/tgui.html"
+      ]
+    }
+  }
+}
