@@ -1,0 +1,44 @@
+[book]
+authors = ["Kepler Station Contributors"]
+language = "en"
+multilingual = false
+src = "src"
+title = "Kepler Station (KSCC13) Wiki"
+description = "Player guide and tactical reference for Kepler Station Close Combat 13 (KSCC13 / Airstrip 13)."
+create-missing = false
+
+[build]
+build-dir = "book"
+
+[output.html]
+additional-js = ["scripts/nav-additions.js"]
+additional-css = ["theme/kepler.css"]
+default-theme = "navy"
+preferred-dark-theme = "navy"
+
+git-repository-url = "https://github.com/valzargaming/kepler-station"
+edit-url-template = "https://github.com/valzargaming/kepler-station/edit/master/wiki/{path}"
+site-url = "/kepler-station/wiki/"
+
+smart-punctuation = true
+no-section-label = true
+
+[output.html.search]
+enable = true
+limit-results = 25
+use-boolean-and = true
+boost-title = 3
+boost-hierarchy = 2
+boost-paragraph = 1
+expand = true
+heading-split-level = 2
+
+[output.html.print]
+enable = false
+
+[output.html.fold]
+enable = true
+level = 0
+
+[output.html.playground]
+runnable = false
