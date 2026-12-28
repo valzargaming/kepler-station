@@ -111,7 +111,10 @@
 	var/original_bwb = shell.BB.bare_wound_bonus
 
 	for(var/i in 1 to num_pellets)
-		shell.ready_proj(target, user, SUPPRESSED_VERY, zone_override, fired_from)
+		var/atom/pellet_target = QDELETED(target) ? targloc : target
+		if(!pellet_target || !isturf(targloc))
+			break
+		shell.ready_proj(pellet_target, user, SUPPRESSED_VERY, zone_override, fired_from)
 		if(distro)
 			if(randomspread)
 				spread = round((rand() - 0.5) * distro)
@@ -124,7 +127,7 @@
 		shell.BB.wound_bonus = original_wb
 		shell.BB.bare_wound_bonus = original_bwb
 		pellets += shell.BB
-		if(!shell.throw_proj(target, targloc, shooter, params, spread))
+		if(!shell.throw_proj(pellet_target, targloc, shooter, params, spread))
 			return
 		if(i != num_pellets)
 			shell.newshot()

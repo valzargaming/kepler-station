@@ -61,6 +61,9 @@
 			direct_target = target
 	if(!direct_target)
 		BB.preparePixelProjectile(target, user, params, spread)
+	if(QDELETED(BB))
+		BB = null
+		return FALSE
 	BB.fire(null, direct_target)
 	BB = null
 	return TRUE
