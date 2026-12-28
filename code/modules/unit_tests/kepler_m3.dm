@@ -131,3 +131,17 @@
 	var/list/actions = API.actions()
 	TEST_ASSERT("discord_watch" in actions, "discord_watch action registered")
 	TEST_ASSERT("discord_play" in actions, "discord_play action registered")
+
+/datum/unit_test/kepler_projectile_nullspace
+
+/datum/unit_test/kepler_projectile_nullspace/Run()
+	var/obj/projectile/bullet/pellet/shotgun_buckshot/P = new(null)
+	P.fire()
+	TEST_ASSERT(QDELETED(P), "Nullspace projectile fire() qdels safely without runtime")
+	var/turf/T = locate(1, 1, 1)
+	var/mob/living/carbon/human/shooter = allocate(/mob/living/carbon/human, T)
+	var/obj/item/ammo_casing/shotgun/buckshot/shell = allocate(/obj/item/ammo_casing/shotgun/buckshot, T)
+	var/obj/effect/dummy_target = new(null)
+	var/result = shell.throw_proj(dummy_target, T, shooter, null, 0)
+	TEST_ASSERT_EQUAL(result, FALSE, "throw_proj returns FALSE for nullspaced target")
+	qdel(dummy_target)

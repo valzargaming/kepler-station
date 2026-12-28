@@ -667,6 +667,10 @@
 	if(spread)
 		set_angle(Angle + ((rand() - 0.5) * spread))
 	var/turf/starting = get_turf(src)
+	if(QDELETED(src) || !isturf(starting))
+		if(!QDELETED(src))
+			qdel(src)
+		return
 	if(isnull(Angle))	//Try to resolve through offsets if there's no angle set.
 		if(isnull(xo) || isnull(yo))
 			stack_trace("WARNING: Projectile [type] deleted due to being unable to resolve a target after angle was null!")
