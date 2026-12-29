@@ -23,7 +23,7 @@
 		LAZYINITLIST(discord_profiles)
 
 /datum/agent_api/kepler/rate_limit_for(datum/agent_identity/A)
-	return (A && A.has_scope("discord_play")) ? KEPLER_AGENT_RATE_PLAY : KEPLER_AGENT_RATE_DEFAULT
+	return (A && (A.has_scope("discord_play") || A.has_scope("observe"))) ? KEPLER_AGENT_RATE_PLAY : KEPLER_AGENT_RATE_DEFAULT
 
 /datum/agent_api/kepler/extra_scopes()
 	return list("discord_watch", "discord_play")
