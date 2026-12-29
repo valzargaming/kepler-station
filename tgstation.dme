@@ -3852,6 +3852,7 @@
 #include "code\modules\kepler\free_view.dm"
 #include "code\modules\kepler\host_lifecycle.dm"
 #include "code\modules\kepler\agent_api.dm"
+#include "code\modules\kepler\panel_operator.dm"
 #include "code\modules\kepler\regions_persistence.dm"
 #include "code\modules\kepler\stability\subsystem.dm"
 #include "code\modules\kepler\stability\hud.dm"
