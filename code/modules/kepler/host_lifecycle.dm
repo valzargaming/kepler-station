@@ -8,6 +8,9 @@
 	state["round_id"] = GLOB.round_id
 	state["gamestate"] = SSticker?.current_state
 	state["persistence_mode"] = FALSE
+	// Never count with for(var/client/C) here: the host's own request is a client while it is
+	// answered, so an empty world would never read as empty.
+	state["clients"] = length(GLOB.clients)
 	state["assets"] = kepler_asset_telemetry()
 
 /datum/host_lifecycle/kepler/world_ready()
