@@ -23,11 +23,16 @@ NodeFullVersion="node-v$NodeVersion-win-x64"
 NodeDir="$Cache/$NodeFullVersion"
 NodeExe="$NodeDir/node.exe"
 Log="$Cache/last-command.log"
+is_vendored="1"
 
 # If a bootstrapped Node is not present, search on $PATH.
 if [ "$(uname)" = "Linux" ] || [ ! -f "$NodeExe" ]; then
 	if [ "$TG_BOOTSTRAP_NODE_LINUX" ]; then
-		NodeFullVersion="node-v$NodeVersion-linux-x64"
+		case "$(uname -m)" in
+			aarch64|arm64) NodeLinuxArch="linux-arm64" ;;
+			*) NodeLinuxArch="linux-x64" ;;
+		esac
+		NodeFullVersion="node-v$NodeVersion-$NodeLinuxArch"
 		NodeDir="$Cache/$NodeFullVersion/bin"
 		NodeExe="$NodeDir/node"
 
@@ -39,6 +44,7 @@ if [ "$(uname)" = "Linux" ] || [ ! -f "$NodeExe" ]; then
 		fi
 	elif command -v node >/dev/null 2>&1; then
 		NodeExe="node"
+		is_vendored="0"
 	else
 		echo
 		if command -v apt-get >/dev/null 2>&1; then
@@ -78,7 +84,9 @@ mkdir -p "$Cache"
 printf '%s\n' "$NodeExe" "$@" > "$Log"
 printf -- '---\n' >> "$Log"
 exec 4>&1
-PATH="$(readlink -f "$NodeDir"):$PATH"  # Set PATH so that recursive calls find it
+if [ "$is_vendored" = "1" ]; then
+	PATH="$(readlink -f "$NodeDir"):$PATH"  # Set PATH so that recursive calls find it
+fi
 exitstatus=$({ { set +e; "$NodeExe" "$@" 2>&1 3>&-; printf %s $? >&3; } 4>&- | tee -a "$Log" 1>&4; } 3>&1)
 exec 4>&-
 exit "$exitstatus"

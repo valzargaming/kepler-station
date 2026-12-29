@@ -48,14 +48,14 @@
 #   python3 core/tools/assets/build_packs.py --config config/assets.json --root . --out dist/assets --base-url https://cdn.example.com/kepler
 
 # Base HTTP(S) URL serving manifest packs and UI bundles (overrides manifest base_url; set "off" to disable CDN).
-#ASSET_STREAM_CDN_URL https://cdn.example.com/kepler
+#ASSET_CDN_BASE_URL https://cdn.example.com/kepler-station
 
 # Path to the manifest.json emitted by core/tools/assets/build_packs.py.
-#ASSET_STREAM_MANIFEST data/assets/manifest.json
+#ASSET_MANIFEST_PATH data/assets/manifest.json
 
 # Numeric fallback for client.preload_rsc when no CDN pack URL applies (-1 = keep compile-time PRELOAD_RSC, 0 = none, 1 = compiled, 2 = all).
-#ASSET_STREAM_PRELOAD_POLICY -1
+#ASSET_PRELOAD_POLICY -1
 
 # UI asset delivery mode for shared-core UI groups (auto, webroot, browse_rsc).
-#ASSET_STREAM_UI_MODE auto
+#ASSET_UI_MODE auto
 

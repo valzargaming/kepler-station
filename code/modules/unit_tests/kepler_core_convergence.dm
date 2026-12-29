@@ -194,6 +194,16 @@
 	ST.clear_client(MC)
 	TEST_ASSERT(isnull(ST.state_for(MC, FALSE)), "clear_client releases per-client state")
 
+	var/prev_cdn = CONFIG_GET(string/asset_cdn_base_url)
+	var/prev_manifest = CONFIG_GET(string/asset_manifest_path)
+	CONFIG_SET(string/asset_cdn_base_url, "https://cdn.example.invalid/kepler")
+	CONFIG_SET(string/asset_manifest_path, "data/assets/manifest.json")
+	TEST_ASSERT_EQUAL(core_hooks().asset_cdn_base_url(), "https://cdn.example.invalid/kepler", "ASSET_CDN_BASE_URL drives core_hooks().asset_cdn_base_url()")
+	TEST_ASSERT_EQUAL(core_hooks().asset_manifest_path(), "data/assets/manifest.json", "ASSET_MANIFEST_PATH drives core_hooks().asset_manifest_path()")
+	TEST_ASSERT(kepler_asset_streaming_active(), "kepler_asset_streaming_active() detects ASSET_CDN_BASE_URL / ASSET_MANIFEST_PATH")
+	CONFIG_SET(string/asset_cdn_base_url, prev_cdn)
+	CONFIG_SET(string/asset_manifest_path, prev_manifest)
+
 	AM.reset()
 	qdel(ST)
 	qdel(UI)
